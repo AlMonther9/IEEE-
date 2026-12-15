@@ -1,46 +1,113 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import EventCard from '@/components/events/EventCard';
-import FilterBar from '@/components/events/FilterBar';
-import {
-    eventsData,
-    type EventType,
-    type EventStatus,
-    type Committee,
-} from '@/data/eventsData';
-
-type CategoryFilter = 'All' | EventType;
+import FilterBar, {
+    type CategoryFilter,
+    type EventStatusFilter,
+} from '@/components/events/FilterBar';
+import { getPublishedEvents } from '@/services/events.service';
+import type { EventRow } from '@/types/database.types';
 
 const EVENTS_PER_PAGE = 8;
 
 export default function EventsPage() {
+    const [events, setEvents] = useState<EventRow[]>([]);
+    const [isLoading, setIsLoading] = useState(true);
+    const [errorMessage, setErrorMessage] = useState<string | null>(null);
+    const [reloadKey, setReloadKey] = useState(0);
+    // Current time for Upcoming/Past derivation; set after load (post-hydration,
+    // never during render) and refreshed by the timer effect below.
+    const [now, setNow] = useState<number | null>(null);
+
     const [activeCategory, setActiveCategory] = useState<CategoryFilter>('All');
     const [searchQuery, setSearchQuery] = useState('');
-    const [selectedCommittee, setSelectedCommittee] = useState<Committee | 'All'>(
-        'All',
-    );
-    const [selectedStatus, setSelectedStatus] = useState<EventStatus | 'All'>(
-        'All',
-    );
+    // TODO(#48): Committee filtering disabled — `events` has no `committee_id`
+    // column (see FilterBar), so no committee state/filtering is applied here.
+    const [selectedStatus, setSelectedStatus] = useState<EventStatusFilter>('All');
     const [visibleCount, setVisibleCount] = useState(EVENTS_PER_PAGE);
 
+    useEffect(() => {
+        let cancelled = false;
+
+        async function loadEvents() {
+            setIsLoading(true);
+            setErrorMessage(null);
+            const result = await getPublishedEvents();
+            // Ignore stale responses after unmount / superseded load.
+            if (cancelled) return;
+            if (result.error) {
+                setErrorMessage(result.error.message || 'Failed to load events.');
+                setEvents([]);
+            } else {
+                setEvents(result.data ?? []);
+                setNow(Date.now());
+            }
+            setIsLoading(false);
+        }
+
+        void loadEvents();
+
+        return () => {
+            cancelled = true;
+        };
+    }, [reloadKey]);
+
+    // Refresh Upcoming/Past classification as time passes while the page stays
+    // open: schedule a single timeout at the next event end boundary
+    // (ends_at ?? starts_at), then reschedule. Cleaned up on unmount/reload.
+    useEffect(() => {
+        if (events.length === 0) return;
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        let cancelled = false;
+
+        const schedule = () => {
+            const current = Date.now();
+            let next = Infinity;
+            for (const event of events) {
+                const endTime = Date.parse(event.ends_at ?? event.starts_at);
+                if (!Number.isNaN(endTime) && endTime >= current) {
+                    next = Math.min(next, endTime);
+                }
+            }
+            if (next !== Infinity) {
+                // +1ms so the tick lands just past the boundary (endTime >= now
+                // is still Upcoming at the exact boundary instant).
+                timer = setTimeout(() => {
+                    if (cancelled) return;
+                    setNow(Date.now());
+                    schedule();
+                }, Math.max(0, next - current) + 1);
+            }
+        };
+
+        schedule();
+
+        return () => {
+            cancelled = true;
+            if (timer !== undefined) clearTimeout(timer);
+        };
+    }, [events]);
+
     const filteredEvents = useMemo(() => {
-        return eventsData.filter((event) => {
-            if (activeCategory !== 'All' && event.type !== activeCategory)
+        const query = searchQuery.trim().toLowerCase();
+
+        return events.filter((event) => {
+            if (activeCategory !== 'All' && event.category !== activeCategory)
                 return false;
-            if (selectedCommittee !== 'All' && event.committee !== selectedCommittee)
-                return false;
-            if (selectedStatus !== 'All' && event.status !== selectedStatus)
-                return false;
-            if (
-                searchQuery &&
-                !event.title.toLowerCase().includes(searchQuery.toLowerCase())
-            )
+            if (selectedStatus !== 'All') {
+                if (now === null) return false;
+                const endTime = Date.parse(event.ends_at ?? event.starts_at);
+                if (Number.isNaN(endTime)) return false;
+                const isUpcoming = endTime >= now;
+                if (selectedStatus === 'Upcoming' && !isUpcoming) return false;
+                if (selectedStatus === 'Past' && isUpcoming) return false;
+            }
+            if (query && !event.title.toLowerCase().includes(query))
                 return false;
             return true;
         });
-    }, [activeCategory, selectedCommittee, selectedStatus, searchQuery]);
+    }, [events, activeCategory, selectedStatus, searchQuery, now]);
 
     const visibleEvents = filteredEvents.slice(0, visibleCount);
     const hasMore = visibleCount < filteredEvents.length;
@@ -56,7 +123,7 @@ export default function EventsPage() {
             {/* Hero Section */}
             <section className="flex flex-col items-center text-center h-[70vh] justify-center px-4">
                 <h1 className="text-4xl sm:text-5xl  md:text-6xl font-extrabold leading-tight bg-gradient-events-title bg-clip-text text-transparent">
-                    Events & Activities
+                    Events &amp; Activities
                 </h1>
                 <p className="mt-4 max-w-[650px] text-base leading-7 text-white/60">
                     Join our workshops, competitions, and technical sessions to level up
@@ -78,11 +145,6 @@ export default function EventsPage() {
                         setSearchQuery(q);
                         setVisibleCount(EVENTS_PER_PAGE);
                     }}
-                    selectedCommittee={selectedCommittee}
-                    onCommitteeChange={(c) => {
-                        setSelectedCommittee(c);
-                        setVisibleCount(EVENTS_PER_PAGE);
-                    }}
                     selectedStatus={selectedStatus}
                     onStatusChange={(s) => {
                         setSelectedStatus(s);
@@ -90,34 +152,84 @@ export default function EventsPage() {
                     }}
                 />
 
-                {/* Event Cards Grid */}
-                <div className="mt-10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
-                    {visibleEvents.map((event, idx) => (
-                        <EventCard key={`${event.id}-${idx}`} event={event} />
-                    ))}
-                </div>
-
-                {/* Empty State */}
-                {filteredEvents.length === 0 && (
-                    <div className="flex flex-col items-center justify-center py-20 text-white/50">
-                        <p className="text-lg">No events found matching your filters.</p>
+                {/* Loading State */}
+                {isLoading && (
+                    <div aria-live="polite" aria-busy="true">
+                        <p className="sr-only">Loading events…</p>
+                        <div className="mt-10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+                            {Array.from({ length: EVENTS_PER_PAGE }).map((_, idx) => (
+                                <div
+                                    key={idx}
+                                    className="flex flex-col bg-events-card rounded-xl overflow-hidden animate-pulse"
+                                >
+                                    <div className="h-[175px] w-full bg-white/10" />
+                                    <div className="flex flex-col gap-4 p-5">
+                                        <div className="h-6 w-3/4 rounded bg-white/10" />
+                                        <div className="h-4 w-1/2 rounded bg-white/10" />
+                                        <div className="h-4 w-2/3 rounded bg-white/10" />
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
                     </div>
                 )}
 
-                {/* Load More Button */}
-                {hasMore && (
-                    <div className="flex justify-center mt-14 mb-16">
+                {/* Error State */}
+                {!isLoading && errorMessage && (
+                    <div
+                        role="alert"
+                        className="mt-10 flex flex-col items-center justify-center py-20 text-center text-white/60"
+                    >
+                        <p className="text-lg text-white/80">
+                            Failed to load events.
+                        </p>
+                        <p className="mt-2 max-w-md text-sm">{errorMessage}</p>
                         <button
-                            onClick={handleLoadMore}
-                            className="px-6 py-4 border border-white rounded-lg text-white text-base font-medium bg-transparent hover:bg-white/10 transition-colors cursor-pointer"
+                            type="button"
+                            onClick={() => setReloadKey((key) => key + 1)}
+                            className="mt-6 px-6 py-3 border border-white rounded-lg text-white text-sm font-medium bg-transparent hover:bg-white/10 transition-colors cursor-pointer"
                         >
-                            Load More Events
+                            Try Again
                         </button>
                     </div>
                 )}
 
-                {/* Bottom spacing when no Load More */}
-                {!hasMore && filteredEvents.length > 0 && <div className="pb-16" />}
+                {!isLoading && !errorMessage && (
+                    <>
+                        {/* Event Cards Grid */}
+                        <div className="mt-10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+                            {visibleEvents.map((event) => (
+                                <EventCard key={event.id} event={event} />
+                            ))}
+                        </div>
+
+                        {/* Empty State */}
+                        {filteredEvents.length === 0 && (
+                            <div className="flex flex-col items-center justify-center py-20 text-white/50">
+                                <p className="text-lg">
+                                    {events.length === 0
+                                        ? 'No events available yet.'
+                                        : 'No events found matching your filters.'}
+                                </p>
+                            </div>
+                        )}
+
+                        {/* Load More Button */}
+                        {hasMore && (
+                            <div className="flex justify-center mt-14 mb-16">
+                                <button
+                                    onClick={handleLoadMore}
+                                    className="px-6 py-4 border border-white rounded-lg text-white text-base font-medium bg-transparent hover:bg-white/10 transition-colors cursor-pointer"
+                                >
+                                    Load More Events
+                                </button>
+                            </div>
+                        )}
+
+                        {/* Bottom spacing when no Load More */}
+                        {!hasMore && filteredEvents.length > 0 && <div className="pb-16" />}
+                    </>
+                )}
             </section>
         </div>
     );
