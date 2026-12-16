@@ -4,17 +4,136 @@ import Image from 'next/image';
 import { ArrowLeft, CalendarDays, Clock3, MapPin, Share2 } from 'lucide-react';
 import { scheduleData, speakers } from '@/data/eventScheduleData';
 import { useRouter } from 'next/navigation';
+import { useEffect, useRef, useState, useTransition } from 'react';
+import { getCurrentUser } from '@/services/auth.service';
+import { cancelMyEventRegistration, getMyEventRegistrations, registerForEvent } from '@/services/events.service';
+import type { EventRow } from '@/types/database.types';
 
-const EventHero = () => {
+type EventHeroProps = {
+  event: EventRow;
+  routeId: string;
+  userId: string | null;
+  registration: { id: string; status: string; attended: boolean | null } | null;
+  registrationError: string | null;
+  closesAt: number;
+  isRegistrationClosed: boolean;
+};
+
+const COVER_FALLBACK = '/event/EventCover.jpg';
+const DATE_FORMAT = new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: 'Africa/Cairo' });
+const TIME_FORMAT = new Intl.DateTimeFormat('en-US', { timeStyle: 'short', timeZone: 'Africa/Cairo' });
+
+const EventHero = ({
+  event, routeId, userId, registration, registrationError, closesAt, isRegistrationClosed,
+}: EventHeroProps) => {
   const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+  const actionLock = useRef(false);
+  const [actionError, setActionError] = useState('');
+  const [shareMessage, setShareMessage] = useState('');
+  const [failedCover, setFailedCover] = useState<string | null>(null);
+  const [expiredAt, setExpiredAt] = useState<number | null>(null);
+  const isClosed = isRegistrationClosed || expiredAt === closesAt || !Number.isFinite(closesAt);
+  const cover = event.cover_image_url?.trim() || COVER_FALLBACK;
+  const isValidCover = /^(https?:\/\/|\/(?!\/))/.test(cover);
+  const coverSrc = !isValidCover || failedCover === cover ? COVER_FALLBACK : cover;
+  const start = new Date(event.starts_at);
+  const end = event.ends_at ? new Date(event.ends_at) : null;
+  // A staff-cancelled row is not an active registration: it must not show a
+  // confirmation or offer cancellation again. Fall through to Register Now;
+  // the database remains the arbiter (any rejection is shown, not hidden).
+  const activeRegistration = registration?.status === 'cancelled' ? null : registration;
+  const isAttended = activeRegistration?.attended === true;
+  const canCancel = activeRegistration?.attended === false;
+  const buttonLabel = isPending ? 'Please wait…'
+    : registrationError ? 'Registration Unavailable'
+    : activeRegistration ? (canCancel ? 'Cancel Registration' : 'Registered')
+    : isClosed ? 'Registration Closed' : 'Register Now';
+
+  useEffect(() => {
+    if (isRegistrationClosed || !Number.isFinite(closesAt)) return;
+    let timer: ReturnType<typeof setTimeout>;
+    function checkDeadline() {
+      const remaining = closesAt - Date.now();
+      if (remaining < 0) setExpiredAt(closesAt);
+      else timer = setTimeout(checkDeadline, Math.min(remaining + 1, 2147483647));
+    }
+    timer = setTimeout(checkDeadline, Math.max(0, Math.min(closesAt - Date.now() + 1, 2147483647)));
+    return () => clearTimeout(timer);
+  }, [closesAt, isRegistrationClosed]);
+
+  useEffect(() => {
+    if (!shareMessage) return;
+    const timer = setTimeout(() => setShareMessage(''), 3000);
+    return () => clearTimeout(timer);
+  }, [shareMessage]);
+
+  const handleShare = async () => {
+    const url = window.location.href;
+    try {
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: event.title, url });
+          setShareMessage('Shared');
+          return;
+        } catch (error) {
+          if (error instanceof Error && error.name === 'AbortError') return;
+        }
+      }
+      await navigator.clipboard.writeText(url);
+      setShareMessage('Link copied');
+    } catch {
+      setShareMessage('Unable to share link');
+    }
+  };
+
+  const handleRegistration = () => {
+    if (actionLock.current || isPending || registrationError || isAttended) return;
+    if (activeRegistration ? !canCancel : isClosed || closesAt < Date.now()) return;
+    if (!userId) {
+      router.push('/login?next=' + encodeURIComponent('/events/' + encodeURIComponent(routeId)));
+      return;
+    }
+    actionLock.current = true;
+    setActionError('');
+    startTransition(async () => {
+      try {
+        const auth = await getCurrentUser();
+        if (auth.error || auth.data?.id !== userId) {
+          setActionError('Your session changed. Please try again.');
+        } else if (activeRegistration) {
+          const result = await cancelMyEventRegistration(activeRegistration.id);
+          if (result.error) setActionError(result.error.message);
+          else {
+            // RLS can reject a DELETE without returning an error (zero affected rows).
+            const latest = await getMyEventRegistrations();
+            if (latest.error) setActionError('Unable to confirm cancellation. Please refresh.');
+            else if (latest.data.some((item) => item.id === activeRegistration.id)) {
+              setActionError('Registration could not be cancelled.');
+            }
+          }
+        } else if (closesAt >= Date.now()) {
+          const result = await registerForEvent(event.id);
+          if (result.error) setActionError(result.error.message);
+        }
+      } catch {
+        setActionError('Unable to update registration. Please try again.');
+      } finally {
+        startTransition(() => router.refresh());
+        actionLock.current = false;
+      }
+    });
+  };
 
   return (
     <div className="-mt-24 min-h-screen pb-20 bg-gradient-main text-white">
       <div className="mx-auto w-full">
         <section className="relative overflow-hidden border border-primary-blue/30 bg-black/20">
           <Image
-            src="/event/EventCover.jpg"
-            alt="AI and Machine Learning workshop cover"
+            src={coverSrc}
+            alt={event.title + ' cover'}
+            unoptimized={coverSrc !== COVER_FALLBACK}
+            onError={() => setFailedCover(cover)}
             fill
             priority
             sizes="100vw"
@@ -33,20 +152,27 @@ const EventHero = () => {
                 Back
               </button>
 
-              <button
-                type="button"
-                className="inline-flex cursor-pointer items-center justify-center rounded-full border border-white/20 bg-white/10 p-2 text-white/90 backdrop-blur-sm transition hover:bg-white/20"
-              >
-                <Share2 className="h-4 w-4" />
-              </button>
+              <div className="relative">
+                <button
+                  type="button"
+                  aria-label="Share event"
+                  onClick={handleShare}
+                  className="inline-flex cursor-pointer items-center justify-center rounded-full border border-white/20 bg-white/10 p-2 text-white/90 backdrop-blur-sm transition hover:bg-white/20"
+                >
+                  <Share2 className="h-4 w-4" />
+                </button>
+                <span role="status" className="absolute right-0 top-full mt-1 whitespace-nowrap text-xs text-white">
+                  {shareMessage}
+                </span>
+              </div>
             </div>
 
             <div className="mt-20 max-w-2xl">
               <p className="inline-flex mb-6 rounded-full bg-primary-blue px-4 py-2 font-semibold text-xs tracking-wide text-white">
-                Workshop
+                {event.category.charAt(0).toUpperCase() + event.category.slice(1)}
               </p>
               <h1 className=" text-5xl font-bold ">
-                AI &amp; Machine Learning Workshop
+                {event.title}
               </h1>
             </div>
           </div>
@@ -58,11 +184,7 @@ const EventHero = () => {
             <article className="rounded-2xl border border-primary-blue/30 bg-white/5 p-6 backdrop-blur-md sm:p-7">
               <h2 className="text-lg font-semibold">About Event</h2>
               <p className="mt-3 text-sm leading-relaxed text-white/75 max-w-2xl sm:text-base">
-                Dive deep into the world of Artificial Intelligence. This
-                intensive workshop covers the fundamentals of neural networks,
-                practical applications of ML, and hands-on coding sessions using
-                Python and TensorFlow. Perfect for beginners and intermediate
-                developers looking to expand their skillset.
+                {event.description || 'No description available.'}
               </p>
             </article>
             {/*  Schedule */}
@@ -162,7 +284,7 @@ const EventHero = () => {
                 </div>
                 <div>
                   <p className="text-white/55">Date</p>
-                  <p className="font-medium leading-tight">October 15, 2024</p>
+                  <p className="font-medium leading-tight">{DATE_FORMAT.format(start)}</p>
                 </div>
               </div>
 
@@ -173,7 +295,7 @@ const EventHero = () => {
                 <div>
                   <p className="text-white/55">Time</p>
                   <p className="font-medium leading-tight">
-                    10:00 AM - 4:00 PM
+                    {TIME_FORMAT.format(start)}{end && ' – ' + TIME_FORMAT.format(end)}
                   </p>
                 </div>
               </div>
@@ -185,7 +307,7 @@ const EventHero = () => {
                 <div>
                   <p className="text-white/55">Location</p>
                   <p className="font-medium leading-tight">
-                    Tech Hub, Room 301
+                    {event.location || 'To be announced'}
                   </p>
                 </div>
               </div>
@@ -207,16 +329,39 @@ const EventHero = () => {
               </div>
 
               <div className="relative mt-4">
-                <button
-                  type="button"
-                  className="w-full rounded-xl bg-gradient-yellow-cta px-4 py-3 font-semibold text-black transition hover:opacity-90"
-                >
-                  Register Now
-                </button>
+                {activeRegistration && !isAttended && (
+                  <p role="status" className="mb-2 text-center text-sm text-white/80">
+                    {activeRegistration.status === 'registered' ? 'Registered ✓'
+                      : activeRegistration.status === 'waitlisted' ? 'Waitlisted' : 'Registration ' + activeRegistration.status}
+                  </p>
+                )}
+                {isAttended ? (
+                  <p role="status" className="w-full rounded-xl bg-white/10 px-4 py-3 text-center font-semibold">
+                    Attended ✓
+                  </p>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleRegistration}
+                    disabled={isPending || !!registrationError || (activeRegistration ? !canCancel : isClosed)}
+                    aria-busy={isPending}
+                    className="w-full rounded-xl bg-gradient-yellow-cta px-4 py-3 font-semibold text-black transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {buttonLabel}
+                  </button>
+                )}
+                {(registrationError || actionError) && (
+                  <p role="alert" className="mt-2 text-sm text-red-300">
+                    {registrationError || actionError}
+                  </p>
+                )}
+                {activeRegistration && activeRegistration.attended === null && (
+                  <p className="mt-2 text-sm text-white/70">Attendance unavailable. Refresh before cancelling.</p>
+                )}
               </div>
 
               <p className="mt-5 text-center text-white/40">
-                45 spots remaining
+                {event.capacity === null ? 'Unlimited spots' : `Capacity: ${event.capacity} spots`}
               </p>
             </div>
           </aside>
