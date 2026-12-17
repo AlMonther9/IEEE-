@@ -11,8 +11,12 @@ import {
     Download,
     Handshake,
 } from "lucide-react";
-import { partners, sponsors, benefits } from "@/data/sponsorsData";
+import { benefits } from "@/data/sponsorsData";
 import type { Metadata } from "next";
+import { connection } from "next/server";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { getActivePartners, getActiveSponsors } from "@/services/sponsors.service";
+import type { Partner, Sponsor } from "@/types/database.types";
 
 export const metadata: Metadata = {
     title: "Sponsors & Partners",
@@ -54,17 +58,19 @@ function SponsorCard({
     name,
     logo,
     tier,
+    websiteUrl,
     badge,
 }: {
     name: string;
     logo: string;
     tier: "premium" | "gold" | "silver";
+    websiteUrl: string | null;
     badge?: boolean;
 }) {
     const config = tierConfig[tier];
     const size = tier === "premium" ? "h-20 w-36" : tier === "gold" ? "h-14 w-28" : "h-12 w-24";
 
-    return (
+    const card = (
         <div
             className={`relative group flex items-center justify-center rounded-xl bg-white/[0.03] border ${config.cardBorder} ${config.glowHover} transition-all duration-300 p-6 backdrop-blur-sm`}
         >
@@ -76,22 +82,83 @@ function SponsorCard({
                 </span>
             )}
             <div className={`relative ${size}`}>
-                <Image
-                    src={logo}
-                    alt={name}
-                    fill
-                    sizes="160px"
-                    className="object-contain filter brightness-90 group-hover:brightness-110 transition-all duration-300"
-                />
+                {logo ? (
+                    <Image
+                        src={logo}
+                        alt={name}
+                        fill
+                        sizes="160px"
+                        className="object-contain filter brightness-90 group-hover:brightness-110 transition-all duration-300"
+                    />
+                ) : (
+                    <span className="flex h-full items-center justify-center text-center text-sm text-white/70">
+                        {name}
+                    </span>
+                )}
             </div>
         </div>
     );
+
+    return websiteUrl ? (
+        <a href={websiteUrl} target="_blank" rel="noreferrer" className="block h-full">
+            {card}
+        </a>
+    ) : (
+        card
+    );
 }
 
-export default function SponsorsPage() {
-    const premiumSponsors = sponsors.filter((s) => s.tier === "premium");
-    const goldSponsors = sponsors.filter((s) => s.tier === "gold");
-    const silverSponsors = sponsors.filter((s) => s.tier === "silver");
+function PartnerCard({ partner }: { partner: Partner }) {
+    const card = (
+        <div className="flex items-center justify-center rounded-xl bg-white/[0.04] border border-primary-blue/20 hover:border-primary-blue/40 transition-all duration-300 p-6 hover:shadow-[0_0_20px_rgba(28,78,216,0.12)]">
+            <div className="relative h-14 w-28">
+                {partner.logo_url ? (
+                    <Image
+                        src={partner.logo_url}
+                        alt={partner.name}
+                        fill
+                        sizes="120px"
+                        className="object-contain brightness-90 hover:brightness-110 transition-all"
+                    />
+                ) : (
+                    <span className="flex h-full items-center justify-center text-center text-sm text-white/70">
+                        {partner.name}
+                    </span>
+                )}
+            </div>
+        </div>
+    );
+
+    return partner.website_url ? (
+        <a href={partner.website_url} target="_blank" rel="noreferrer" className="block">
+            {card}
+        </a>
+    ) : (
+        card
+    );
+}
+
+export default async function SponsorsPage() {
+    await connection();
+    const supabase = await createServerSupabaseClient();
+    const [sponsorsResult, partnersResult] = await Promise.all([
+        getActiveSponsors(undefined, supabase),
+        getActivePartners(supabase),
+    ]);
+
+    if (sponsorsResult.error) {
+        throw new Error(sponsorsResult.error.message);
+    }
+    if (partnersResult.error) {
+        throw new Error(partnersResult.error.message);
+    }
+
+    const sponsors: Sponsor[] = sponsorsResult.data;
+    const partners: Partner[] = partnersResult.data;
+    const platinumSponsors = sponsors.filter((sponsor) => sponsor.tier === "platinum");
+    const goldSponsors = sponsors.filter((sponsor) => sponsor.tier === "gold");
+    const silverSponsors = sponsors.filter((sponsor) => sponsor.tier === "silver");
+    const hasSponsors = sponsors.length > 0;
 
     return (
         <div className="bg-gradient-main -mt-24">
@@ -170,24 +237,17 @@ export default function SponsorsPage() {
                         worldwide.
                     </p>
 
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-5">
-                        {partners.map((p) => (
-                            <div
-                                key={p.name}
-                                className="flex items-center justify-center rounded-xl bg-white/[0.04] border border-primary-blue/20 hover:border-primary-blue/40 transition-all duration-300 p-6 hover:shadow-[0_0_20px_rgba(28,78,216,0.12)]"
-                            >
-                                <div className="relative h-14 w-28">
-                                    <Image
-                                        src={p.logo}
-                                        alt={p.name}
-                                        fill
-                                        sizes="120px"
-                                        className="object-contain brightness-90 hover:brightness-110 transition-all"
-                                    />
-                                </div>
-                            </div>
-                        ))}
-                    </div>
+                    {partners.length > 0 ? (
+                        <div className="grid grid-cols-2 md:grid-cols-4 gap-5">
+                            {partners.map((partner) => (
+                                <PartnerCard key={partner.id} partner={partner} />
+                            ))}
+                        </div>
+                    ) : (
+                        <p className="text-center text-white/40 text-sm">
+                            Partners and academic affiliations will be announced soon.
+                        </p>
+                    )}
                 </div>
             </section>
 
@@ -204,41 +264,71 @@ export default function SponsorsPage() {
                         Industry leaders who power our workshops, hackathons, and community programs.
                     </p>
 
-                    {/* Premium */}
-                    <div className="mb-14">
-                        <p className="text-center text-primary-yellow/70 text-xs font-semibold uppercase tracking-[0.2em] mb-6">
-                            Premium Partners
-                        </p>
-                        <div className="grid grid-cols-2 md:grid-cols-4 gap-5">
-                            {premiumSponsors.map((s, i) => (
-                                <SponsorCard key={i} {...s} badge />
-                            ))}
-                        </div>
-                    </div>
+                    {hasSponsors ? (
+                        <>
+                            {platinumSponsors.length > 0 && (
+                                <div className="mb-14">
+                                    <p className="text-center text-primary-yellow/70 text-xs font-semibold uppercase tracking-[0.2em] mb-6">
+                                        Premium Partners
+                                    </p>
+                                    <div className="grid grid-cols-2 md:grid-cols-4 gap-5">
+                                        {platinumSponsors.map((sponsor) => (
+                                            <SponsorCard
+                                                key={sponsor.id}
+                                                name={sponsor.name}
+                                                logo={sponsor.logo_url}
+                                                tier="premium"
+                                                websiteUrl={sponsor.website_url}
+                                                badge
+                                            />
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
 
-                    {/* Gold */}
-                    <div className="mb-14">
-                        <p className="text-center text-primary-yellow/50 text-xs font-semibold uppercase tracking-[0.2em] mb-6">
-                            Gold Sponsors
-                        </p>
-                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
-                            {goldSponsors.map((s, i) => (
-                                <SponsorCard key={i} {...s} />
-                            ))}
-                        </div>
-                    </div>
+                            {goldSponsors.length > 0 && (
+                                <div className="mb-14">
+                                    <p className="text-center text-primary-yellow/50 text-xs font-semibold uppercase tracking-[0.2em] mb-6">
+                                        Gold Sponsors
+                                    </p>
+                                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
+                                        {goldSponsors.map((sponsor) => (
+                                            <SponsorCard
+                                                key={sponsor.id}
+                                                name={sponsor.name}
+                                                logo={sponsor.logo_url}
+                                                tier="gold"
+                                                websiteUrl={sponsor.website_url}
+                                            />
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
 
-                    {/* Silver */}
-                    <div>
-                        <p className="text-center text-white/30 text-xs font-semibold uppercase tracking-[0.2em] mb-6">
-                            Silver Sponsors
+                            {silverSponsors.length > 0 && (
+                                <div>
+                                    <p className="text-center text-white/30 text-xs font-semibold uppercase tracking-[0.2em] mb-6">
+                                        Silver Sponsors
+                                    </p>
+                                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
+                                        {silverSponsors.map((sponsor) => (
+                                            <SponsorCard
+                                                key={sponsor.id}
+                                                name={sponsor.name}
+                                                logo={sponsor.logo_url}
+                                                tier="silver"
+                                                websiteUrl={sponsor.website_url}
+                                            />
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+                        </>
+                    ) : (
+                        <p className="text-center text-white/40 text-sm">
+                            Sponsors will be announced soon.
                         </p>
-                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
-                            {silverSponsors.map((s, i) => (
-                                <SponsorCard key={i} {...s} />
-                            ))}
-                        </div>
-                    </div>
+                    )}
                 </div>
             </section>
 
