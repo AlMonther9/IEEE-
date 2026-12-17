@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, type JSX } from 'react';
+import { useRouter } from 'next/navigation';
 import {
   X,
   CheckCircle2,
@@ -22,6 +23,11 @@ import type { CommitteeDetail, CommitteeCode } from '@/data/committeeDetails';
 type CommitteeDetailsDrawerProps = {
   isOpen: boolean;
   committee: CommitteeDetail;
+  committeeId: string;
+  acceptingMembers: boolean;
+  isMember: boolean;
+  isAuthenticated: boolean;
+  authStatusLoaded: boolean;
   onClose: () => void;
 };
 
@@ -79,11 +85,27 @@ function ListRow(props: ListRowProps): JSX.Element {
 export function CommitteeDetailsDrawer(
   props: CommitteeDetailsDrawerProps,
 ): JSX.Element {
-  const { isOpen, committee, onClose } = props;
+  const {
+    isOpen,
+    committee,
+    committeeId,
+    acceptingMembers,
+    isMember,
+    isAuthenticated,
+    authStatusLoaded,
+    onClose,
+  } = props;
+  const router = useRouter();
   const overlayStateClass: string = isOpen
     ? 'opacity-100 pointer-events-auto'
     : 'opacity-0 pointer-events-none';
   const drawerStateClass: string = isOpen ? 'translate-x-0' : 'translate-x-full';
+  const isJoinDisabled = !acceptingMembers || isMember || !authStatusLoaded;
+  const joinLabel = !acceptingMembers
+    ? 'Applications Closed'
+    : isMember
+      ? 'Already a Member'
+      : 'Join us';
 
   const SecondaryIcon = secondaryIconMap[committee.id.toUpperCase() as CommitteeCode] || Handshake;
 
@@ -194,9 +216,17 @@ export function CommitteeDetailsDrawer(
 
           <button
             type="button"
-            className="mt-auto cursor-pointer h-12 rounded-md border-0 bg-gradient-yellow-cta text-lg font-semibold text-[#111827] shadow-md transition hover:brightness-105"
+            disabled={isJoinDisabled}
+            onClick={() =>
+              router.push(
+                isAuthenticated
+                  ? `/join?committee=${encodeURIComponent(committeeId)}`
+                  : '/create-account',
+              )
+            }
+            className="mt-auto cursor-pointer h-12 rounded-md border-0 bg-gradient-yellow-cta text-lg font-semibold text-[#111827] shadow-md transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-65"
           >
-            Join us
+            {joinLabel}
           </button>
         </div>
       </aside>
