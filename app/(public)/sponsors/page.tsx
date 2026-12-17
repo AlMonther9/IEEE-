@@ -54,6 +54,12 @@ const tierConfig = {
     },
 };
 
+function getSafeExternalUrl(url: string | null | undefined): string | null {
+    const trimmed = url?.trim();
+    if (!trimmed) return null;
+    return /^https?:\/\//i.test(trimmed) ? trimmed : null;
+}
+
 function SponsorCard({
     name,
     logo,
@@ -99,8 +105,10 @@ function SponsorCard({
         </div>
     );
 
-    return websiteUrl ? (
-        <a href={websiteUrl} target="_blank" rel="noreferrer" className="block h-full">
+    const safeWebsiteUrl = getSafeExternalUrl(websiteUrl);
+
+    return safeWebsiteUrl ? (
+        <a href={safeWebsiteUrl} target="_blank" rel="noopener noreferrer" className="block h-full">
             {card}
         </a>
     ) : (
@@ -109,6 +117,7 @@ function SponsorCard({
 }
 
 function PartnerCard({ partner }: { partner: Partner }) {
+    const safeWebsiteUrl = getSafeExternalUrl(partner.website_url);
     const card = (
         <div className="flex items-center justify-center rounded-xl bg-white/[0.04] border border-primary-blue/20 hover:border-primary-blue/40 transition-all duration-300 p-6 hover:shadow-[0_0_20px_rgba(28,78,216,0.12)]">
             <div className="relative h-14 w-28">
@@ -129,8 +138,8 @@ function PartnerCard({ partner }: { partner: Partner }) {
         </div>
     );
 
-    return partner.website_url ? (
-        <a href={partner.website_url} target="_blank" rel="noreferrer" className="block">
+    return safeWebsiteUrl ? (
+        <a href={safeWebsiteUrl} target="_blank" rel="noopener noreferrer" className="block">
             {card}
         </a>
     ) : (
@@ -140,21 +149,25 @@ function PartnerCard({ partner }: { partner: Partner }) {
 
 export default async function SponsorsPage() {
     await connection();
-    const supabase = await createServerSupabaseClient();
-    const [sponsorsResult, partnersResult] = await Promise.all([
-        getActiveSponsors(undefined, supabase),
-        getActivePartners(supabase),
-    ]);
+    let sponsors: Sponsor[] = [];
+    let partners: Partner[] = [];
 
-    if (sponsorsResult.error) {
-        throw new Error(sponsorsResult.error.message);
-    }
-    if (partnersResult.error) {
-        throw new Error(partnersResult.error.message);
-    }
+    try {
+        const supabase = await createServerSupabaseClient();
+        const [sponsorsResult, partnersResult] = await Promise.all([
+            getActiveSponsors(undefined, supabase),
+            getActivePartners(supabase),
+        ]);
 
-    const sponsors: Sponsor[] = sponsorsResult.data;
-    const partners: Partner[] = partnersResult.data;
+        if (!sponsorsResult.error) {
+            sponsors = sponsorsResult.data;
+        }
+        if (!partnersResult.error) {
+            partners = partnersResult.data;
+        }
+    } catch {
+        // Degrade gracefully instead of crashing /sponsors on a transient DB error.
+    }
     const platinumSponsors = sponsors.filter((sponsor) => sponsor.tier === "platinum");
     const goldSponsors = sponsors.filter((sponsor) => sponsor.tier === "gold");
     const silverSponsors = sponsors.filter((sponsor) => sponsor.tier === "silver");

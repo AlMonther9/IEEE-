@@ -72,12 +72,15 @@ export default function EventsPage() {
             }
             if (next !== Infinity) {
                 // +1ms so the tick lands just past the boundary (endTime >= now
-                // is still Upcoming at the exact boundary instant).
+                // is still Upcoming at the exact boundary instant). Clamp to
+                // 32-bit signed max (~24.8 days) to prevent setTimeout overflow.
+                const MAX_TIMEOUT_MS = 2_147_483_647;
+                const delay = Math.min(Math.max(0, next - current) + 1, MAX_TIMEOUT_MS);
                 timer = setTimeout(() => {
                     if (cancelled) return;
                     setNow(Date.now());
                     schedule();
-                }, Math.max(0, next - current) + 1);
+                }, delay);
             }
         };
 

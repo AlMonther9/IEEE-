@@ -23,7 +23,7 @@ import type { CommitteeDetail, CommitteeCode } from '@/data/committeeDetails';
 type CommitteeDetailsDrawerProps = {
   isOpen: boolean;
   committee: CommitteeDetail;
-  committeeId: string;
+  committeeId: string | null;
   acceptingMembers: boolean;
   isMember: boolean;
   isAuthenticated: boolean;
@@ -101,11 +101,13 @@ export function CommitteeDetailsDrawer(
     : 'opacity-0 pointer-events-none';
   const drawerStateClass: string = isOpen ? 'translate-x-0' : 'translate-x-full';
   const isJoinDisabled = !acceptingMembers || isMember || !authStatusLoaded;
-  const joinLabel = !acceptingMembers
-    ? 'Applications Closed'
-    : isMember
-      ? 'Already a Member'
-      : 'Join us';
+  const joinLabel = !authStatusLoaded
+    ? 'Checking...'
+    : !acceptingMembers
+      ? 'Applications Closed'
+      : isMember
+        ? 'Already a Member'
+        : 'Join us';
 
   const SecondaryIcon = secondaryIconMap[committee.id.toUpperCase() as CommitteeCode] || Handshake;
 
@@ -220,7 +222,9 @@ export function CommitteeDetailsDrawer(
             onClick={() =>
               router.push(
                 isAuthenticated
-                  ? `/join?committee=${encodeURIComponent(committeeId)}`
+                  ? committeeId
+                    ? `/join?committee=${encodeURIComponent(committeeId)}`
+                    : '/join'
                   : '/create-account',
               )
             }

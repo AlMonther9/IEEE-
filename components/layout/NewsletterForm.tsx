@@ -1,7 +1,36 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { AlertCircle, CheckCircle2 } from "lucide-react";
 import { subscribeToNewsletter } from "@/services/newsletter.service";
+
+const SUCCESS_AUTO_DISMISS_MS = 6000;
+
+function isDuplicateSubscriptionError(
+    code?: string | null,
+    message?: string | null
+): boolean {
+    return (
+        code === "23505" ||
+        Boolean(
+            message &&
+                /duplicate key|unique constraint|already exists/i.test(message)
+        )
+    );
+}
+
+function getFriendlyNewsletterError(message?: string | null): string {
+    if (!message) {
+        return "We couldn't complete your subscription right now. Please try again.";
+    }
+    if (/network|fetch/i.test(message)) {
+        return "Connection issue. Please check your internet and try again.";
+    }
+    if (/invalid|email/i.test(message)) {
+        return "Please enter a valid email address.";
+    }
+    return "We couldn't complete your subscription right now. Please try again.";
+}
 
 export function NewsletterForm() {
     const [email, setEmail] = useState("");
@@ -10,6 +39,18 @@ export function NewsletterForm() {
         type: "success" | "error";
         message: string;
     } | null>(null);
+
+    useEffect(() => {
+        if (feedback?.type !== "success") {
+            return;
+        }
+
+        const timerId = window.setTimeout(() => {
+            setFeedback(null);
+        }, SUCCESS_AUTO_DISMISS_MS);
+
+        return () => window.clearTimeout(timerId);
+    }, [feedback]);
 
     async function handleSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -25,20 +66,31 @@ export function NewsletterForm() {
                 setEmail("");
                 setFeedback({
                     type: "success",
-                    message: "Subscribed! Thanks for joining.",
+                    message:
+                        "You're subscribed! We'll keep you updated with upcoming IEEE SVU events, workshops, and news.",
+                });
+            } else if (
+                isDuplicateSubscriptionError(
+                    result.error.code,
+                    result.error.message
+                )
+            ) {
+                setEmail("");
+                setFeedback({
+                    type: "success",
+                    message:
+                        "You're already subscribed! Stay tuned for upcoming IEEE SVU events and news.",
                 });
             } else {
                 setFeedback({
                     type: "error",
-                    message:
-                        result.error.message ||
-                        "Failed to subscribe. Please try again.",
+                    message: getFriendlyNewsletterError(result.error.message),
                 });
             }
         } catch {
             setFeedback({
                 type: "error",
-                message: "Something went wrong. Please try again.",
+                message: "Something went wrong. Please try again in a moment.",
             });
         } finally {
             setIsSubmitting(false);
@@ -61,9 +113,15 @@ export function NewsletterForm() {
             </p>
             <div className="w-full sm:max-w-sm">
                 <input
+                    id="footer-newsletter-email"
+                    name="email"
                     type="email"
+                    autoComplete="email"
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    onChange={(e) => {
+                        setFeedback(null);
+                        setEmail(e.target.value);
+                    }}
                     placeholder="Enter your email"
                     aria-label="Email address for newsletter"
                     required
@@ -78,16 +136,28 @@ export function NewsletterForm() {
                     {isSubmitting ? "Subscribing..." : "Subscribe"}
                 </button>
                 {feedback && (
-                    <p
+                    <div
                         role={feedback.type === "error" ? "alert" : "status"}
-                        className={`mt-2 text-xs leading-relaxed ${
+                        aria-live="polite"
+                        className={`mt-3 flex items-start gap-2 rounded-xl border px-3.5 py-2.5 text-xs leading-relaxed ${
                             feedback.type === "success"
-                                ? "text-emerald-400"
-                                : "text-red-400"
+                                ? "border-emerald-400/35 bg-emerald-500/15 text-emerald-200"
+                                : "border-red-400/40 bg-red-500/15 text-red-200"
                         }`}
                     >
-                        {feedback.message}
-                    </p>
+                        {feedback.type === "success" ? (
+                            <CheckCircle2
+                                className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300"
+                                aria-hidden="true"
+                            />
+                        ) : (
+                            <AlertCircle
+                                className="mt-0.5 h-4 w-4 shrink-0 text-red-300"
+                                aria-hidden="true"
+                            />
+                        )}
+                        <span>{feedback.message}</span>
+                    </div>
                 )}
             </div>
         </form>

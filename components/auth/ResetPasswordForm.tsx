@@ -2,13 +2,36 @@
 
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Eye, EyeOff, Lock, Mail, Send } from "lucide-react";
+import { AlertCircle, CheckCircle2, Eye, EyeOff, Lock, Mail, Send } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { createClient } from "@/lib/supabase";
-import { requestPasswordReset, updatePassword } from "@/services/auth.service";
+import {
+    requestPasswordReset,
+    signOut,
+    updatePassword,
+} from "@/services/auth.service";
 
 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const strongPasswordRegex = /^(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/;
+
+function getFriendlyResetError(message?: string | null): string {
+    if (!message) {
+        return "Something went wrong. Please try again.";
+    }
+    if (/same password|different from the old password/i.test(message)) {
+        return "Your new password must be different from your previous password.";
+    }
+    if (/too many requests|rate limit|security purposes|after \d+ seconds/i.test(message)) {
+        return "Too many requests. Please wait a minute before trying again.";
+    }
+    if (/session missing|auth session missing|invalid.*token|expired/i.test(message)) {
+        return "Your reset link has expired or is invalid. Please request a new password reset link.";
+    }
+    if (/network|fetch/i.test(message)) {
+        return "Connection issue. Please check your internet connection and try again.";
+    }
+    return message;
+}
 
 function validateEmail(email: string): string | undefined {
     const value = email.trim();
@@ -139,12 +162,12 @@ function ResetPasswordFormContent() {
             const result = await requestPasswordReset(email.trim(), redirectTo);
 
             if (result.error) {
-                setErrorMessage(result.error.message);
+                setErrorMessage(getFriendlyResetError(result.error.message));
                 return;
             }
 
             setSuccessMessage(
-                "Reset link sent successfully. Please check your email."
+                "If an account exists for that email, we've sent a password reset link. Please check your inbox and spam folder."
             );
         } catch {
             setErrorMessage("Something went wrong. Please try again.");
@@ -170,14 +193,18 @@ function ResetPasswordFormContent() {
             const result = await updatePassword(newPassword);
 
             if (result.error) {
-                setErrorMessage(result.error.message);
+                setErrorMessage(getFriendlyResetError(result.error.message));
                 return;
             }
 
+            // Clear the temporary recovery session so middleware allows `/login`
+            await signOut();
+
             setSuccessMessage(
-                "Password updated successfully. Redirecting to login..."
+                "Password updated successfully! Redirecting you to sign in..."
             );
-            router.push("/login");
+            router.push("/login?reset=1");
+            router.refresh();
         } catch {
             setErrorMessage("Something went wrong. Please try again.");
         } finally {
@@ -308,22 +335,36 @@ function ResetPasswordFormContent() {
                     <button
                         type="submit"
                         disabled={!isPasswordFormValid || isSubmitting}
-                        className="inline-flex h-14 w-full items-center justify-center gap-2.5 rounded-2xl bg-gradient-yellow-cta px-6 text-base font-bold text-slate-900 shadow-lg transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-65"
+                        className="cursor-pointer inline-flex h-14 w-full items-center justify-center gap-2.5 rounded-2xl bg-gradient-yellow-cta px-6 text-base font-bold text-slate-900 shadow-lg transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-65"
                     >
                         <Lock className="h-5 w-5" />
                         {isSubmitting ? "Updating..." : "Update Password"}
                     </button>
 
                     {errorMessage && (
-                        <p className="mt-3 text-center text-sm text-red-400">
-                            {errorMessage}
-                        </p>
+                        <div
+                            role="alert"
+                            className="mt-3 flex items-start gap-2.5 rounded-xl border border-red-400/40 bg-red-500/15 px-4 py-3 text-sm leading-relaxed text-red-200"
+                        >
+                            <AlertCircle
+                                className="mt-0.5 h-4 w-4 shrink-0 text-red-300"
+                                aria-hidden="true"
+                            />
+                            <span>{errorMessage}</span>
+                        </div>
                     )}
 
                     {successMessage && (
-                        <p className="mt-3 text-center text-sm text-emerald-300">
-                            {successMessage}
-                        </p>
+                        <div
+                            role="status"
+                            className="mt-3 flex items-start gap-2.5 rounded-xl border border-emerald-400/35 bg-emerald-500/15 px-4 py-3 text-sm leading-relaxed text-emerald-200"
+                        >
+                            <CheckCircle2
+                                className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300"
+                                aria-hidden="true"
+                            />
+                            <span>{successMessage}</span>
+                        </div>
                     )}
                 </form>
             </div>
@@ -368,22 +409,36 @@ function ResetPasswordFormContent() {
                 <button
                     type="submit"
                     disabled={!isEmailValid || isSubmitting}
-                    className="inline-flex h-14 w-full items-center justify-center gap-2.5 rounded-2xl bg-gradient-yellow-cta px-6 text-base font-bold text-slate-900 shadow-lg transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-65"
+                    className="cursor-pointer inline-flex h-14 w-full items-center justify-center gap-2.5 rounded-2xl bg-gradient-yellow-cta px-6 text-base font-bold text-slate-900 shadow-lg transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-65"
                 >
                     <Send className="h-5 w-5" />
                     {isSubmitting ? "Sending..." : "Send Reset Link"}
                 </button>
 
                 {errorMessage && (
-                    <p className="mt-3 text-center text-sm text-red-400">
-                        {errorMessage}
-                    </p>
+                    <div
+                        role="alert"
+                        className="mt-3 flex items-start gap-2.5 rounded-xl border border-red-400/40 bg-red-500/15 px-4 py-3 text-sm leading-relaxed text-red-200"
+                    >
+                        <AlertCircle
+                            className="mt-0.5 h-4 w-4 shrink-0 text-red-300"
+                            aria-hidden="true"
+                        />
+                        <span>{errorMessage}</span>
+                    </div>
                 )}
 
                 {successMessage && (
-                    <p className="mt-3 text-center text-sm text-emerald-300">
-                        {successMessage}
-                    </p>
+                    <div
+                        role="status"
+                        className="mt-3 flex items-start gap-2.5 rounded-xl border border-emerald-400/35 bg-emerald-500/15 px-4 py-3 text-sm leading-relaxed text-emerald-200"
+                    >
+                        <CheckCircle2
+                            className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300"
+                            aria-hidden="true"
+                        />
+                        <span>{successMessage}</span>
+                    </div>
                 )}
             </form>
         </div>

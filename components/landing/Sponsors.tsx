@@ -10,35 +10,45 @@ type MarqueeItem = {
   websiteUrl: string | null;
 };
 
+function getSafeExternalUrl(url: string | null | undefined): string | null {
+  const trimmed = url?.trim();
+  if (!trimmed) return null;
+  return /^https?:\/\//i.test(trimmed) ? trimmed : null;
+}
+
 export default async function Sponsors() {
   await connection();
-  const supabase = await createServerSupabaseClient();
-  const [sponsorsResult, partnersResult] = await Promise.all([
-    getActiveSponsors(undefined, supabase),
-    getActivePartners(supabase),
-  ]);
+  let sponsorsData: MarqueeItem[] = [];
+  let partnersData: MarqueeItem[] = [];
 
-  if (sponsorsResult.error) {
-    throw new Error(sponsorsResult.error.message);
-  }
-  if (partnersResult.error) {
-    throw new Error(partnersResult.error.message);
+  try {
+    const supabase = await createServerSupabaseClient();
+    const [sponsorsResult, partnersResult] = await Promise.all([
+      getActiveSponsors(undefined, supabase),
+      getActivePartners(supabase),
+    ]);
+
+    if (!sponsorsResult.error) {
+      sponsorsData = sponsorsResult.data.map((sponsor) => ({
+        id: `sponsor-${sponsor.id}`,
+        name: sponsor.name,
+        logoUrl: sponsor.logo_url,
+        websiteUrl: getSafeExternalUrl(sponsor.website_url),
+      }));
+    }
+    if (!partnersResult.error) {
+      partnersData = partnersResult.data.map((partner) => ({
+        id: `partner-${partner.id}`,
+        name: partner.name,
+        logoUrl: partner.logo_url,
+        websiteUrl: getSafeExternalUrl(partner.website_url),
+      }));
+    }
+  } catch {
+    // Degrade gracefully so the home page never crashes on a transient DB error.
   }
 
-  const items: MarqueeItem[] = [
-    ...sponsorsResult.data.map((sponsor) => ({
-      id: `sponsor-${sponsor.id}`,
-      name: sponsor.name,
-      logoUrl: sponsor.logo_url,
-      websiteUrl: sponsor.website_url,
-    })),
-    ...partnersResult.data.map((partner) => ({
-      id: `partner-${partner.id}`,
-      name: partner.name,
-      logoUrl: partner.logo_url,
-      websiteUrl: partner.website_url,
-    })),
-  ];
+  const items: MarqueeItem[] = [...sponsorsData, ...partnersData];
   const duplicatedSponsors = [...items, ...items];
 
   return (

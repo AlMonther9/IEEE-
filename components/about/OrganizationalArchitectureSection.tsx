@@ -82,7 +82,6 @@ export default function OrganizationalArchitectureSection(): JSX.Element {
         setIsAuthenticated(Boolean(user));
         if (!user) {
           setAccess(null);
-          setAuthStatusLoaded(true);
         } else {
           const accessResult = await getMyAccessContext();
           if (!isMounted) return;
@@ -91,7 +90,6 @@ export default function OrganizationalArchitectureSection(): JSX.Element {
             errors.push(accessResult.error.message);
           } else {
             setAccess(accessResult.data);
-            setAuthStatusLoaded(true);
           }
         }
 
@@ -103,6 +101,10 @@ export default function OrganizationalArchitectureSection(): JSX.Element {
         setLoadError(
           error instanceof Error ? error.message : 'Failed to load committee information.',
         );
+      } finally {
+        if (isMounted) {
+          setAuthStatusLoaded(true);
+        }
       }
     };
 
@@ -277,7 +279,7 @@ export default function OrganizationalArchitectureSection(): JSX.Element {
       <CommitteeDetailsDrawer
         isOpen={isDrawerOpen}
         committee={committee}
-        committeeId={liveCommittee?.id ?? committee.id}
+        committeeId={liveCommittee?.id ?? null}
         acceptingMembers={liveCommittee?.accepting_members ?? true}
         isMember={access?.isMember ?? false}
         isAuthenticated={isAuthenticated}
