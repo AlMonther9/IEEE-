@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
     BookOpen,
     Building2,
@@ -12,6 +13,7 @@ import {
     UserRoundPlus,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { resendConfirmationEmail, signUp } from "@/services/auth.service";
 
 type FieldName =
     | "fullName"
@@ -110,12 +112,21 @@ function validateForm(values: FormValues): FormErrors {
 }
 
 export default function CreateAccountForm() {
+    const router = useRouter();
     const [values, setValues] = useState<FormValues>(initialValues);
     const [touched, setTouched] = useState<Partial<Record<FieldName, boolean>>>({});
     const [submitAttempted, setSubmitAttempted] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
     const [submitMessage, setSubmitMessage] = useState("");
+    const [errorMessage, setErrorMessage] = useState("");
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const [pendingConfirmationEmail, setPendingConfirmationEmail] = useState("");
+    const [isResending, setIsResending] = useState(false);
+    const [resendFeedback, setResendFeedback] = useState<{
+        type: "success" | "error";
+        message: string;
+    } | null>(null);
 
     const validationErrors = useMemo(() => validateForm(values), [values]);
     const isFormValid = Object.keys(validationErrors).length === 0;
@@ -125,7 +136,10 @@ export default function CreateAccountForm() {
     const handleChange =
         (field: FieldName) => (event: React.ChangeEvent<HTMLInputElement>) => {
             const nextValue = event.target.value;
+            setPendingConfirmationEmail("");
             setSubmitMessage("");
+            setErrorMessage("");
+            setResendFeedback(null);
             setValues((prev) => ({
                 ...prev,
                 [field]: nextValue,
@@ -139,15 +153,86 @@ export default function CreateAccountForm() {
         }));
     };
 
-    const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         setSubmitAttempted(true);
+        setSubmitMessage("");
+        setErrorMessage("");
+        setResendFeedback(null);
 
-        if (!isFormValid) {
+        if (!isFormValid || isSubmitting) {
             return;
         }
 
-        setSubmitMessage("All validations passed. Ready for backend integration.");
+        const trimmedEmail = values.email.trim();
+        setIsSubmitting(true);
+
+        try {
+            const result = await signUp({
+                email: trimmedEmail,
+                password: values.password,
+                fullName: values.fullName.trim(),
+                university: values.university.trim(),
+                faculty: values.faculty.trim(),
+                emailRedirectTo: `${window.location.origin}/auth/confirm?next=/`,
+            });
+
+            if (result.error) {
+                setErrorMessage(result.error.message);
+                return;
+            }
+
+            if (result.data.session) {
+                router.push("/");
+                router.refresh();
+                return;
+            }
+
+            setPendingConfirmationEmail(trimmedEmail);
+            setSubmitMessage(
+                "Account created! Please check your email to confirm your account."
+            );
+        } catch {
+            setErrorMessage("Something went wrong. Please try again.");
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
+
+    const handleResendConfirmation = async () => {
+        if (!pendingConfirmationEmail || isResending) {
+            return;
+        }
+
+        setIsResending(true);
+        setResendFeedback(null);
+
+        try {
+            const result = await resendConfirmationEmail(
+                pendingConfirmationEmail,
+                `${window.location.origin}/auth/confirm?next=/`
+            );
+
+            if (result.error) {
+                setResendFeedback({
+                    type: "error",
+                    message: result.error.message,
+                });
+                return;
+            }
+
+            setResendFeedback({
+                type: "success",
+                message: "Confirmation email resent. Please check your inbox.",
+            });
+        } catch {
+            setResendFeedback({
+                type: "error",
+                message: "Failed to resend confirmation email. Please try again.",
+            });
+        } finally {
+            setIsResending(false);
+        }
     };
 
     return (
@@ -315,15 +400,43 @@ export default function CreateAccountForm() {
 
                 <button
                     type="submit"
-                    disabled={!isFormValid}
+                    disabled={!isFormValid || isSubmitting}
                     className="mt-5 inline-flex h-14 w-full items-center justify-center gap-2.5 rounded-2xl bg-gradient-yellow-cta px-6 text-lg font-bold text-slate-900 shadow-lg transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-65"
                 >
                     <UserRoundPlus className="h-5 w-5" />
-                    Create Account
+                    {isSubmitting ? "Creating Account..." : "Create Account"}
                 </button>
+
+                {errorMessage && (
+                    <p className="mt-3 text-center text-sm text-red-400">{errorMessage}</p>
+                )}
 
                 {submitMessage && (
                     <p className="mt-3 text-center text-sm text-emerald-300">{submitMessage}</p>
+                )}
+
+                {pendingConfirmationEmail && (
+                    <div className="mt-2 text-center">
+                        <button
+                            type="button"
+                            onClick={handleResendConfirmation}
+                            disabled={isResending}
+                            className="text-sm font-medium text-primary-yellow underline-offset-4 hover:underline disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                            {isResending ? "Resending confirmation..." : "Resend confirmation email"}
+                        </button>
+                        {resendFeedback && (
+                            <p
+                                className={`mt-1.5 text-sm ${
+                                    resendFeedback.type === "success"
+                                        ? "text-emerald-300"
+                                        : "text-red-400"
+                                }`}
+                            >
+                                {resendFeedback.message}
+                            </p>
+                        )}
+                    </div>
                 )}
             </form>
         </div>
