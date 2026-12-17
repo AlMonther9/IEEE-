@@ -7,64 +7,52 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import type { EventType, EventStatus, Committee } from '@/data/eventsData';
+import type { EventCategory } from '@/types/database.types';
 
-type CategoryFilter = 'All' | EventType;
+export type CategoryFilter = 'All' | EventCategory;
+export type EventStatusFilter = 'All' | 'Upcoming' | 'Past';
 
 interface FilterBarProps {
   activeCategory: CategoryFilter;
   onCategoryChange: (category: CategoryFilter) => void;
   searchQuery: string;
   onSearchChange: (query: string) => void;
-  selectedCommittee: Committee | 'All';
-  onCommitteeChange: (committee: Committee | 'All') => void;
-  selectedStatus: EventStatus | 'All';
-  onStatusChange: (status: EventStatus | 'All') => void;
+  selectedStatus: EventStatusFilter;
+  onStatusChange: (status: EventStatusFilter) => void;
 }
 
-const categories: CategoryFilter[] = ['All', 'Workshop', 'Competition'];
-
-const committees: (Committee | 'All')[] = [
-  'All',
-  'Web',
-  'Design',
-  'Robotics',
-  'Cybersecurity',
+const categories: { value: CategoryFilter; label: string }[] = [
+  { value: 'All', label: 'All' },
+  { value: 'workshop', label: 'Workshops' },
+  { value: 'competition', label: 'Competitions' },
+  { value: 'event', label: 'Events' },
 ];
 
-const statuses: (EventStatus | 'All')[] = ['All', 'Upcoming', 'Past'];
+const statuses: EventStatusFilter[] = ['All', 'Upcoming', 'Past'];
 
 export default function FilterBar({
   activeCategory,
   onCategoryChange,
   searchQuery,
   onSearchChange,
-  selectedCommittee,
-  onCommitteeChange,
   selectedStatus,
   onStatusChange,
 }: FilterBarProps) {
   return (
     <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 px-4 sm:px-6 lg:px-8 md:px-12 py-4 w-full">
-      <div className="flex items-center justify-center lg:justify-start gap-2">
+      <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2">
         {categories.map((cat) => {
-          const isActive = activeCategory === cat;
-          const label =
-            cat === 'Workshop'
-              ? 'Workshops'
-              : cat === 'Competition'
-                ? 'Competitions'
-                : cat;
+          const isActive = activeCategory === cat.value;
           return (
             <button
-              key={cat}
-              onClick={() => onCategoryChange(cat)}
+              key={cat.value}
+              onClick={() => onCategoryChange(cat.value)}
               className={`px-6 py-2.5 rounded-full text-[11.9px] leading-5 font-medium transition-all cursor-pointer ${isActive
                 ? 'bg-primary-blue shadow-[0_0_20px_-5px_rgba(28,78,216,0.5)] text-white'
                 : 'text-white/60 hover:text-white/80'
                 }`}
             >
-              {label}
+              {cat.label}
             </button>
           );
         })}
@@ -82,31 +70,9 @@ export default function FilterBar({
           />
         </div>
 
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <button
-              type="button"
-              className="relative w-full flex items-center justify-between h-10 px-3.5 pr-9 text-[11.9px] leading-5 text-white/40 bg-white/5 rounded-lg border-none outline-none cursor-pointer focus:ring-1 focus:ring-primary-blue/50 lg:w-40 transition-transform duration-200 ease-out data-[state=open]:-translate-y-4 [&>svg]:transition-transform [&>svg]:duration-200 data-[state=open]:[&>svg]:rotate-180"
-            >
-              <span>
-                {selectedCommittee === 'All' ? 'Committee' : selectedCommittee}
-              </span>
-              <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-white pointer-events-none" />
-            </button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="lg:min-w-40">
-            <DropdownMenuItem onClick={() => onCommitteeChange('All')}>
-              All
-            </DropdownMenuItem>
-            {committees
-              .filter((c): c is Committee => c !== 'All')
-              .map((c) => (
-                <DropdownMenuItem key={c} onClick={() => onCommitteeChange(c)}>
-                  {c}
-                </DropdownMenuItem>
-              ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
+        {/* TODO(#48): Committee filtering hidden/disabled — `events` has no
+            `committee_id` column, so events cannot be filtered by committee.
+            Re-enable once the schema adds committee_id to events. */}
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -125,7 +91,7 @@ export default function FilterBar({
               All
             </DropdownMenuItem>
             {statuses
-              .filter((s): s is EventStatus => s !== 'All')
+              .filter((s): s is Exclude<EventStatusFilter, 'All'> => s !== 'All')
               .map((s) => (
                 <DropdownMenuItem key={s} onClick={() => onStatusChange(s)}>
                   {s}
