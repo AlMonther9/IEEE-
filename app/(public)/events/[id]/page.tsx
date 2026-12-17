@@ -2,7 +2,11 @@ import { notFound } from 'next/navigation';
 import EventHero from '@/components/events/EventHero';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { getCurrentUser } from '@/services/auth.service';
-import { getEventById, getEventBySlug, getMyEventRegistrations } from '@/services/events.service';
+import {
+  getEventDetailsById,
+  getEventDetailsBySlug,
+  getMyEventRegistrations,
+} from '@/services/events.service';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 
@@ -14,11 +18,11 @@ export default async function EventDetailsPage({ params }: { params: Promise<{ i
   const { id } = await params;
   const client = await createServerSupabaseClient();
   let result = UUID_PATTERN.test(id)
-    ? await getEventById(id, client)
-    : await getEventBySlug(id, client);
+    ? await getEventDetailsById(id, client)
+    : await getEventDetailsBySlug(id, client);
 
   if (UUID_PATTERN.test(id) && result.error?.code === 'PGRST116') {
-    result = await getEventBySlug(id, client);
+    result = await getEventDetailsBySlug(id, client);
   }
   if (result.error) {
     if (result.error.code === 'PGRST116') notFound();

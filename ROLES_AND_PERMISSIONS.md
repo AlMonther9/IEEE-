@@ -51,7 +51,7 @@ The database stores five signed-in roles (`app_role` enum), plus unauthenticated
 | View all attendees, change registration status, or remove registration | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ |
 | Check attendees in/out (mark attendance) | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ |
 | Upload & issue PDF certificates to attendees | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ |
-| Create, edit, publish, cancel, or delete events | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ |
+| Create, edit, publish, cancel, or delete events (including schedule, speakers & map link) | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ |
 
 ### Joining IEEE SVU & Member Hub
 | Action | Visitor | User | Member | HR | Admin | Super Admin |

@@ -322,6 +322,108 @@ export type Database = {
           },
         ];
       };
+      event_schedules: {
+        Row: {
+          created_at: string;
+          details: string | null;
+          event_id: string;
+          id: string;
+          sort_order: number;
+          time_label: string;
+          title: string;
+          updated_at: string;
+        };
+        Insert: {
+          created_at?: string;
+          details?: string | null;
+          event_id: string;
+          id?: string;
+          sort_order?: number;
+          time_label: string;
+          title: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          details?: string | null;
+          event_id?: string;
+          id?: string;
+          sort_order?: number;
+          time_label?: string;
+          title?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "event_schedules_event_id_fkey";
+            columns: ["event_id"];
+            isOneToOne: false;
+            referencedRelation: "event_admin_stats";
+            referencedColumns: ["event_id"];
+          },
+          {
+            foreignKeyName: "event_schedules_event_id_fkey";
+            columns: ["event_id"];
+            isOneToOne: false;
+            referencedRelation: "events";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      event_speakers: {
+        Row: {
+          avatar_url: string | null;
+          bio: string | null;
+          created_at: string;
+          event_id: string;
+          id: string;
+          linkedin_url: string | null;
+          name: string;
+          role: string;
+          sort_order: number;
+          updated_at: string;
+        };
+        Insert: {
+          avatar_url?: string | null;
+          bio?: string | null;
+          created_at?: string;
+          event_id: string;
+          id?: string;
+          linkedin_url?: string | null;
+          name: string;
+          role: string;
+          sort_order?: number;
+          updated_at?: string;
+        };
+        Update: {
+          avatar_url?: string | null;
+          bio?: string | null;
+          created_at?: string;
+          event_id?: string;
+          id?: string;
+          linkedin_url?: string | null;
+          name?: string;
+          role?: string;
+          sort_order?: number;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "event_speakers_event_id_fkey";
+            columns: ["event_id"];
+            isOneToOne: false;
+            referencedRelation: "event_admin_stats";
+            referencedColumns: ["event_id"];
+          },
+          {
+            foreignKeyName: "event_speakers_event_id_fkey";
+            columns: ["event_id"];
+            isOneToOne: false;
+            referencedRelation: "events";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       events: {
         Row: {
           capacity: number | null;
@@ -333,6 +435,7 @@ export type Database = {
           ends_at: string | null;
           id: string;
           location: string | null;
+          location_map_url: string | null;
           registration_deadline: string | null;
           slug: string;
           starts_at: string;
@@ -350,6 +453,7 @@ export type Database = {
           ends_at?: string | null;
           id?: string;
           location?: string | null;
+          location_map_url?: string | null;
           registration_deadline?: string | null;
           slug: string;
           starts_at: string;
@@ -367,6 +471,7 @@ export type Database = {
           ends_at?: string | null;
           id?: string;
           location?: string | null;
+          location_map_url?: string | null;
           registration_deadline?: string | null;
           slug?: string;
           starts_at?: string;
@@ -1055,6 +1160,8 @@ export type Committee = Tables<"committees">;
 export type Member = Tables<"members">;
 export type MembershipApplication = Tables<"membership_applications">;
 export type EventRow = Tables<"events">;
+export type EventSchedule = Tables<"event_schedules">;
+export type EventSpeaker = Tables<"event_speakers">;
 export type EventRegistration = Tables<"event_registrations">;
 export type EventAttendance = Tables<"event_attendance">;
 export type EventAdminStats = Tables<"event_admin_stats">;

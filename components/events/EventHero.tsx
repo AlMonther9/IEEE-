@@ -1,16 +1,19 @@
 'use client';
 
 import Image from 'next/image';
-import { ArrowLeft, CalendarDays, Clock3, MapPin, Share2 } from 'lucide-react';
-import { scheduleData, speakers } from '@/data/eventScheduleData';
+import { ArrowLeft, CalendarDays, Clock3, ExternalLink, MapPin, Share2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { getCurrentUser } from '@/services/auth.service';
-import { cancelMyEventRegistration, getMyEventRegistrations, registerForEvent } from '@/services/events.service';
-import type { EventRow } from '@/types/database.types';
+import {
+  cancelMyEventRegistration,
+  getMyEventRegistrations,
+  registerForEvent,
+  type EventDetails,
+} from '@/services/events.service';
 
 type EventHeroProps = {
-  event: EventRow;
+  event: EventDetails;
   routeId: string;
   userId: string | null;
   registration: { id: string; status: string; attended: boolean | null } | null;
@@ -23,6 +26,25 @@ const COVER_FALLBACK = '/event/EventCover.jpg';
 const DATE_FORMAT = new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: 'Africa/Cairo' });
 const TIME_FORMAT = new Intl.DateTimeFormat('en-US', { timeStyle: 'short', timeZone: 'Africa/Cairo' });
 
+function isSafeImageSrc(src: string | null | undefined): src is string {
+  return Boolean(src && /^(https?:\/\/|\/(?!\/))/.test(src.trim()));
+}
+
+function getSafeHttpUrl(url: string | null | undefined): string | null {
+  const trimmed = url?.trim();
+  if (!trimmed) return null;
+  return /^https?:\/\//i.test(trimmed) ? trimmed : null;
+}
+
+function getInitials(name: string): string {
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toUpperCase())
+    .join('');
+}
+
 const EventHero = ({
   event, routeId, userId, registration, registrationError, closesAt, isRegistrationClosed,
 }: EventHeroProps) => {
@@ -32,11 +54,15 @@ const EventHero = ({
   const [actionError, setActionError] = useState('');
   const [shareMessage, setShareMessage] = useState('');
   const [failedCover, setFailedCover] = useState<string | null>(null);
+  const [failedAvatars, setFailedAvatars] = useState<Record<string, boolean>>({});
   const [expiredAt, setExpiredAt] = useState<number | null>(null);
   const isClosed = isRegistrationClosed || expiredAt === closesAt || !Number.isFinite(closesAt);
   const cover = event.cover_image_url?.trim() || COVER_FALLBACK;
-  const isValidCover = /^(https?:\/\/|\/(?!\/))/.test(cover);
+  const isValidCover = isSafeImageSrc(cover);
   const coverSrc = !isValidCover || failedCover === cover ? COVER_FALLBACK : cover;
+  const mapUrl = getSafeHttpUrl(event.location_map_url);
+  const schedules = event.event_schedules ?? [];
+  const speakers = event.event_speakers ?? [];
   const start = new Date(event.starts_at);
   const end = event.ends_at ? new Date(event.ends_at) : null;
   // A staff-cancelled row is not an active registration: it must not show a
@@ -188,92 +214,138 @@ const EventHero = ({
               </p>
             </article>
             {/*  Schedule */}
-            <section>
-              <h2 className="border-l-2 border-primary-yellow pl-3 text-xl font-semibold">
-                Event Schedule
-              </h2>
-              <div className="mt-6  space-y-4">
-                {scheduleData.map((item, index) => (
-                  <article
-                    key={item.title}
-                    className="group relative rounded-lg p-2 transition hover:bg-white/5"
-                  >
-                    {index !== scheduleData.length - 1 && (
-                      <span
-                        className={`absolute left-5 top-8 h-[calc(100%)] w-px transition ${item.isActive
-                          ? 'bg-primary-yellow/40 '
-                          : 'bg-primary-blue/25 group-hover:bg-primary-blue/40'
-                          }`}
-                      />
-                    )}
-                    <div className="flex items-start gap-4 pl-10 pb-4">
-                      <span
-                        className={`absolute left-2 top-1 inline-flex h-6 w-6 items-center justify-center rounded-full border transition ${item.isActive
-                          ? 'border-primary-yellow bg-primary-yellow/10 animate-pulse'
-                          : 'border-primary-blue/60 bg-gradient-secondary group-hover:border-primary-blue/80'
-                          }`}
+            {schedules.length > 0 && (
+              <section>
+                <h2 className="border-l-2 border-primary-yellow pl-3 text-xl font-semibold">
+                  Event Schedule
+                </h2>
+                <div className="mt-6 space-y-4">
+                  {schedules.map((item, index) => {
+                    const isFirst = index === 0;
+                    return (
+                      <article
+                        key={item.id}
+                        className="group relative rounded-lg p-2 transition hover:bg-white/5"
                       >
-                        <span
-                          className={`h-2 w-2 rounded-full transition ${item.isActive
-                            ? 'bg-primary-yellow'
-                            : 'bg-primary-blue group-hover:bg-primary-blue/80'
-                            }`}
-                        />
-                      </span>
-                      <div className="flex-1">
-                        <p
-                          className={`inline-flex items-center gap-1.5 text-xs font-semibold tracking-wide transition ${item.isActive
-                            ? 'text-primary-yellow'
-                            : 'text-primary-blue/95 group-hover:text-primary-blue'
-                            }`}
-                        >
-                          <Clock3 className="h-3.5 w-3.5" />
-                          {item.time}
-                        </p>
-                        <div>
-                          <h3 className="mt-2 font-semibold text-white  transition">
-                            {item.title}
-                          </h3>
-                          <p className="mt-1 text-sm leading-relaxed text-white/55 group-hover:text-white/70 transition">
-                            {item.details}
-                          </p>
+                        {index !== schedules.length - 1 && (
+                          <span
+                            className={`absolute left-5 top-8 h-[calc(100%)] w-px transition ${isFirst
+                              ? 'bg-primary-yellow/40 '
+                              : 'bg-primary-blue/25 group-hover:bg-primary-blue/40'
+                              }`}
+                          />
+                        )}
+                        <div className="flex items-start gap-4 pl-10 pb-4">
+                          <span
+                            className={`absolute left-2 top-1 inline-flex h-6 w-6 items-center justify-center rounded-full border transition ${isFirst
+                              ? 'border-primary-yellow bg-primary-yellow/10 animate-pulse'
+                              : 'border-primary-blue/60 bg-gradient-secondary group-hover:border-primary-blue/80'
+                              }`}
+                          >
+                            <span
+                              className={`h-2 w-2 rounded-full transition ${isFirst
+                                ? 'bg-primary-yellow'
+                                : 'bg-primary-blue group-hover:bg-primary-blue/80'
+                                }`}
+                            />
+                          </span>
+                          <div className="flex-1">
+                            <p
+                              className={`inline-flex items-center gap-1.5 text-xs font-semibold tracking-wide transition ${isFirst
+                                ? 'text-primary-yellow'
+                                : 'text-primary-blue/95 group-hover:text-primary-blue'
+                                }`}
+                            >
+                              <Clock3 className="h-3.5 w-3.5" />
+                              {item.time_label}
+                            </p>
+                            <div>
+                              <h3 className="mt-2 font-semibold text-white transition">
+                                {item.title}
+                              </h3>
+                              {item.details && (
+                                <p className="mt-1 text-sm leading-relaxed text-white/55 group-hover:text-white/70 transition">
+                                  {item.details}
+                                </p>
+                              )}
+                            </div>
+                          </div>
                         </div>
-                      </div>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            </section>
+                      </article>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
             {/* Speakers */}
-            <section>
-              <h2 className="border-l-2 border-primary-yellow pl-3 text-xl font-semibold">
-                Speakers
-              </h2>
-              <div className="mt-5 grid gap-4 sm:grid-cols-2">
-                {speakers.map((speaker) => (
-                  <article
-                    key={speaker.name}
-                    className="group rounded-2xl border border-primary-blue/25 bg-white/5 px-4 py-6 text-center backdrop-blur-md transition hover:border-primary-blue/50 hover:bg-white/10"
-                  >
-                    <div className="mx-auto h-14 w-14 overflow-hidden rounded-full">
-                      <Image
-                        src={speaker.image}
-                        alt={speaker.name}
-                        width={56}
-                        height={56}
-                        className="h-full w-full object-cover object-center transition group-hover:scale-110"
-                      />
-                    </div>
-                    <h3 className="mt-4 text-sm font-semibold sm:text-base ">
-                      {speaker.name}
-                    </h3>
-                    <p className="mt-1 text-xs text-white/60 transition group-hover:text-white/80 sm:text-sm">
-                      {speaker.role}
-                    </p>
-                  </article>
-                ))}
-              </div>
-            </section>
+            {speakers.length > 0 && (
+              <section>
+                <h2 className="border-l-2 border-primary-yellow pl-3 text-xl font-semibold">
+                  Speakers
+                </h2>
+                <div className="mt-5 grid gap-4 sm:grid-cols-2">
+                  {speakers.map((speaker) => {
+                    const avatarSrc =
+                      isSafeImageSrc(speaker.avatar_url) && !failedAvatars[speaker.id]
+                        ? speaker.avatar_url.trim()
+                        : null;
+                    const linkedinUrl = getSafeHttpUrl(speaker.linkedin_url);
+                    const cardContent = (
+                      <>
+                        <div className="mx-auto flex h-14 w-14 items-center justify-center overflow-hidden rounded-full bg-primary-blue/20 text-sm font-bold text-white">
+                          {avatarSrc ? (
+                            <Image
+                              src={avatarSrc}
+                              alt={speaker.name}
+                              width={56}
+                              height={56}
+                              unoptimized={avatarSrc.startsWith('http')}
+                              onError={() =>
+                                setFailedAvatars((prev) => ({ ...prev, [speaker.id]: true }))
+                              }
+                              className="h-full w-full object-cover object-center transition group-hover:scale-110"
+                            />
+                          ) : (
+                            <span>{getInitials(speaker.name)}</span>
+                          )}
+                        </div>
+                        <h3 className="mt-4 text-sm font-semibold sm:text-base">
+                          {speaker.name}
+                        </h3>
+                        <p className="mt-1 text-xs text-white/60 transition group-hover:text-white/80 sm:text-sm">
+                          {speaker.role}
+                        </p>
+                        {speaker.bio && (
+                          <p className="mt-2 text-xs leading-relaxed text-white/50 line-clamp-2">
+                            {speaker.bio}
+                          </p>
+                        )}
+                      </>
+                    );
+
+                    return (
+                      <article
+                        key={speaker.id}
+                        className="group rounded-2xl border border-primary-blue/25 bg-white/5 px-4 py-6 text-center backdrop-blur-md transition hover:border-primary-blue/50 hover:bg-white/10"
+                      >
+                        {linkedinUrl ? (
+                          <a
+                            href={linkedinUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="block"
+                          >
+                            {cardContent}
+                          </a>
+                        ) : (
+                          cardContent
+                        )}
+                      </article>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
           </div>
           {/* // Sidebar //  */}
           <aside className="h-fit sticky top-20 rounded-2xl border border-primary-blue/20 bg-gradient-secondary/85 p-6 backdrop-blur-md lg:mt-16">
@@ -313,14 +385,20 @@ const EventHero = ({
               </div>
             </div>
 
-            <div className="mt-7 flex h-36 items-center justify-center rounded-2xl bg-white/5">
-              <button
-                type="button"
-                className="rounded-full bg-black/60 px-6 py-2 text-sm font-medium text-white transition hover:bg-black/75"
-              >
-                View Map
-              </button>
-            </div>
+            {mapUrl && (
+              <div className="mt-7 flex h-36 items-center justify-center rounded-2xl bg-white/5">
+                <a
+                  href={mapUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 rounded-full bg-black/60 px-6 py-2 text-sm font-medium text-white transition hover:bg-black/75"
+                >
+                  <MapPin className="h-4 w-4 text-primary-blue" />
+                  View Map
+                  <ExternalLink className="h-3.5 w-3.5 text-white/70" />
+                </a>
+              </div>
+            )}
 
             <div className="mt-6 border-t border-primary-blue/20 pt-5">
               <div className="flex items-end justify-between">
