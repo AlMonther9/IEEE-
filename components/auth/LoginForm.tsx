@@ -1,10 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { Suspense, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Eye, EyeOff, LogIn, Lock, Mail } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
+import { signIn } from "@/services/auth.service";
 
 type LoginValues = {
     email: string;
@@ -32,7 +34,37 @@ function validateLogin(values: LoginValues): LoginErrors {
     return errors;
 }
 
+function getSafeNextUrl(): string {
+    const rawNext = new URLSearchParams(window.location.search).get("next");
+    if (!rawNext || !rawNext.startsWith("/") || rawNext.startsWith("//")) {
+        return "/";
+    }
+
+    const nextUrl = new URL(rawNext, window.location.origin);
+    if (nextUrl.origin !== window.location.origin) {
+        return "/";
+    }
+
+    return `${nextUrl.pathname}${nextUrl.search}${nextUrl.hash}`;
+}
+
+function ConfirmationFailureMessage() {
+    const searchParams = useSearchParams();
+
+    if (searchParams.get("error") !== "confirmation_failed") {
+        return null;
+    }
+
+    return (
+        <p role="alert" className="mt-3 text-center text-sm text-red-400">
+            That confirmation link expired or failed. Please sign in if your email is confirmed, or
+            request a new confirmation link.
+        </p>
+    );
+}
+
 export default function LoginForm() {
+    const router = useRouter();
     const [values, setValues] = useState<LoginValues>({
         email: "",
         password: "",
@@ -41,22 +73,48 @@ export default function LoginForm() {
     const [showPassword, setShowPassword] = useState(false);
     const [submitAttempted, setSubmitAttempted] = useState(false);
     const [touched, setTouched] = useState<Partial<Record<"email" | "password", boolean>>>({});
-    const [submitMessage, setSubmitMessage] = useState("");
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const [submitError, setSubmitError] = useState("");
+    const isSubmittingRef = useRef(false);
 
     const errors = useMemo(() => validateLogin(values), [values]);
     const isValid = Object.keys(errors).length === 0;
 
     const shouldShowError = (field: "email" | "password") => touched[field] || submitAttempted;
 
-    const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         setSubmitAttempted(true);
 
-        if (!isValid) {
+        if (!isValid || isSubmittingRef.current) {
             return;
         }
 
-        setSubmitMessage("Credentials are valid. Ready for backend login integration.");
+        isSubmittingRef.current = true;
+        setIsSubmitting(true);
+        setSubmitError("");
+
+        try {
+            const { error } = await signIn({
+                email: values.email,
+                password: values.password,
+            });
+
+            if (error) {
+                setSubmitError(error.message);
+                return;
+            }
+
+            router.push(getSafeNextUrl());
+            router.refresh();
+        } catch (error) {
+            setSubmitError(
+                error instanceof Error ? error.message : "Unable to sign in. Please try again.",
+            );
+        } finally {
+            isSubmittingRef.current = false;
+            setIsSubmitting(false);
+        }
     };
 
     return (
@@ -72,7 +130,7 @@ export default function LoginForm() {
                         type="email"
                         value={values.email}
                         onChange={(event) => {
-                            setSubmitMessage("");
+                            setSubmitError("");
                             setValues((prev) => ({ ...prev, email: event.target.value }));
                         }}
                         onBlur={() => setTouched((prev) => ({ ...prev, email: true }))}
@@ -97,7 +155,7 @@ export default function LoginForm() {
                         type={showPassword ? "text" : "password"}
                         value={values.password}
                         onChange={(event) => {
-                            setSubmitMessage("");
+                            setSubmitError("");
                             setValues((prev) => ({ ...prev, password: event.target.value }));
                         }}
                         onBlur={() => setTouched((prev) => ({ ...prev, password: true }))}
@@ -154,15 +212,21 @@ export default function LoginForm() {
 
                 <button
                     type="submit"
-                    disabled={!isValid}
+                    disabled={!isValid || isSubmitting}
                     className="mt-5 cursor-pointer inline-flex h-14 w-full items-center justify-center gap-2.5 rounded-2xl bg-gradient-yellow-cta px-6 text-lg font-bold text-slate-900 shadow-lg transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-65"
                 >
                     <LogIn className="h-5 w-5" />
-                    Sign In
+                    {isSubmitting ? "Signing in..." : "Sign In"}
                 </button>
 
-                {submitMessage && (
-                    <p className="mt-3 text-center text-sm text-emerald-300">{submitMessage}</p>
+                <Suspense fallback={null}>
+                    <ConfirmationFailureMessage />
+                </Suspense>
+
+                {submitError && (
+                    <p role="alert" className="mt-3 text-center text-sm text-red-400">
+                        {submitError}
+                    </p>
                 )}
             </form>
         </div>
