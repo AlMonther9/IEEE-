@@ -215,4 +215,14 @@ body {
   input[type='password']::-ms-clear {
     display: none;
   }
+
+  /* Prevent underlying page scrolling behind native modal <dialog> elements */
+  dialog:modal {
+    overscroll-behavior: contain;
+  }
+
+  dialog::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
+  }
 }
