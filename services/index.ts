@@ -1,3 +1,4 @@
+export * from "./about.service";
 export * from "./announcements.service";
 export * from "./auth.service";
 export * from "./certificates.service";

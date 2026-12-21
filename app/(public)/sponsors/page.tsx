@@ -8,7 +8,6 @@ import {
     Briefcase,
     Award,
     ArrowRight,
-    Download,
     Handshake,
 } from "lucide-react";
 import { benefits } from "@/data/sponsorsData";
@@ -208,7 +207,7 @@ export default async function SponsorsPage() {
                         </span>
                     </div>
 
-                    <h1 className="text-4xl sm:text-5xl md:text-6xl font-extrabold text-white mb-5 leading-tight">
+                    <h1 className="text-4xl sm:text-5xl md:text-6xl font-bold text-white mb-5 leading-tight">
                         Our Partners in{" "}
                         <span className="bg-gradient-header bg-clip-text text-transparent">
                             Success
@@ -220,18 +219,14 @@ export default async function SponsorsPage() {
                         in the tech community.
                     </p>
 
-                    <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+                    <div className="flex items-center justify-center">
                         <Link
-                            href="/contact"
+                            href="/sponsors/apply"
                             className="group inline-flex items-center gap-2 px-7 py-3 rounded-full bg-gradient-yellow-cta text-black font-semibold text-sm shadow-lg shadow-primary-yellow/25 hover:shadow-primary-yellow/40 hover:scale-105 transition-all duration-300"
                         >
                             <Handshake className="w-4 h-4" />
                             Become a Sponsor
                         </Link>
-                        <button className="inline-flex items-center gap-2 px-7 py-3 rounded-full border border-white/20 text-white font-semibold text-sm hover:bg-white/5 hover:border-white/40 transition-all duration-300">
-                            <Download className="w-4 h-4" />
-                            Download Prospectus
-                        </button>
                     </div>
                 </div>
             </section>
@@ -400,18 +395,14 @@ export default async function SponsorsPage() {
                                 </p>
                             </div>
 
-                            <div className="flex flex-col sm:flex-row gap-3 shrink-0">
+                            <div className="flex shrink-0">
                                 <Link
-                                    href="/contact"
+                                    href="/sponsors/apply"
                                     className="group inline-flex items-center gap-2 px-6 py-3 rounded-full bg-gradient-yellow-cta text-black font-semibold text-sm shadow-lg shadow-primary-yellow/25 hover:shadow-primary-yellow/40 hover:scale-105 transition-all duration-300"
                                 >
-                                    Submit Proposal
+                                    Become a Sponsor
                                     <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                                 </Link>
-                                <button className="inline-flex items-center gap-2 px-6 py-3 rounded-full border border-white/20 text-white font-semibold text-sm hover:bg-white/5 hover:border-white/40 transition-all duration-300">
-                                    <Download className="w-4 h-4" />
-                                    Prospectus
-                                </button>
                             </div>
                         </div>
                     </div>

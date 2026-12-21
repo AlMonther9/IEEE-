@@ -3,12 +3,15 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import dynamic from "next/dynamic";
+import { useAuth } from "@/hooks/useAuth";
 
 const HeroBackground = dynamic(() => import("./HeroBackground"), {
   ssr: false,
 });
 
 export default function Hero() {
+  const { user } = useAuth();
+  const joinHref = user ? "/join" : "/create-account?next=/join&reason=team";
   return (
     <section
       id="hero"
@@ -42,7 +45,7 @@ export default function Hero() {
 
       {/* Content */}
       <div className="relative z-10 text-center px-6 max-w-4xl mx-auto pt-24">
-        <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-extrabold leading-tight tracking-tight text-white mb-6">
+        <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold leading-tight tracking-tight text-white mb-6">
           Empowering Future{" "}
           <span className="bg-gradient-header bg-clip-text text-transparent">
             Engineers
@@ -59,7 +62,7 @@ export default function Hero() {
 
         <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
           <Link
-            href="/create-account"
+            href={joinHref}
             className="group inline-flex items-center gap-2 px-8 py-3.5 rounded-full bg-gradient-blue-cta text-white font-semibold text-sm sm:text-base shadow-lg shadow-primary-blue/25 hover:shadow-primary-blue/40 hover:scale-105 transition-all duration-300"
           >
             Join IEEE

@@ -1,291 +1,683 @@
-'use client';
+"use client";
 
-import Image from 'next/image';
-import { useEffect, useMemo, useState, type JSX } from 'react';
-import { CommitteeDetailsDrawer } from '@/components/about/CommitteeDetailsDrawer';
+import { useState, type JSX } from "react";
+import Image from "next/image";
+import { useRouter } from "next/navigation";
 import {
-  getCurrentUser,
-  getMyAccessContext,
-  type MyAccessContext,
-} from '@/services/auth.service';
-import { getCommittees } from '@/services/committees.service';
-import type { Committee } from '@/types/database.types';
-import {
-  committeeDetails,
-  committeeOrder,
-  type CommitteeCode,
-  type CommitteeDetail,
-} from '@/data/committeeDetails';
+  ArrowLeft,
+  ArrowUpRight,
+  CheckCircle2,
+  ChevronRight,
+  Linkedin,
+  Trophy,
+  Users,
+} from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import type {
+  AboutPageContent,
+  BoardLeader,
+  BoardSlotKey,
+  Committee,
+} from "@/types/database.types";
 
-const leaderAvatarPath = '/Ellipse%2017.svg';
-const leaderName = 'Ahmed Mohammed';
-const viceRoles: string[] = ['Vice Tech', 'Vice Non-Tech', 'Secretary'];
-
-function normalizeCommitteeName(name: string): string {
-  return name.toLowerCase().replace(/[^a-z0-9]/g, '');
+interface ExecutiveSlotDef {
+  slotKey: Exclude<BoardSlotKey, "chairman">;
+  defaultRoleTitle: string;
+  matchPattern: RegExp;
+  branchTag: string;
 }
 
-function findLiveCommittee(
-  committeeCode: CommitteeCode,
-  committees: Committee[],
-): Committee | undefined {
-  const detail = committeeDetails[committeeCode];
-  const normalizedNames = new Set(
-    [
-      detail.id,
-      detail.name,
-      detail.fullName,
-      `${detail.name} committee`,
-      `${detail.fullName} committee`,
-    ].map(normalizeCommitteeName),
-  );
+const EXECUTIVE_SLOTS: ExecutiveSlotDef[] = [
+  {
+    slotKey: "vice_technical",
+    defaultRoleTitle: "Vice Technical",
+    matchPattern: /vice[\s-]*(?:chair\s*)?tech(?!.*non)/i,
+    branchTag: "Technical Operations",
+  },
+  {
+    slotKey: "vice_non_technical",
+    defaultRoleTitle: "Vice Non-Technical",
+    matchPattern: /non[\s-]*tech/i,
+    branchTag: "Operations & Outreach",
+  },
+  {
+    slotKey: "web_master",
+    defaultRoleTitle: "Web Master",
+    matchPattern: /web\s*master/i,
+    branchTag: "Digital Platform",
+  },
+  {
+    slotKey: "secretary",
+    defaultRoleTitle: "Secretary",
+    matchPattern: /secretar/i,
+    branchTag: "Governance & Records",
+  },
+  {
+    slotKey: "treasurer",
+    defaultRoleTitle: "Treasurer",
+    matchPattern: /treasur/i,
+    branchTag: "Finance & Budgeting",
+  },
+];
 
-  return committees.find((committee) =>
-    normalizedNames.has(normalizeCommitteeName(committee.name)),
-  );
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "IE";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
-export default function OrganizationalArchitectureSection(): JSX.Element {
-  const [isDrawerOpen, setIsDrawerOpen] = useState<boolean>(false);
-  const [selectedCommittee, setSelectedCommittee] = useState<CommitteeCode>('PR');
-  const [committees, setCommittees] = useState<Committee[]>([]);
-  const [access, setAccess] = useState<MyAccessContext | null>(null);
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
-  const [authStatusLoaded, setAuthStatusLoaded] = useState<boolean>(false);
-  const [loadError, setLoadError] = useState<string | null>(null);
+function getSafeExternalUrl(url: string | null | undefined): string | null {
+  const trimmed = url?.trim();
+  if (!trimmed) return null;
+  return /^https?:\/\//i.test(trimmed) ? trimmed : null;
+}
 
-  useEffect(() => {
-    let isMounted = true;
-
-    const loadCommitteesAndAccess = async (): Promise<void> => {
-      try {
-        const [committeeResult, userResult] = await Promise.all([
-          getCommittees(),
-          getCurrentUser(),
-        ]);
-        if (!isMounted) return;
-
-        const errors: string[] = [];
-        if (committeeResult.error) {
-          errors.push(committeeResult.error.message);
-        } else {
-          setCommittees(committeeResult.data);
-        }
-
-        if (userResult.error) {
-          errors.push(userResult.error.message);
-          setLoadError(errors.join(' '));
-          return;
-        }
-
-        const user = userResult.data;
-        setIsAuthenticated(Boolean(user));
-        if (!user) {
-          setAccess(null);
-        } else {
-          const accessResult = await getMyAccessContext();
-          if (!isMounted) return;
-
-          if (accessResult.error) {
-            errors.push(accessResult.error.message);
-          } else {
-            setAccess(accessResult.data);
-          }
-        }
-
-        if (errors.length > 0) {
-          setLoadError(errors.join(' '));
-        }
-      } catch (error) {
-        if (!isMounted) return;
-        setLoadError(
-          error instanceof Error ? error.message : 'Failed to load committee information.',
-        );
-      } finally {
-        if (isMounted) {
-          setAuthStatusLoaded(true);
-        }
-      }
-    };
-
-    void loadCommitteesAndAccess();
-    return () => {
-      isMounted = false;
-    };
-  }, []);
-
-  const liveCommittee = useMemo(
-    () => findLiveCommittee(selectedCommittee, committees),
-    [selectedCommittee, committees],
-  );
-  const committee: CommitteeDetail = useMemo(() => {
-    const detail = committeeDetails[selectedCommittee];
-    const description = liveCommittee?.description?.trim();
-    return description ? { ...detail, about: description } : detail;
-  }, [selectedCommittee, liveCommittee]);
-
-  const handleCommitteeOpen = (committeeCode: CommitteeCode): void => {
-    setSelectedCommittee(committeeCode);
-    setIsDrawerOpen(true);
-  };
-
-  const handleDrawerClose = (): void => {
-    setIsDrawerOpen(false);
-  };
+function PersonAvatar({
+  avatarUrl,
+  name,
+  sizeClass = "h-12 w-12 text-sm",
+  ringClass = "ring-1 ring-white/20",
+}: {
+  avatarUrl: string | null | undefined;
+  name: string;
+  sizeClass?: string;
+  ringClass?: string;
+}) {
+  const src = avatarUrl?.trim();
+  if (src) {
+    return (
+      <span
+        className={`relative inline-flex shrink-0 overflow-hidden rounded-full bg-[#091536] ${ringClass} ${sizeClass}`}
+      >
+        <Image
+          src={src}
+          alt={name}
+          fill
+          sizes="80px"
+          unoptimized
+          className="object-cover"
+        />
+      </span>
+    );
+  }
 
   return (
-    <>
-      <section className="relative overflow-hidden bg-gradient-main px-4 pb-16 pt-12 text-white md:px-6 md:pb-20 md:pt-14 lg:px-0">
-        <div className="relative z-10 mx-auto w-full max-w-6xl">
-          <header className="text-center">
-            <h2 className="text-3xl font-extrabold leading-tight text-white md:text-4xl lg:text-5xl">
-              Organizational Architecture
-            </h2>
-            <p className="mt-2 text-xs leading-relaxed text-white/70 md:mt-3 md:text-sm lg:text-base">
-              The neural network powering our leadership and execution committees
-            </p>
-          </header>
+    <span
+      aria-hidden="true"
+      className={`inline-flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#13265c] to-[#081230] font-semibold tracking-wide text-blue-100 ${ringClass} ${sizeClass}`}
+    >
+      {getInitials(name)}
+    </span>
+  );
+}
 
-          <div className="mt-10 flex flex-col items-center md:mt-12 lg:mt-14">
-            <article className="group flex flex-col items-center text-center">
-              <span className="relative inline-flex">
-                <span className="absolute -inset-1 rounded-full border border-primary-blue shadow-lg shadow-primary-blue/50 transition-all duration-200 group-hover:border-primary-yellow group-hover:shadow-primary-yellow/60" />
-                <Image
-                  src={leaderAvatarPath}
-                  alt={`${leaderName} portrait`}
-                  width={224}
-                  height={224}
-                  className="relative z-10 h-28 w-28 rounded-full border-2 border-primary-blue object-cover md:h-44 md:w-44 lg:h-56 lg:w-56"
-                />
-              </span>
-              <h3 className="mt-3 text-lg font-semibold leading-tight text-white md:text-2xl lg:text-3xl">
-                {leaderName}
-              </h3>
-              <p className="mt-1 text-sm font-medium text-primary-blue md:text-lg lg:text-2xl">
-                Chairman
-              </p>
-            </article>
+function OrgPersonCard({
+  name,
+  roleTitle,
+  subtitle,
+  avatarUrl,
+  linkedinUrl,
+  featured = false,
+  isPlaceholder = false,
+}: {
+  name: string;
+  roleTitle: string;
+  subtitle?: string | null;
+  avatarUrl?: string | null;
+  linkedinUrl?: string | null;
+  featured?: boolean;
+  isPlaceholder?: boolean;
+}) {
+  const safeLinkedin = getSafeExternalUrl(linkedinUrl);
 
-            <div className="mt-6 flex flex-col items-center md:mt-7 lg:mt-8">
-              <span className="h-1.5 w-1.5 rounded-full bg-primary-blue md:h-2 md:w-2" />
-              <span className="h-10 w-px bg-primary-blue md:h-12" />
-              <span className="h-1.5 w-1.5 rounded-full bg-primary-blue md:h-2 md:w-2" />
-            </div>
+  return (
+    <article
+      className={`group relative flex flex-col justify-between rounded-xl border transition-colors duration-200 ${
+        featured
+          ? "w-full max-w-[320px] border-primary-blue/55 bg-[#07122f]/90 p-4 shadow-[0_16px_40px_rgba(2,4,10,0.55),inset_0_1px_0_rgba(255,255,255,0.14)] backdrop-blur-md"
+          : "w-full border-white/12 bg-[#060f28]/80 p-3.5 shadow-[0_10px_28px_rgba(2,4,10,0.4),inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-md hover:border-primary-blue/45 hover:bg-[#081434]/90"
+      }`}
+    >
+      {/* Top hairline accent for featured root node */}
+      {featured && (
+        <span
+          aria-hidden="true"
+          className="absolute inset-x-4 top-0 h-[2px] bg-gradient-to-r from-transparent via-primary-blue to-transparent"
+        />
+      )}
 
-            <div className="mt-6 w-full">
-              <div className="mx-auto w-full max-w-5xl">
-                <div className="relative h-7 md:h-9">
-                  <span className="absolute left-[16.6667%] right-[16.6667%] top-0 h-px bg-primary-blue" />
+      <div className="flex items-center gap-3.5">
+        <PersonAvatar
+          avatarUrl={avatarUrl}
+          name={name}
+          sizeClass={featured ? "h-14 w-14 text-base" : "h-11 w-11 text-xs"}
+          ringClass={
+            featured
+              ? "ring-2 ring-primary-blue/80"
+              : "ring-1 ring-white/20 group-hover:ring-primary-blue/60"
+          }
+        />
 
-                  <div className="grid grid-cols-3">
-                    <div className="flex flex-col items-center">
-                      <span className="h-6 w-px bg-primary-blue md:h-8" />
-                      <span className="h-1.5 w-1.5 -translate-y-0.5 rounded-full bg-primary-blue md:h-2 md:w-2" />
-                    </div>
-                    <div className="flex flex-col items-center">
-                      <span className="h-6 w-px bg-primary-blue md:h-8" />
-                      <span className="h-1.5 w-1.5 -translate-y-0.5 rounded-full bg-primary-blue md:h-2 md:w-2" />
-                    </div>
-                    <div className="flex flex-col items-center">
-                      <span className="h-6 w-px bg-primary-blue md:h-8" />
-                      <span className="h-1.5 w-1.5 -translate-y-0.5 rounded-full bg-primary-blue md:h-2 md:w-2" />
-                    </div>
-                  </div>
-                </div>
-
-                <div className="mt-5 grid grid-cols-3 gap-2 md:mt-8 md:gap-6 lg:gap-8">
-                  {viceRoles.map((role: string): JSX.Element => (
-                    <article key={role} className="group flex flex-col items-center text-center">
-                      <span className="relative inline-flex">
-                        <span className="absolute -inset-1 rounded-full border border-primary-blue shadow-lg shadow-primary-blue/50 transition-all duration-200 group-hover:border-primary-yellow group-hover:shadow-primary-yellow/60" />
-                        <Image
-                          src={leaderAvatarPath}
-                          alt={`${leaderName} portrait`}
-                          width={224}
-                          height={224}
-                          className="relative z-10 h-20 w-20 rounded-full border-2 border-primary-blue object-cover md:h-28 md:w-28 lg:h-36 lg:w-36"
-                        />
-                      </span>
-                      <h3 className="mt-3 text-xs font-semibold leading-tight text-white md:text-lg lg:text-xl">
-                        {leaderName}
-                      </h3>
-                      <p className="mt-1 text-xs font-medium text-primary-blue md:text-sm lg:text-lg">
-                        {role}
-                      </p>
-                    </article>
-                  ))}
-                </div>
-              </div>
-            </div>
+        <div className="min-w-0 flex-1 text-left">
+          <div className="flex items-center justify-between gap-2">
+            <h3
+              className={`truncate font-semibold leading-snug ${
+                isPlaceholder ? "text-white/75" : "text-white"
+              } ${featured ? "text-[16px]" : "text-[14px]"}`}
+            >
+              {name}
+            </h3>
+            {safeLinkedin && (
+              <a
+                href={safeLinkedin}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`${name} LinkedIn profile`}
+                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-white/10 bg-white/[0.04] text-white/60 transition hover:border-primary-blue/50 hover:bg-primary-blue/20 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue"
+              >
+                <Linkedin className="h-3.5 w-3.5" aria-hidden="true" />
+              </a>
+            )}
           </div>
+          <p className="mt-0.5 truncate text-[12px] font-medium text-blue-300/90">
+            {roleTitle}
+          </p>
+        </div>
+      </div>
 
-          <div className="mt-12 md:mt-14">
-            <div className="mb-5 flex flex-col items-center md:mb-6">
-              <span className="h-1.5 w-1.5 rounded-full bg-primary-blue md:h-2 md:w-2" />
-              <span className="h-10 w-px bg-primary-blue md:h-12" />
-              <span className="h-1.5 w-1.5 rounded-full bg-primary-blue md:h-2 md:w-2" />
-            </div>
-
-            <div className="mx-auto w-full max-w-5xl">
-              <div className="relative h-7 md:h-9">
-                <span className="absolute left-[5%] right-[5%] top-0 h-px bg-primary-blue" />
-
-                <div className="grid grid-cols-10">
-                  {committeeOrder.map((committeeCode: CommitteeCode): JSX.Element => (
-                    <div key={`${committeeCode}-line`} className="flex flex-col items-center">
-                      <span className="h-5 w-px bg-primary-blue md:h-7" />
-                      <span className="h-1.5 w-1.5 -translate-y-0.5 rounded-full bg-primary-blue md:h-2 md:w-2" />
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <ul className="mt-4 grid grid-cols-10 gap-1 md:mt-6 md:gap-2 lg:gap-4">
-                {committeeOrder.map((committeeCode: CommitteeCode): JSX.Element => (
-                  <li key={committeeCode} className="min-w-0 text-center">
-                    <button
-                      type="button"
-                      className="group cursor-pointer flex w-full flex-col items-center border-0 bg-transparent p-0 text-white transition-transform duration-200 hover:scale-105"
-                      onClick={(): void => handleCommitteeOpen(committeeCode)}
-                      aria-label={`Open ${committeeDetails[committeeCode].fullName} committee details`}
-                    >
-                      <span className="relative flex h-6 w-6 items-center justify-center rounded-full md:h-10 md:w-10 lg:h-16 lg:w-16">
-                        <span className="absolute -inset-0.5 rounded-full border border-primary-blue shadow-lg shadow-primary-blue/50 transition-all duration-200 group-hover:border-primary-yellow group-hover:shadow-primary-yellow/60" />
-                        <Image
-                          src="/about/committees.svg"
-                          alt={`${committeeDetails[committeeCode].name} committee icon`}
-                          fill
-                          sizes="64px"
-                          className="relative z-10 rounded-full object-cover"
-                        />
-                      </span>
-                      <span className="mt-1 block w-full truncate text-xs font-medium uppercase tracking-tight text-white/90 md:mt-2">
-                        {committeeDetails[committeeCode].name}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-          {loadError && (
-            <p role="alert" className="mt-4 text-center text-sm text-red-400">
-              {loadError}
-            </p>
+      {subtitle && (
+        <div className="mt-3 flex items-center justify-between border-t border-white/10 pt-2.5 text-[11px] text-white/55">
+          <span className="truncate">{subtitle}</span>
+          {featured && (
+            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary-yellow" />
           )}
         </div>
-      </section>
+      )}
+    </article>
+  );
+}
 
-      <CommitteeDetailsDrawer
-        isOpen={isDrawerOpen}
-        committee={committee}
-        committeeId={liveCommittee?.id ?? null}
-        acceptingMembers={liveCommittee?.accepting_members ?? true}
-        isMember={access?.isMember ?? false}
-        isAuthenticated={isAuthenticated}
-        authStatusLoaded={authStatusLoaded}
-        onClose={handleDrawerClose}
-      />
-    </>
+export default function OrganizationalArchitectureSection({
+  content,
+  leaders,
+  committees,
+  isAuthenticated,
+  isMember,
+}: {
+  content: AboutPageContent;
+  leaders: BoardLeader[];
+  committees: Committee[];
+  isAuthenticated: boolean;
+  isMember: boolean;
+}): JSX.Element {
+  const router = useRouter();
+  const reducedMotion = Boolean(useReducedMotion());
+  const [selectedCommitteeId, setSelectedCommitteeId] = useState<string | null>(
+    null
+  );
+
+  const selectedCommittee =
+    committees.find((c) => c.id === selectedCommitteeId) ?? null;
+
+  // Resolve Chairman + the 4 canonical Executive Board officers:
+  // Vice Technical, Vice Non-Technical, Web Master, Secretary
+  const usedIds = new Set<string>();
+
+  const chairmanLeader =
+    leaders.find((l) => l.slot_key === "chairman") ??
+    leaders.find((l) => l.tier === "chairman") ??
+    null;
+  if (chairmanLeader) usedIds.add(chairmanLeader.id);
+
+  const executiveSlotEntries = EXECUTIVE_SLOTS.map((slot) => {
+    const matched =
+      leaders.find((l) => !usedIds.has(l.id) && l.slot_key === slot.slotKey) ??
+      leaders.find(
+        (l) => !usedIds.has(l.id) && slot.matchPattern.test(l.role_title)
+      ) ??
+      null;
+    if (matched) usedIds.add(matched.id);
+    return { slot, leader: matched };
+  });
+
+  const extraExecutives = leaders.filter(
+    (l) => !usedIds.has(l.id) && l.tier !== "chairman"
+  );
+
+  const totalOfficers = executiveSlotEntries.length + extraExecutives.length;
+
+  const selectedTasks =
+    selectedCommittee && Array.isArray(selectedCommittee.tasks)
+      ? selectedCommittee.tasks.filter((t) => t.trim().length > 0)
+      : [];
+  const selectedAchievements =
+    selectedCommittee && Array.isArray(selectedCommittee.achievements)
+      ? selectedCommittee.achievements.filter((a) => a.trim().length > 0)
+      : [];
+  const canJoinSelected =
+    Boolean(selectedCommittee?.accepting_members) && !isMember;
+
+  return (
+    <section className="relative px-4 pb-20 pt-14 text-white sm:px-6 md:pb-24 md:pt-16 lg:px-0">
+      <div className="mx-auto w-full max-w-6xl">
+        {/* Editorial Section Header */}
+        <header className="max-w-2xl text-left">
+          <div className="inline-flex items-center gap-3">
+            <span aria-hidden="true" className="h-px w-8 bg-primary-blue" />
+            <p className="text-xs font-semibold tracking-[0.18em] text-blue-300/90 uppercase">
+              Leadership &amp; Committees
+            </p>
+          </div>
+          <h2 className="mt-3 text-3xl font-bold leading-tight tracking-tight text-white md:text-4xl lg:text-5xl">
+            {content.architecture_title}
+          </h2>
+          <p className="mt-3 text-sm leading-relaxed text-white/65 md:text-base">
+            {content.architecture_subtitle}
+          </p>
+        </header>
+
+        {/* Split Org-Chart Workbench (Dribbble Org-Chart inspired) */}
+        <div className="mt-10 grid grid-cols-1 overflow-hidden rounded-2xl border border-white/12 bg-[#040a1d]/80 shadow-[0_24px_60px_rgba(2,4,10,0.55)] backdrop-blur-xl lg:grid-cols-[300px_minmax(0,1fr)]">
+          {/* ── LEFT PANEL: Committees Directory (Click to inspect Head & Vice / Join) ── */}
+          <aside className="flex flex-col border-b border-white/10 bg-[#030818]/90 lg:border-r lg:border-b-0">
+            <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
+              <div>
+                <p className="text-[11px] font-semibold tracking-[0.16em] text-blue-300/85 uppercase">
+                  Committees
+                </p>
+                <p className="mt-0.5 text-xs text-white/50">
+                  {committees.length} active committees · Select to view
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedCommitteeId(null)}
+                className={`cursor-pointer border-b pb-0.5 text-xs font-semibold transition-colors ${
+                  selectedCommittee === null
+                    ? "border-primary-blue text-white"
+                    : "border-transparent text-white/55 hover:border-white/30 hover:text-white"
+                }`}
+              >
+                Officers
+              </button>
+            </div>
+
+            <ul
+              aria-label="IEEE SVU SB Committees"
+              className="flex max-h-[340px] flex-col divide-y divide-white/[0.06] overflow-y-auto lg:max-h-[640px]"
+            >
+              {committees.map((committee) => {
+                const isSelected = selectedCommitteeId === committee.id;
+                const displayName =
+                  committee.full_name?.trim() || committee.name;
+                const headLabel = committee.head_name?.trim();
+                const avatarSrc =
+                  committee.head_avatar_url?.trim() ||
+                  committee.icon_url?.trim() ||
+                  null;
+
+                return (
+                  <li key={committee.id}>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSelectedCommitteeId(isSelected ? null : committee.id)
+                      }
+                      aria-pressed={isSelected}
+                      className={`group flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-blue ${
+                        isSelected
+                          ? "border-l-2 border-primary-blue bg-white/[0.07] text-white"
+                          : "border-l-2 border-transparent text-white/80 hover:bg-white/[0.035] hover:text-white"
+                      }`}
+                    >
+                      <PersonAvatar
+                        avatarUrl={avatarSrc}
+                        name={headLabel || committee.name}
+                        sizeClass="h-9 w-9 text-[11px]"
+                        ringClass={
+                          isSelected
+                            ? "ring-2 ring-primary-blue/80"
+                            : "ring-1 ring-white/15 group-hover:ring-white/30"
+                        }
+                      />
+
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2">
+                          <span className="truncate text-sm font-semibold text-white">
+                            {committee.name}
+                          </span>
+                          {committee.accepting_members && (
+                            <span
+                              title="Accepting applications"
+                              className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400"
+                            />
+                          )}
+                        </div>
+                        <p className="truncate text-[11px] text-white/50">
+                          {headLabel ? `Head: ${headLabel}` : displayName}
+                        </p>
+                      </div>
+
+                      <ChevronRight
+                        className={`h-4 w-4 shrink-0 transition-transform duration-150 ${
+                          isSelected
+                            ? "translate-x-0.5 text-blue-300"
+                            : "text-white/30 group-hover:translate-x-0.5 group-hover:text-white/60"
+                        }`}
+                        aria-hidden="true"
+                      />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+
+            <div className="mt-auto border-t border-white/10 p-4">
+              <button
+                type="button"
+                onClick={() =>
+                  router.push(isAuthenticated ? "/join" : "/create-account")
+                }
+                className="flex w-full cursor-pointer items-center justify-between rounded-xl border border-white/15 bg-white/[0.04] px-4 py-2.5 text-xs font-semibold text-white transition hover:border-primary-blue/60 hover:bg-primary-blue/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue"
+              >
+                <span>Apply to Join a Committee</span>
+                <ArrowUpRight className="h-4 w-4 text-primary-yellow" aria-hidden="true" />
+              </button>
+            </div>
+          </aside>
+
+          {/* ── RIGHT CANVAS: Dot-Grid Org Chart (Officers by default, or Selected Committee Head & Vice) ── */}
+          <div className="relative flex min-h-[540px] flex-col bg-[radial-gradient(rgba(148,163,184,0.12)_1px,transparent_1px)] [background-size:20px_20px] p-6 sm:p-8 lg:p-10">
+            <AnimatePresence mode="wait">
+              {selectedCommittee ? (
+                /* ── COMMITTEE LEADERSHIP VIEW (Head -> Vice Head + Join & Overview) ── */
+                <motion.div
+                  key={`committee-${selectedCommittee.id}`}
+                  initial={reducedMotion ? { opacity: 1 } : { opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                  transition={{ duration: reducedMotion ? 0 : 0.2 }}
+                  className="flex flex-1 flex-col"
+                >
+                  {/* Top Action Bar */}
+                  <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-5">
+                    <div>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedCommitteeId(null)}
+                        className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-blue-300/90 transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue"
+                      >
+                        <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                        Back to Executive Officers
+                      </button>
+                      <div className="mt-2 flex flex-wrap items-baseline gap-2.5">
+                        <h3 className="text-2xl font-bold text-white">
+                          {selectedCommittee.name}
+                        </h3>
+                        {selectedCommittee.full_name &&
+                          selectedCommittee.full_name.trim().toLowerCase() !==
+                            selectedCommittee.name.trim().toLowerCase() && (
+                            <span className="border-l border-white/20 pl-2.5 text-sm text-white/60">
+                              {selectedCommittee.full_name}
+                            </span>
+                          )}
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={!canJoinSelected}
+                      onClick={() =>
+                        router.push(
+                          isAuthenticated
+                            ? `/join?committee=${encodeURIComponent(selectedCommittee.id)}`
+                            : "/create-account"
+                        )
+                      }
+                      className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-gradient-yellow-cta px-5 py-2.5 text-sm font-bold text-[#02040a] shadow-lg shadow-primary-yellow/15 transition hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-yellow disabled:cursor-not-allowed disabled:opacity-55"
+                    >
+                      {!selectedCommittee.accepting_members
+                        ? "Applications Closed"
+                        : isMember
+                          ? "Already a Member"
+                          : `Join ${selectedCommittee.name}`}
+                      {canJoinSelected && (
+                        <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                      )}
+                    </button>
+                  </div>
+
+                  {/* Committee Mini Org Chart: Head -> Vice Head */}
+                  <div className="mt-8 flex flex-col items-center">
+                    <OrgPersonCard
+                      featured
+                      name={
+                        selectedCommittee.head_name?.trim() ||
+                        `${selectedCommittee.name} Committee Head`
+                      }
+                      roleTitle={`Head of ${selectedCommittee.name}`}
+                      subtitle={
+                        selectedCommittee.head_name?.trim()
+                          ? "Committee Leadership"
+                          : "Profile photo & name editable in Admin Settings"
+                      }
+                      avatarUrl={selectedCommittee.head_avatar_url}
+                      linkedinUrl={selectedCommittee.head_linkedin_url}
+                      isPlaceholder={!selectedCommittee.head_name?.trim()}
+                    />
+
+                    {/* Orthogonal Vertical Connector */}
+                    <div
+                      aria-hidden="true"
+                      className="flex flex-col items-center"
+                    >
+                      <span className="h-2 w-2 -mt-1 rounded-full border border-primary-blue bg-[#040a1d]" />
+                      <span className="h-9 w-px bg-gradient-to-b from-primary-blue to-white/25" />
+                      <span className="h-2 w-2 -mb-1 rounded-full border border-white/40 bg-[#040a1d]" />
+                    </div>
+
+                    <div className="w-full max-w-[320px]">
+                      <OrgPersonCard
+                        name={
+                          selectedCommittee.vice_name?.trim() ||
+                          `${selectedCommittee.name} Vice Head`
+                        }
+                        roleTitle={`Vice Head of ${selectedCommittee.name}`}
+                        subtitle={
+                          selectedCommittee.vice_name?.trim()
+                            ? "Committee Operations"
+                            : "Profile photo & name editable in Admin Settings"
+                        }
+                        avatarUrl={selectedCommittee.vice_avatar_url}
+                        linkedinUrl={selectedCommittee.vice_linkedin_url}
+                        isPlaceholder={!selectedCommittee.vice_name?.trim()}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Committee Details, Stats & Responsibilities */}
+                  <div className="mt-8 space-y-6 border-t border-white/10 pt-6">
+                    <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
+                      <p className="max-w-xl text-sm leading-relaxed text-white/75">
+                        {selectedCommittee.description?.trim() ||
+                          "Committee overview will be updated soon."}
+                      </p>
+
+                      {((selectedCommittee.member_count ?? 0) > 0 ||
+                        (selectedCommittee.stat_label?.trim() &&
+                          selectedCommittee.stat_value?.trim())) && (
+                        <div className="flex shrink-0 items-center gap-6 border-l border-white/15 pl-5">
+                          {(selectedCommittee.member_count ?? 0) > 0 && (
+                            <div>
+                              <p className="flex items-center gap-1.5 text-[11px] font-medium text-white/50 uppercase">
+                                <Users className="h-3.5 w-3.5 text-primary-yellow" aria-hidden="true" />
+                                Members
+                              </p>
+                              <p className="mt-0.5 text-xl font-bold tabular-nums text-white">
+                                {selectedCommittee.member_count}
+                              </p>
+                            </div>
+                          )}
+                          {selectedCommittee.stat_label?.trim() &&
+                            selectedCommittee.stat_value?.trim() && (
+                              <div>
+                                <p className="text-[11px] font-medium text-white/50 uppercase">
+                                  {selectedCommittee.stat_label}
+                                </p>
+                                <p className="mt-0.5 text-xl font-bold tabular-nums text-white">
+                                  {selectedCommittee.stat_value}
+                                </p>
+                              </div>
+                            )}
+                        </div>
+                      )}
+                    </div>
+
+                    {(selectedTasks.length > 0 ||
+                      selectedAchievements.length > 0) && (
+                      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+                        {selectedTasks.length > 0 && (
+                          <div>
+                            <p className="border-b border-white/10 pb-2 text-[11px] font-semibold tracking-[0.14em] text-blue-300/85 uppercase">
+                              Main Tasks
+                            </p>
+                            <ul className="mt-3 space-y-2">
+                              {selectedTasks.map((task) => (
+                                <li
+                                  key={task}
+                                  className="flex items-start gap-2.5 text-xs leading-relaxed text-white/80"
+                                >
+                                  <CheckCircle2
+                                    className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary-blue"
+                                    aria-hidden="true"
+                                  />
+                                  <span>{task}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+
+                        {selectedAchievements.length > 0 && (
+                          <div>
+                            <p className="border-b border-white/10 pb-2 text-[11px] font-semibold tracking-[0.14em] text-primary-yellow/90 uppercase">
+                              Achievements
+                            </p>
+                            <ul className="mt-3 space-y-2">
+                              {selectedAchievements.map((item) => (
+                                <li
+                                  key={item}
+                                  className="flex items-start gap-2.5 text-xs leading-relaxed text-white/80"
+                                >
+                                  <Trophy
+                                    className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary-yellow"
+                                    aria-hidden="true"
+                                  />
+                                  <span>{item}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </motion.div>
+              ) : (
+                /* ── DEFAULT VIEW: Executive Board Officers Org Chart ── */
+                <motion.div
+                  key="executive-board"
+                  initial={reducedMotion ? { opacity: 1 } : { opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                  transition={{ duration: reducedMotion ? 0 : 0.2 }}
+                  className="flex flex-1 flex-col justify-between"
+                >
+                  <div>
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-4">
+                      <div>
+                        <p className="text-[11px] font-semibold tracking-[0.16em] text-blue-300/85 uppercase">
+                          Executive Board
+                        </p>
+                        <p className="mt-0.5 text-xs text-white/50">
+                          Branch Chairman &amp; {totalOfficers} Executive Officers
+                        </p>
+                      </div>
+                      <span className="border-l-2 border-primary-yellow/75 pl-2.5 text-[11px] font-medium text-white/65">
+                        IEEE SVU SB Season
+                      </span>
+                    </div>
+
+                    {/* Tier 1: Chairman Root Node */}
+                    <div className="mt-8 flex flex-col items-center">
+                      <OrgPersonCard
+                        featured
+                        name={chairmanLeader?.full_name || "Chairman"}
+                        roleTitle={chairmanLeader?.role_title || "Branch Chairman"}
+                        subtitle={`${totalOfficers} Executive Officers · ${committees.length} Committees`}
+                        avatarUrl={chairmanLeader?.avatar_url}
+                        linkedinUrl={chairmanLeader?.linkedin_url}
+                        isPlaceholder={!chairmanLeader}
+                      />
+
+                      {/* Crisp Orthogonal Connector Stem -> Bus */}
+                      <div
+                        aria-hidden="true"
+                        className="flex flex-col items-center"
+                      >
+                        <span className="h-2 w-2 -mt-1 rounded-full border border-primary-blue bg-[#040a1d]" />
+                        <span className="h-8 w-px bg-primary-blue/70" />
+                      </div>
+
+                      {/* Horizontal Branch Bus (sm+) */}
+                      <div
+                        aria-hidden="true"
+                        className="relative hidden h-6 w-full max-w-[680px] sm:block"
+                      >
+                        <span className="absolute left-1/4 right-1/4 top-0 h-px bg-white/20" />
+                        <span className="absolute left-1/4 top-0 h-6 w-px bg-white/20" />
+                        <span className="absolute right-1/4 top-0 h-6 w-px bg-white/20" />
+                      </div>
+
+                      {/* Tier 2: Executive Officers Grid */}
+                      <div className="grid w-full max-w-[680px] grid-cols-1 gap-4 sm:grid-cols-2">
+                        {executiveSlotEntries.map(({ slot, leader }) => (
+                          <OrgPersonCard
+                            key={slot.slotKey}
+                            name={leader?.full_name || slot.defaultRoleTitle}
+                            roleTitle={leader?.role_title || slot.defaultRoleTitle}
+                            subtitle={slot.branchTag}
+                            avatarUrl={leader?.avatar_url}
+                            linkedinUrl={leader?.linkedin_url}
+                            isPlaceholder={!leader}
+                          />
+                        ))}
+                        {extraExecutives.map((leader) => (
+                          <OrgPersonCard
+                            key={leader.id}
+                            name={leader.full_name}
+                            roleTitle={leader.role_title}
+                            subtitle="Executive Board"
+                            avatarUrl={leader.avatar_url}
+                            linkedinUrl={leader.linkedin_url}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Subtle Bottom Hint */}
+                  <p className="mt-8 border-t border-white/10 pt-4 text-center text-xs text-white/45">
+                    Select any committee from the directory to view its Head, Vice
+                    Head, and apply to join.
+                  </p>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }
