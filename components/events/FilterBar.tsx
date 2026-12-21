@@ -1,12 +1,7 @@
 'use client';
 
-import { Search, ChevronDown } from 'lucide-react';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { Search } from 'lucide-react';
+import { SelectDropdown } from '@/components/ui/select';
 import type { EventCategory } from '@/types/database.types';
 
 export type CategoryFilter = 'All' | EventCategory;
@@ -28,7 +23,11 @@ const categories: { value: CategoryFilter; label: string }[] = [
   { value: 'event', label: 'Events' },
 ];
 
-const statuses: EventStatusFilter[] = ['All', 'Upcoming', 'Past'];
+const statusOptions = [
+  { value: 'All', label: 'All Statuses' },
+  { value: 'Upcoming', label: 'Upcoming' },
+  { value: 'Past', label: 'Past' },
+];
 
 export default function FilterBar({
   activeCategory,
@@ -74,31 +73,15 @@ export default function FilterBar({
             `committee_id` column, so events cannot be filtered by committee.
             Re-enable once the schema adds committee_id to events. */}
 
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <button
-              type="button"
-              className="relative w-full flex items-center justify-between h-10 px-3.5 pr-9 text-[11.9px] leading-5 text-white/40 bg-white/5 rounded-lg border-none outline-none cursor-pointer focus:ring-1 focus:ring-primary-blue/50 lg:w-32 transition-transform duration-200 ease-out data-[state=open]:-translate-y-4 [&>svg]:transition-transform [&>svg]:duration-200 data-[state=open]:[&>svg]:rotate-180"
-            >
-              <span>
-                {selectedStatus === 'All' ? 'Status' : selectedStatus}
-              </span>
-              <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-white pointer-events-none" />
-            </button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="lg:min-w-32">
-            <DropdownMenuItem onClick={() => onStatusChange('All')}>
-              All
-            </DropdownMenuItem>
-            {statuses
-              .filter((s): s is Exclude<EventStatusFilter, 'All'> => s !== 'All')
-              .map((s) => (
-                <DropdownMenuItem key={s} onClick={() => onStatusChange(s)}>
-                  {s}
-                </DropdownMenuItem>
-              ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <SelectDropdown
+          tone="dark"
+          size="md"
+          value={selectedStatus}
+          onValueChange={(next) => onStatusChange(next as EventStatusFilter)}
+          options={statusOptions}
+          ariaLabel="Filter events by status"
+          className="w-full lg:w-40"
+        />
       </div>
     </div>
   );

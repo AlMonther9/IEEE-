@@ -44,6 +44,7 @@ import {
   AdminEmptyState,
   AdminModal,
   AdminPageHeader,
+  AdminSelect,
   AdminTabBar,
   AdminTableContainer,
   type AdminBadgeTone,
@@ -742,21 +743,21 @@ export function SponsorsClient({
                   >
                     Partnership status
                   </label>
-                  <select
+                  <AdminSelect
                     id="sponsor-app-status"
+                    size="md"
                     value={reviewStatus}
-                    onChange={(e) =>
-                      setReviewStatus(
-                        e.target.value as SponsorApplicationStatus
-                      )
+                    onValueChange={(next) =>
+                      setReviewStatus(next as SponsorApplicationStatus)
                     }
-                    className="mt-1 h-[38px] w-full cursor-pointer rounded-[8px] border border-[#e2e8f0] bg-white px-3 text-[13px] font-medium text-[#010318] focus-visible:border-[#0917a9] focus-visible:outline-none"
-                  >
-                    <option value="new">Pending (New)</option>
-                    <option value="in_review">In Review</option>
-                    <option value="accepted">Accepted</option>
-                    <option value="rejected">Rejected</option>
-                  </select>
+                    options={[
+                      { value: "new", label: "Pending (New)" },
+                      { value: "in_review", label: "In Review" },
+                      { value: "accepted", label: "Accepted" },
+                      { value: "rejected", label: "Rejected" },
+                    ]}
+                    className="mt-1"
+                  />
                 </div>
 
                 <div>
@@ -1027,18 +1028,21 @@ export function SponsorsClient({
               />
             </div>
 
-            <select
-              aria-label="Filter sponsor applications by status"
+            <AdminSelect
+              size="sm"
+              variant="accent"
+              ariaLabel="Filter sponsor applications by status"
               value={appStatusFilter}
-              onChange={(e) => setAppStatusFilter(e.target.value)}
-              className="h-[34px] cursor-pointer rounded-[7px] border border-[#e2e8f0] bg-white px-3 text-[13px] font-medium text-[#0917a9] focus-visible:border-[#0917a9] focus-visible:outline-none"
-            >
-              <option value="all">All statuses</option>
-              <option value="new">Pending (New)</option>
-              <option value="in_review">In Review</option>
-              <option value="accepted">Accepted</option>
-              <option value="rejected">Rejected</option>
-            </select>
+              onValueChange={setAppStatusFilter}
+              options={[
+                { value: "all", label: "All statuses" },
+                { value: "new", label: "Pending (New)" },
+                { value: "in_review", label: "In Review" },
+                { value: "accepted", label: "Accepted" },
+                { value: "rejected", label: "Rejected" },
+              ]}
+              className="w-auto min-w-[155px]"
+            />
           </div>
 
           <div className="mt-4">
@@ -1170,7 +1174,7 @@ export function SponsorsClient({
               required
               value={orgName}
               onChange={(e) => setOrgName(e.target.value)}
-              placeholder="IEEE Egypt Section"
+              placeholder="Enter organization name"
               className="mt-1 h-[38px] w-full rounded-[8px] border border-[#e2e8f0] px-3 text-[13px] text-[#010318] focus-visible:border-[#0917a9] focus-visible:outline-none"
             />
           </div>
@@ -1184,16 +1188,18 @@ export function SponsorsClient({
                 >
                   Sponsorship tier
                 </label>
-                <select
+                <AdminSelect
                   id="org-tier"
+                  size="md"
                   value={orgTier}
-                  onChange={(e) => setOrgTier(e.target.value as SponsorTier)}
-                  className="mt-1 h-[38px] w-full cursor-pointer rounded-[8px] border border-[#e2e8f0] bg-white px-3 text-[13px] text-[#010318]"
-                >
-                  <option value="platinum">Platinum (Premium)</option>
-                  <option value="gold">Gold</option>
-                  <option value="silver">Silver</option>
-                </select>
+                  onValueChange={(next) => setOrgTier(next as SponsorTier)}
+                  options={[
+                    { value: "platinum", label: "Platinum (Premium)" },
+                    { value: "gold", label: "Gold" },
+                    { value: "silver", label: "Silver" },
+                  ]}
+                  className="mt-1"
+                />
               </div>
             )}
 
@@ -1228,7 +1234,7 @@ export function SponsorsClient({
               type="url"
               value={orgWebsite}
               onChange={(e) => setOrgWebsite(e.target.value)}
-              placeholder="https://example.com"
+              placeholder="https://"
               className="mt-1 h-[38px] w-full rounded-[8px] border border-[#e2e8f0] px-3 text-[13px] text-[#010318]"
             />
           </div>

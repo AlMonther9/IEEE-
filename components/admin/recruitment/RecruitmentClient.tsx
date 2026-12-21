@@ -16,12 +16,20 @@ import { deleteApplication } from "@/services/membership.service";
 import { useToast } from "@/hooks/useToast";
 import type { AppRole, Committee } from "@/types/database.types";
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
   AdminBadge,
   AdminButton,
   AdminCard,
   AdminConfirmDialog,
   AdminEmptyState,
   AdminPageHeader,
+  AdminSelect,
   AdminTableContainer,
   type AdminBadgeTone,
 } from "@/components/admin/ui/AdminPrimitives";
@@ -98,7 +106,6 @@ export function RecruitmentClient({
   const [dateFilter, setDateFilter] = useState<DateFilter>("all");
   const [statusDropdown, setStatusDropdown] = useState("all");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
@@ -474,71 +481,71 @@ export function RecruitmentClient({
 
         {/* Filter dropdown pills row */}
         <div className="flex flex-wrap items-center gap-2 border-t border-[#f1f5f9] px-5 py-3">
-          <select
-            aria-label="Filter by committee"
+          <AdminSelect
+            size="sm"
+            ariaLabel="Filter by committee"
             value={committeeFilter}
-            onChange={(e) => {
-              setCommitteeFilter(e.target.value);
+            onValueChange={(next) => {
+              setCommitteeFilter(next);
               setPage(1);
             }}
-            className="h-[32px] cursor-pointer rounded-[7px] border border-[#e2e8f0] bg-white px-3 text-[12px] font-medium text-[#595959] focus-visible:border-[#0917a9] focus-visible:outline-none"
-          >
-            <option value="all">Committee: All</option>
-            {committees.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
+            options={[
+              { value: "all", label: "Committee: All" },
+              ...committees.map((c) => ({ value: c.id, label: c.name })),
+            ]}
+            className="w-auto min-w-[160px]"
+          />
 
-          <select
-            aria-label="Filter by university"
+          <AdminSelect
+            size="sm"
+            ariaLabel="Filter by university"
             value={universityFilter}
-            onChange={(e) => {
-              setUniversityFilter(e.target.value);
+            onValueChange={(next) => {
+              setUniversityFilter(next);
               setPage(1);
             }}
-            className="h-[32px] cursor-pointer rounded-[7px] border border-[#e2e8f0] bg-white px-3 text-[12px] font-medium text-[#595959] focus-visible:border-[#0917a9] focus-visible:outline-none"
-          >
-            <option value="all">University: All</option>
-            {universities.map((uni) => (
-              <option key={uni} value={uni}>
-                {uni}
-              </option>
-            ))}
-          </select>
+            options={[
+              { value: "all", label: "University: All" },
+              ...universities.map((uni) => ({ value: uni, label: uni })),
+            ]}
+            className="w-auto min-w-[160px]"
+          />
 
-          <select
-            aria-label="Filter by application date"
+          <AdminSelect
+            size="sm"
+            ariaLabel="Filter by application date"
             value={dateFilter}
-            onChange={(e) => {
-              setDateFilter(e.target.value as DateFilter);
+            onValueChange={(next) => {
+              setDateFilter(next as DateFilter);
               setPage(1);
             }}
-            className="h-[32px] cursor-pointer rounded-[7px] border border-[#e2e8f0] bg-white px-3 text-[12px] font-medium text-[#595959] focus-visible:border-[#0917a9] focus-visible:outline-none"
-          >
-            <option value="all">Application Date: Newest</option>
-            <option value="7d">Last 7 days</option>
-            <option value="30d">Last 30 days</option>
-            <option value="oldest">Oldest first</option>
-          </select>
+            options={[
+              { value: "all", label: "Application Date: Newest" },
+              { value: "7d", label: "Last 7 days" },
+              { value: "30d", label: "Last 30 days" },
+              { value: "oldest", label: "Oldest first" },
+            ]}
+            className="w-auto min-w-[190px]"
+          />
 
-          <select
-            aria-label="Filter by detailed status"
+          <AdminSelect
+            size="sm"
+            ariaLabel="Filter by detailed status"
             value={statusDropdown}
-            onChange={(e) => {
-              setStatusDropdown(e.target.value);
+            onValueChange={(next) => {
+              setStatusDropdown(next);
               setPage(1);
             }}
-            className="h-[32px] cursor-pointer rounded-[7px] border border-[#e2e8f0] bg-white px-3 text-[12px] font-medium text-[#595959] focus-visible:border-[#0917a9] focus-visible:outline-none"
-          >
-            <option value="all">Status: All</option>
-            <option value="pending_only">Pending</option>
-            <option value="reviewing">Reviewing (Scheduled)</option>
-            <option value="interviewed">Interviewed</option>
-            <option value="active_member">Approved (Active Member)</option>
-            <option value="rejected">Rejected</option>
-          </select>
+            options={[
+              { value: "all", label: "Status: All" },
+              { value: "pending_only", label: "Pending" },
+              { value: "reviewing", label: "Reviewing (Scheduled)" },
+              { value: "interviewed", label: "Interviewed" },
+              { value: "active_member", label: "Approved (Active Member)" },
+              { value: "rejected", label: "Rejected" },
+            ]}
+            className="w-auto min-w-[155px]"
+          />
 
           {hasActiveFilters && (
             <button
@@ -600,7 +607,6 @@ export function RecruitmentClient({
                 {paginatedApps.map((app) => {
                   const fullName = app.applicant?.full_name ?? "Applicant";
                   const statusMeta = getRecruitmentStatusMeta(app);
-                  const isMenuOpen = openMenuId === app.id;
 
                   return (
                     <tr
@@ -649,58 +655,42 @@ export function RecruitmentClient({
                           {statusMeta.label}
                         </AdminBadge>
                       </td>
-                      <td className="relative px-4 text-right">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setOpenMenuId(isMenuOpen ? null : app.id)
-                          }
-                          aria-label={`Actions for ${fullName}`}
-                          aria-expanded={isMenuOpen}
-                          className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[6px] text-[#595959] transition-colors hover:bg-[#e7e9fe] hover:text-[#0917a9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0917a9]/40"
-                        >
-                          <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
-                        </button>
-
-                        {isMenuOpen && (
-                          <div
-                            onMouseLeave={() => setOpenMenuId(null)}
-                            className="absolute right-4 z-20 mt-1 w-44 rounded-[8px] border border-[#e2e8f0] bg-white py-1 text-left shadow-lg"
-                          >
-                            <Link
-                              href={`/admin/recruitment/${app.id}`}
-                              onClick={() => setOpenMenuId(null)}
-                              className="block px-3 py-1.5 text-[13px] font-medium text-[#010318] hover:bg-[#f8fafc] hover:text-[#0917a9]"
-                            >
-                              Review application
-                            </Link>
-                            <Link
-                              href={`/admin/recruitment/${app.id}?step=interview`}
-                              onClick={() => setOpenMenuId(null)}
-                              className="block px-3 py-1.5 text-[13px] font-medium text-[#010318] hover:bg-[#f8fafc] hover:text-[#0917a9]"
-                            >
-                              Schedule interview
-                            </Link>
-                            <Link
-                              href={`/admin/recruitment/${app.id}?step=decision`}
-                              onClick={() => setOpenMenuId(null)}
-                              className="block px-3 py-1.5 text-[13px] font-medium text-[#010318] hover:bg-[#f8fafc] hover:text-[#0917a9]"
-                            >
-                              Record decision
-                            </Link>
-                            <div className="my-1 border-t border-[#e2e8f0]" />
+                      <td className="px-4 text-right">
+                        <DropdownMenu tone="light">
+                          <DropdownMenuTrigger asChild>
                             <button
                               type="button"
-                              onClick={() => {
-                                setOpenMenuId(null);
-                                setPendingDelete(app);
-                              }}
-                              className="block w-full cursor-pointer px-3 py-1.5 text-left text-[13px] font-medium text-[#991b1b] hover:bg-[#fef2f2]"
+                              aria-label={`Actions for ${fullName}`}
+                              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[8px] text-[#595959] transition-colors hover:bg-[#e7e9fe] hover:text-[#071079] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0c1dda]/30 data-[state=open]:bg-[#e7e9fe] data-[state=open]:text-[#071079]"
+                            >
+                              <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+                            </button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="w-48">
+                            <DropdownMenuItem asChild>
+                              <Link href={`/admin/recruitment/${app.id}`}>
+                                Review application
+                              </Link>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem asChild>
+                              <Link href={`/admin/recruitment/${app.id}?step=interview`}>
+                                Schedule interview
+                              </Link>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem asChild>
+                              <Link href={`/admin/recruitment/${app.id}?step=decision`}>
+                                Record decision
+                              </Link>
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                              destructive
+                              onSelect={() => setPendingDelete(app)}
                             >
                               Delete application
-                            </button>
-                          </div>
-                        )}
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       </td>
                     </tr>
                   );
@@ -718,21 +708,24 @@ export function RecruitmentClient({
           </span>
 
           <div className="flex flex-wrap items-center gap-3">
-            <label className="inline-flex items-center gap-1.5">
+            <div className="inline-flex items-center gap-1.5">
               <span>Rows per page:</span>
-              <select
-                value={pageSize}
-                onChange={(e) => {
-                  setPageSize(Number(e.target.value));
+              <AdminSelect
+                size="xs"
+                ariaLabel="Rows per page"
+                value={String(pageSize)}
+                onValueChange={(next) => {
+                  setPageSize(Number(next));
                   setPage(1);
                 }}
-                className="cursor-pointer rounded-[6px] border border-[#e2e8f0] bg-white px-2 py-1 text-[12px] text-[#010318]"
-              >
-                <option value={10}>10</option>
-                <option value={25}>25</option>
-                <option value={50}>50</option>
-              </select>
-            </label>
+                options={[
+                  { value: "10", label: "10" },
+                  { value: "25", label: "25" },
+                  { value: "50", label: "50" },
+                ]}
+                className="w-[70px]"
+              />
+            </div>
 
             <div className="inline-flex items-center gap-1">
               <button

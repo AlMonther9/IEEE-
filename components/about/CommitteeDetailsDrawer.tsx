@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import { useEffect, type JSX } from 'react';
-import { useRouter } from 'next/navigation';
+import { useEffect, type JSX } from "react";
+import { useRouter } from "next/navigation";
 import {
   X,
   CheckCircle2,
@@ -17,17 +17,13 @@ import {
   Zap,
   Radio,
   type LucideIcon,
-} from 'lucide-react';
-import type { CommitteeDetail, CommitteeCode } from '@/data/committeeDetails';
+} from "lucide-react";
+import type { Committee } from "@/types/database.types";
 
 type CommitteeDetailsDrawerProps = {
-  isOpen: boolean;
-  committee: CommitteeDetail;
-  committeeId: string | null;
-  acceptingMembers: boolean;
+  committee: Committee | null;
   isMember: boolean;
   isAuthenticated: boolean;
-  authStatusLoaded: boolean;
   onClose: () => void;
 };
 
@@ -37,7 +33,7 @@ type StatCardProps = {
   icon: JSX.Element;
 };
 
-const secondaryIconMap: Record<CommitteeCode, LucideIcon> = {
+const secondaryIconMap: Record<string, LucideIcon> = {
   PR: Handshake,
   OC: CalendarCheck,
   WEB: Globe,
@@ -50,16 +46,7 @@ const secondaryIconMap: Record<CommitteeCode, LucideIcon> = {
   COMM: Radio,
 };
 
-type ListRowProps = {
-  text: string;
-  icon: JSX.Element;
-};
-
-
-
-function StatCard(props: StatCardProps): JSX.Element {
-  const { label, value, icon } = props;
-
+function StatCard({ label, value, icon }: StatCardProps): JSX.Element {
   return (
     <article className="rounded-xl border border-white/10 bg-white/5 p-3">
       <div className="mb-2 flex items-center gap-2 text-sm">
@@ -71,64 +58,66 @@ function StatCard(props: StatCardProps): JSX.Element {
   );
 }
 
-function ListRow(props: ListRowProps): JSX.Element {
-  const { text, icon } = props;
-
+function ListRow({ text, icon }: { text: string; icon: JSX.Element }): JSX.Element {
   return (
     <li className="flex items-start gap-3 text-base leading-relaxed text-white/95">
-      {icon}
+      <span className="mt-0.5 shrink-0">{icon}</span>
       <span>{text}</span>
     </li>
   );
 }
 
-export function CommitteeDetailsDrawer(
-  props: CommitteeDetailsDrawerProps,
-): JSX.Element {
-  const {
-    isOpen,
-    committee,
-    committeeId,
-    acceptingMembers,
-    isMember,
-    isAuthenticated,
-    authStatusLoaded,
-    onClose,
-  } = props;
+export function CommitteeDetailsDrawer({
+  committee,
+  isMember,
+  isAuthenticated,
+  onClose,
+}: CommitteeDetailsDrawerProps): JSX.Element {
   const router = useRouter();
-  const overlayStateClass: string = isOpen
-    ? 'opacity-100 pointer-events-auto'
-    : 'opacity-0 pointer-events-none';
-  const drawerStateClass: string = isOpen ? 'translate-x-0' : 'translate-x-full';
-  const isJoinDisabled = !acceptingMembers || isMember || !authStatusLoaded;
-  const joinLabel = !authStatusLoaded
-    ? 'Checking...'
-    : !acceptingMembers
-      ? 'Applications Closed'
-      : isMember
-        ? 'Already a Member'
-        : 'Join us';
+  const isOpen = Boolean(committee);
 
-  const SecondaryIcon = secondaryIconMap[committee.id.toUpperCase() as CommitteeCode] || Handshake;
+  const overlayStateClass = isOpen
+    ? "opacity-100 pointer-events-auto"
+    : "opacity-0 pointer-events-none";
+  const drawerStateClass = isOpen ? "translate-x-0" : "translate-x-full";
+
+  const acceptingMembers = committee?.accepting_members ?? false;
+  const isJoinDisabled = !acceptingMembers || isMember;
+  const joinLabel = !acceptingMembers
+    ? "Applications Closed"
+    : isMember
+      ? "Already a Member"
+      : "Join us";
+
+  const codeKey = (committee?.name ?? "").trim().toUpperCase();
+  const SecondaryIcon = secondaryIconMap[codeKey] || Handshake;
+
+  const memberCount = committee?.member_count ?? 0;
+  const hasSecondaryStat = Boolean(
+    committee?.stat_label?.trim() && committee?.stat_value?.trim()
+  );
+  const tasks = Array.isArray(committee?.tasks)
+    ? committee.tasks.filter((t) => t.trim().length > 0)
+    : [];
+  const achievements = Array.isArray(committee?.achievements)
+    ? committee.achievements.filter((a) => a.trim().length > 0)
+    : [];
 
   useEffect((): (() => void) | undefined => {
-    if (!isOpen) {
-      return undefined;
-    }
+    if (!isOpen) return undefined;
 
-    const previousOverflow: string = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
 
     const handleKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') {
+      if (event.key === "Escape") {
         onClose();
       }
     };
 
-    window.addEventListener('keydown', handleKeyDown);
-
+    window.addEventListener("keydown", handleKeyDown);
     return (): void => {
-      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener("keydown", handleKeyDown);
       document.body.style.overflow = previousOverflow;
     };
   }, [isOpen, onClose]);
@@ -137,102 +126,139 @@ export function CommitteeDetailsDrawer(
     <>
       <button
         type="button"
-        className={`fixed cursor-pointer inset-0 z-50 border-0 bg-black/70 transition-opacity duration-300 ${overlayStateClass}`}
+        className={`fixed inset-0 z-50 cursor-pointer border-0 bg-black/70 transition-opacity duration-300 ${overlayStateClass}`}
         onClick={onClose}
         aria-label="Close committee drawer"
+        tabIndex={isOpen ? 0 : -1}
       />
 
       <aside
         className={`fixed right-0 top-0 z-50 h-screen w-full max-w-lg rounded-l-xl border-l border-white/10 bg-gradient-main shadow-lg transition-transform duration-300 ${drawerStateClass}`}
         role="dialog"
         aria-modal="true"
-        aria-label="Committee details"
+        aria-hidden={!isOpen}
+        aria-label={committee ? `${committee.name} committee details` : "Committee details"}
       >
-        <div className="flex h-full flex-col px-3.5 pb-4 pt-3.5">
-          <header className="mb-4 flex items-start justify-between border-b border-white/15 pb-4">
-            <h2 className="text-4xl font-semibold leading-none max-sm:text-4xl">
-              {committee.name}
-            </h2>
+        {committee && (
+          <div className="flex h-full flex-col px-4 pb-4 pt-4">
+            <header className="mb-4 flex items-start justify-between gap-3 border-b border-white/15 pb-4">
+              <div>
+                <h2 className="text-3xl font-semibold leading-tight sm:text-4xl">
+                  {committee.name}
+                </h2>
+                {committee.full_name &&
+                  committee.full_name.trim().toLowerCase() !==
+                    committee.name.trim().toLowerCase() && (
+                    <p className="mt-1 text-sm text-white/65">
+                      {committee.full_name}
+                    </p>
+                  )}
+              </div>
+              <button
+                type="button"
+                aria-label="Close drawer"
+                className="cursor-pointer border-0 bg-transparent text-white/55 transition hover:text-white"
+                onClick={onClose}
+              >
+                <X size={22} strokeWidth={1.8} />
+              </button>
+            </header>
+
+            <div className="flex-1 overflow-y-auto pr-1">
+              <section className="mb-7">
+                <h3 className="mb-2.5 text-xs font-semibold tracking-wider text-white/65 uppercase">
+                  About this committee
+                </h3>
+                <p className="text-sm leading-relaxed text-white/90 sm:text-base">
+                  {committee.description?.trim() ||
+                    "Committee overview will be updated soon."}
+                </p>
+              </section>
+
+              {(memberCount > 0 || hasSecondaryStat) && (
+                <section
+                  className={`mb-7 grid gap-3 ${
+                    memberCount > 0 && hasSecondaryStat
+                      ? "grid-cols-2"
+                      : "grid-cols-1"
+                  }`}
+                >
+                  {memberCount > 0 && (
+                    <StatCard
+                      label="Members"
+                      value={memberCount}
+                      icon={<Users size={22} strokeWidth={1.8} />}
+                    />
+                  )}
+                  {hasSecondaryStat && (
+                    <StatCard
+                      label={committee.stat_label!}
+                      value={committee.stat_value!}
+                      icon={<SecondaryIcon size={22} strokeWidth={1.8} />}
+                    />
+                  )}
+                </section>
+              )}
+
+              {tasks.length > 0 && (
+                <section className="mb-7">
+                  <h3 className="mb-3 text-xs font-bold tracking-wider text-white/65 uppercase">
+                    Main tasks
+                  </h3>
+                  <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
+                    {tasks.map((task) => (
+                      <ListRow
+                        key={task}
+                        text={task}
+                        icon={
+                          <CheckCircle2
+                            size={20}
+                            strokeWidth={1.8}
+                            color="#2F73FF"
+                          />
+                        }
+                      />
+                    ))}
+                  </ul>
+                </section>
+              )}
+
+              {achievements.length > 0 && (
+                <section className="mb-7">
+                  <h3 className="mb-3 text-xs font-bold tracking-wider text-white/65 uppercase">
+                    Achievements
+                  </h3>
+                  <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
+                    {achievements.map((achievement) => (
+                      <ListRow
+                        key={achievement}
+                        text={achievement}
+                        icon={
+                          <Trophy size={20} strokeWidth={1.8} color="#F6BE00" />
+                        }
+                      />
+                    ))}
+                  </ul>
+                </section>
+              )}
+            </div>
+
             <button
               type="button"
-              className="border-0 cursor-pointer bg-transparent text-white/45 transition hover:text-white"
-              onClick={onClose}
+              disabled={isJoinDisabled}
+              onClick={() =>
+                router.push(
+                  isAuthenticated
+                    ? `/join?committee=${encodeURIComponent(committee.id)}`
+                    : "/create-account"
+                )
+              }
+              className="mt-4 h-12 cursor-pointer rounded-md border-0 bg-gradient-yellow-cta text-lg font-semibold text-[#111827] shadow-md transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-65"
             >
-              <X size={22} strokeWidth={1.8} />
+              {joinLabel}
             </button>
-          </header>
-
-          <div className="overflow-y-auto pr-1">
-            <section className="mb-7">
-              <h3 className="mb-3 text-sm font-medium tracking-wide text-white/70">
-                ABOUT THIS COMMITTEE
-              </h3>
-              <p className="">{committee.about}</p>
-            </section>
-
-            <section className="mb-7 grid grid-cols-2 gap-3">
-              <StatCard
-                label="Members"
-                value={committee.stats.members}
-                icon={<Users size={22} strokeWidth={1.8} />}
-              />
-              <StatCard
-                label={committee.stats.secondaryLabel}
-                value={committee.stats.secondaryValue}
-                icon={<SecondaryIcon size={22} strokeWidth={1.8} />}
-              />
-            </section>
-
-            <section className="mb-7">
-              <h3 className="mb-3 text-sm font-bold tracking-wide text-white/70">
-                MAIN TASKS
-              </h3>
-              <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
-                {committee.tasks.map((task: string): JSX.Element => (
-                  <ListRow
-                    key={task}
-                    text={task}
-                    icon={<CheckCircle2 size={22} strokeWidth={1.8} color="#2F73FF" />}
-                  />
-                ))}
-              </ul>
-            </section>
-
-            <section className="mb-7">
-              <h3 className="mb-3 text-sm font-bold tracking-wide text-white/70">
-                ACHIEVEMENTS
-              </h3>
-              <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
-                {committee.achievements.map(
-                  (achievement: string): JSX.Element => (
-                    <ListRow
-                      key={achievement}
-                      text={achievement}
-                      icon={<Trophy size={22} strokeWidth={1.8} color="#F6BE00" />}
-                    />
-                  ),
-                )}
-              </ul>
-            </section>
           </div>
-
-          <button
-            type="button"
-            disabled={isJoinDisabled}
-            onClick={() =>
-              router.push(
-                isAuthenticated
-                  ? committeeId
-                    ? `/join?committee=${encodeURIComponent(committeeId)}`
-                    : '/join'
-                  : '/create-account',
-              )
-            }
-            className="mt-auto cursor-pointer h-12 rounded-md border-0 bg-gradient-yellow-cta text-lg font-semibold text-[#111827] shadow-md transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-65"
-          >
-            {joinLabel}
-          </button>
-        </div>
+        )}
       </aside>
     </>
   );

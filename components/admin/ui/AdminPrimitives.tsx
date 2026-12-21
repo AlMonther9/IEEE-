@@ -10,6 +10,20 @@ import {
 import Link from "next/link";
 import { ArrowLeft, X } from "lucide-react";
 import type { AppRole } from "@/types/database.types";
+import {
+  SelectDropdown,
+  type SelectDropdownProps,
+  type SelectOption,
+} from "@/components/ui/select";
+
+export type { SelectOption };
+
+/**
+ * Light-and-Navy Admin Dashboard Select matching Figma node `11:6116`.
+ */
+export function AdminSelect(props: Omit<SelectDropdownProps, "tone">) {
+  return <SelectDropdown tone="light" {...props} />;
+}
 
 export type AdminBadgeTone =
   | "primary"
@@ -379,6 +393,10 @@ export function AdminModal({
     event: React.PointerEvent<HTMLDialogElement>,
     dialog: HTMLDialogElement
   ) => {
+    const target = event.target instanceof Element ? event.target : null;
+    if (target?.closest("[data-radix-popper-content-wrapper]")) {
+      return false;
+    }
     const rect = dialog.getBoundingClientRect();
     return (
       event.clientX < rect.left ||
@@ -414,8 +432,9 @@ export function AdminModal({
       onPointerDown={handlePointerDown}
       onPointerUp={handlePointerUp}
       {...({ closedby: "any" } as Record<string, string>)}
-      className={`m-auto w-[calc(100vw-2rem)] ${maxWidthClass} rounded-[12px] border border-[#e2e8f0] bg-white p-0 text-[#010318] shadow-2xl backdrop:bg-[#010318]/55 backdrop:backdrop-blur-[2px]`}
+      className={`m-auto w-[calc(100vw-2rem)] ${maxWidthClass} overflow-visible rounded-[12px] border border-[#e2e8f0] bg-white p-0 text-[#010318] shadow-2xl backdrop:bg-[#010318]/55 backdrop:backdrop-blur-[2px]`}
     >
+      <div className="overflow-hidden rounded-[12px]">
       <div className="flex items-start justify-between gap-4 border-b border-[#e2e8f0] px-5 py-4">
         <div className="min-w-0">
           <h1
@@ -448,6 +467,7 @@ export function AdminModal({
           {footer}
         </div>
       )}
+      </div>
     </dialog>
   );
 }

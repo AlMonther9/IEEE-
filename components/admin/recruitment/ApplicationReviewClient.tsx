@@ -25,6 +25,7 @@ import {
   AdminConfirmDialog,
   AdminLinkButton,
   AdminModal,
+  AdminSelect,
 } from "@/components/admin/ui/AdminPrimitives";
 import {
   formatAdminDate,
@@ -583,21 +584,19 @@ export function ApplicationReviewClient({
                           {application.applicant?.faculty ?? "Not provided"}
                         </span>
                       </div>
-                      <div className="grid grid-cols-[120px_1fr] gap-2 px-3 py-2">
+                      <div className="grid grid-cols-[120px_1fr] items-center gap-2 px-3 py-2">
                         <span className="text-[#595959]">Committee</span>
-                        <select
-                          aria-label="Assigned committee"
+                        <AdminSelect
+                          size="xs"
+                          ariaLabel="Assigned committee"
                           value={selectedCommitteeId}
                           disabled={isSavingCommittee}
-                          onChange={(e) => handleCommitteeChange(e.target.value)}
-                          className="w-full cursor-pointer rounded-[5px] border border-[#e2e8f0] bg-white px-2 py-0.5 text-[13px] font-medium text-[#010318] focus-visible:border-[#0917a9] focus-visible:outline-none disabled:opacity-60"
-                        >
-                          {committees.map((c) => (
-                            <option key={c.id} value={c.id}>
-                              {c.name}
-                            </option>
-                          ))}
-                        </select>
+                          onValueChange={handleCommitteeChange}
+                          options={committees.map((c) => ({
+                            value: c.id,
+                            label: c.name,
+                          }))}
+                        />
                       </div>
                     </div>
                   </div>
@@ -758,17 +757,19 @@ export function ApplicationReviewClient({
                     >
                       Interview format *
                     </label>
-                    <select
+                    <AdminSelect
                       id="interview-format"
+                      size="md"
                       value={interviewFormat}
-                      onChange={(e) =>
-                        setInterviewFormat(e.target.value as InterviewFormat)
+                      onValueChange={(next) =>
+                        setInterviewFormat(next as InterviewFormat)
                       }
-                      className="mt-1.5 h-[40px] w-full cursor-pointer rounded-[8px] border border-[#e2e8f0] bg-white px-3 text-[13px] font-medium text-[#010318] focus-visible:border-[#0917a9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0917a9]/20"
-                    >
-                      <option value="offline">Offline</option>
-                      <option value="online">Online</option>
-                    </select>
+                      options={[
+                        { value: "offline", label: "Offline" },
+                        { value: "online", label: "Online" },
+                      ]}
+                      className="mt-1.5"
+                    />
                     <p className="mt-1 text-[11px] font-medium text-[#595959]">
                       {interviewFormat === "offline"
                         ? "In-person interview"
@@ -792,7 +793,7 @@ export function ApplicationReviewClient({
                         required
                         value={venueAddress}
                         onChange={(e) => setVenueAddress(e.target.value)}
-                        placeholder="Engineering Building, Room B204"
+                        placeholder="Enter building, floor, and room"
                         className="mt-1.5 h-[40px] w-full rounded-[8px] border border-[#e2e8f0] bg-white px-3 text-[13px] text-[#010318] placeholder:text-[#94a3b8] focus-visible:border-[#0917a9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0917a9]/20"
                       />
                       <p className="mt-1 text-[11px] font-medium text-[#595959]">
@@ -829,16 +830,18 @@ export function ApplicationReviewClient({
                       >
                         Meeting platform *
                       </label>
-                      <select
+                      <AdminSelect
                         id="interview-platform"
+                        size="md"
                         value={meetingPlatform}
-                        onChange={(e) => setMeetingPlatform(e.target.value)}
-                        className="mt-1.5 h-[40px] w-full cursor-pointer rounded-[8px] border border-[#e2e8f0] bg-white px-3 text-[13px] font-medium text-[#010318] focus-visible:border-[#0917a9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0917a9]/20"
-                      >
-                        <option value="Google Meet">Google Meet</option>
-                        <option value="Zoom">Zoom</option>
-                        <option value="Microsoft Teams">Microsoft Teams</option>
-                      </select>
+                        onValueChange={setMeetingPlatform}
+                        options={[
+                          { value: "Google Meet", label: "Google Meet" },
+                          { value: "Zoom", label: "Zoom" },
+                          { value: "Microsoft Teams", label: "Microsoft Teams" },
+                        ]}
+                        className="mt-1.5"
+                      />
                       <p className="mt-1 text-[11px] font-medium text-[#595959]">
                         Choose Google Meet, Zoom, or Teams.
                       </p>

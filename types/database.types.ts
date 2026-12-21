@@ -14,6 +14,167 @@ export type Database = {
   };
   public: {
     Tables: {
+      about_milestones: {
+        Row: {
+          attendees_label: string | null;
+          category: string;
+          created_at: string;
+          description: string;
+          id: string;
+          image_url: string | null;
+          is_active: boolean;
+          sort_order: number;
+          tags: string[];
+          teams_label: string | null;
+          title: string;
+          updated_at: string;
+          year_label: string;
+        };
+        Insert: {
+          attendees_label?: string | null;
+          category?: string;
+          created_at?: string;
+          description: string;
+          id?: string;
+          image_url?: string | null;
+          is_active?: boolean;
+          sort_order?: number;
+          tags?: string[];
+          teams_label?: string | null;
+          title: string;
+          updated_at?: string;
+          year_label: string;
+        };
+        Update: {
+          attendees_label?: string | null;
+          category?: string;
+          created_at?: string;
+          description?: string;
+          id?: string;
+          image_url?: string | null;
+          is_active?: boolean;
+          sort_order?: number;
+          tags?: string[];
+          teams_label?: string | null;
+          title?: string;
+          updated_at?: string;
+          year_label?: string;
+        };
+        Relationships: [];
+      };
+      about_page_content: {
+        Row: {
+          action_tracks: Json;
+          architecture_subtitle: string;
+          architecture_title: string;
+          cta_background_url: string | null;
+          cta_button_href: string;
+          cta_button_label: string;
+          cta_description: string;
+          cta_title_line1: string;
+          cta_title_line2: string;
+          hero_badge: string;
+          hero_description: string;
+          hero_title_highlight: string;
+          hero_title_prefix: string;
+          hero_title_suffix: string;
+          id: string;
+          impact_stats: Json;
+          mission_description: string;
+          mission_title: string;
+          spotlight_description: string;
+          spotlight_image_url: string | null;
+          spotlight_title: string;
+          spotlight_video_duration: string;
+          spotlight_video_label: string;
+          spotlight_video_url: string | null;
+          story_departments: string[];
+          story_description: string;
+          story_eyebrow: string;
+          story_title: string;
+          updated_at: string;
+          updated_by: string | null;
+          vision_description: string;
+          vision_title: string;
+        };
+        Insert: {
+          action_tracks?: Json;
+          architecture_subtitle?: string;
+          architecture_title?: string;
+          cta_background_url?: string | null;
+          cta_button_href?: string;
+          cta_button_label?: string;
+          cta_description?: string;
+          cta_title_line1?: string;
+          cta_title_line2?: string;
+          hero_badge?: string;
+          hero_description?: string;
+          hero_title_highlight?: string;
+          hero_title_prefix?: string;
+          hero_title_suffix?: string;
+          id?: string;
+          impact_stats?: Json;
+          mission_description?: string;
+          mission_title?: string;
+          spotlight_description?: string;
+          spotlight_image_url?: string | null;
+          spotlight_title?: string;
+          spotlight_video_duration?: string;
+          spotlight_video_label?: string;
+          spotlight_video_url?: string | null;
+          story_departments?: string[];
+          story_description?: string;
+          story_eyebrow?: string;
+          story_title?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+          vision_description?: string;
+          vision_title?: string;
+        };
+        Update: {
+          action_tracks?: Json;
+          architecture_subtitle?: string;
+          architecture_title?: string;
+          cta_background_url?: string | null;
+          cta_button_href?: string;
+          cta_button_label?: string;
+          cta_description?: string;
+          cta_title_line1?: string;
+          cta_title_line2?: string;
+          hero_badge?: string;
+          hero_description?: string;
+          hero_title_highlight?: string;
+          hero_title_prefix?: string;
+          hero_title_suffix?: string;
+          id?: string;
+          impact_stats?: Json;
+          mission_description?: string;
+          mission_title?: string;
+          spotlight_description?: string;
+          spotlight_image_url?: string | null;
+          spotlight_title?: string;
+          spotlight_video_duration?: string;
+          spotlight_video_label?: string;
+          spotlight_video_url?: string | null;
+          story_departments?: string[];
+          story_description?: string;
+          story_eyebrow?: string;
+          story_title?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+          vision_description?: string;
+          vision_title?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "about_page_content_updated_by_fkey";
+            columns: ["updated_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       announcement_recipients: {
         Row: {
           announcement_id: string;
@@ -43,6 +204,48 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ];
+      };
+      board_leaders: {
+        Row: {
+          avatar_url: string | null;
+          created_at: string;
+          full_name: string;
+          id: string;
+          is_active: boolean;
+          linkedin_url: string | null;
+          role_title: string;
+          slot_key: string | null;
+          sort_order: number;
+          tier: string;
+          updated_at: string;
+        };
+        Insert: {
+          avatar_url?: string | null;
+          created_at?: string;
+          full_name: string;
+          id?: string;
+          is_active?: boolean;
+          linkedin_url?: string | null;
+          role_title: string;
+          slot_key?: string | null;
+          sort_order?: number;
+          tier?: string;
+          updated_at?: string;
+        };
+        Update: {
+          avatar_url?: string | null;
+          created_at?: string;
+          full_name?: string;
+          id?: string;
+          is_active?: boolean;
+          linkedin_url?: string | null;
+          role_title?: string;
+          slot_key?: string | null;
+          sort_order?: number;
+          tier?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
       };
       certificates: {
         Row: {
@@ -89,27 +292,51 @@ export type Database = {
       committees: {
         Row: {
           accepting_members: boolean;
+          achievements: string[];
           created_at: string;
           description: string | null;
+          full_name: string | null;
           head_member_id: string | null;
+          icon_url: string | null;
           id: string;
+          member_count: number;
           name: string;
+          sort_order: number;
+          stat_label: string | null;
+          stat_value: string | null;
+          tasks: string[];
         };
         Insert: {
           accepting_members?: boolean;
+          achievements?: string[];
           created_at?: string;
           description?: string | null;
+          full_name?: string | null;
           head_member_id?: string | null;
+          icon_url?: string | null;
           id?: string;
+          member_count?: number;
           name: string;
+          sort_order?: number;
+          stat_label?: string | null;
+          stat_value?: string | null;
+          tasks?: string[];
         };
         Update: {
           accepting_members?: boolean;
+          achievements?: string[];
           created_at?: string;
           description?: string | null;
+          full_name?: string | null;
           head_member_id?: string | null;
+          icon_url?: string | null;
           id?: string;
+          member_count?: number;
           name?: string;
+          sort_order?: number;
+          stat_label?: string | null;
+          stat_value?: string | null;
+          tasks?: string[];
         };
         Relationships: [
           {
@@ -1223,7 +1450,24 @@ export type NotificationAudience =
   | "committee"
   | "event_registrants";
 
+/** CHECK-constrained values on `board_leaders.tier`. */
+export type BoardLeaderTier = "chairman" | "executive";
+
+/** Canonical role slots on `board_leaders.slot_key`. */
+export type BoardSlotKey =
+  | "chairman"
+  | "vice_technical"
+  | "vice_non_technical"
+  | "web_master"
+  | "secretary";
+
+/** CHECK-constrained values on `about_milestones.category`. */
+export type AboutMilestoneCategory = "milestone" | "robotics" | "plus" | "event";
+
 // Row aliases
+export type AboutMilestone = Tables<"about_milestones">;
+export type AboutPageContent = Tables<"about_page_content">;
+export type BoardLeader = Tables<"board_leaders">;
 export type Profile = Tables<"profiles">;
 export type Committee = Tables<"committees">;
 export type Member = Tables<"members">;
