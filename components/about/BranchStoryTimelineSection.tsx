@@ -1,24 +1,21 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import Link from "next/link";
-import { motion } from "motion/react";
 import {
-  ArrowUpRight,
-  ChevronLeft,
-  ChevronRight,
-  Cpu,
-  Users,
-  X,
-} from "lucide-react";
-import {
-  parseActionTracks,
-  type AboutActionTrack,
-} from "@/services/about.service";
+  motion,
+  useMotionValueEvent,
+  useReducedMotion,
+  useScroll,
+  useSpring,
+} from "motion/react";
 import type { AboutMilestone, AboutPageContent } from "@/types/database.types";
 
-type EraFilter = "all" | "robotics" | "plus";
+interface SpineGeometry {
+  top: number;
+  height: number;
+  nodeThresholds: number[];
+}
 
 export function BranchStoryTimelineSection({
   content,
@@ -27,376 +24,315 @@ export function BranchStoryTimelineSection({
   content: AboutPageContent;
   milestones: AboutMilestone[];
 }) {
-  const [eraFilter, setEraFilter] = useState<EraFilter>("all");
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [lightboxItem, setLightboxItem] = useState<AboutMilestone | null>(null);
+  const prefersReducedMotion = useReducedMotion();
 
-  const actionTracks: AboutActionTrack[] = useMemo(
-    () => parseActionTracks(content.action_tracks),
-    [content.action_tracks]
-  );
+  const timelineRef = useRef<HTMLDivElement | null>(null);
+  const spineRef = useRef<HTMLDivElement | null>(null);
+  const desktopDotRefs = useRef<Array<HTMLSpanElement | null>>([]);
+  const mobileDotRefs = useRef<Array<HTMLSpanElement | null>>([]);
 
-  const departments = Array.isArray(content.story_departments)
-    ? content.story_departments.filter((d) => d.trim().length > 0)
-    : [];
+  const [spine, setSpine] = useState<SpineGeometry>({
+    top: 16,
+    height: 1,
+    nodeThresholds: [],
+  });
+  const [progress, setProgress] = useState(prefersReducedMotion ? 1 : 0);
 
-  const filteredMilestones = useMemo(() => {
-    if (eraFilter === "all") return milestones;
-    if (eraFilter === "robotics") {
-      return milestones.filter(
-        (m) => m.category === "milestone" || m.category === "robotics"
-      );
+  const { scrollYProgress } = useScroll({
+    target: spineRef,
+    offset: ["start 58%", "end 58%"],
+  });
+
+  const smoothProgress = useSpring(scrollYProgress, {
+    stiffness: 180,
+    damping: 30,
+    mass: 0.25,
+  });
+
+  useMotionValueEvent(smoothProgress, "change", (latest) => {
+    if (!prefersReducedMotion) {
+      setProgress(latest);
     }
-    return milestones.filter(
-      (m) => m.category === "plus" || m.category === "event"
-    );
-  }, [eraFilter, milestones]);
+  });
 
-  const safeActiveIndex = Math.min(
-    activeIndex,
-    Math.max(0, filteredMilestones.length - 1)
-  );
-
+  // Measure first-dot-to-last-dot geometry so the center/left spine starts
+  // cleanly at the first circle and terminates cleanly at the last circle.
   useEffect(() => {
-    if (!lightboxItem) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setLightboxItem(null);
+    const container = timelineRef.current;
+    if (!container || milestones.length === 0) return;
+
+    const measure = () => {
+      const containerRect = container.getBoundingClientRect();
+      const isDesktop = window.matchMedia("(min-width: 768px)").matches;
+      const dotList = isDesktop
+        ? desktopDotRefs.current
+        : mobileDotRefs.current;
+
+      const ys: number[] = [];
+      for (let i = 0; i < milestones.length; i += 1) {
+        const dot = dotList[i];
+        if (dot) {
+          const r = dot.getBoundingClientRect();
+          ys.push(r.top - containerRect.top + r.height / 2);
+        }
+      }
+
+      if (ys.length === 0) return;
+      const firstY = ys[0];
+      const lastY = ys[ys.length - 1];
+      const span = Math.max(0, lastY - firstY);
+
+      const thresholds = ys.map((y, i) => {
+        if (i === 0) return 0;
+        if (span <= 1) return 1;
+        return Math.min(1, Math.max(0, (y - firstY) / span));
+      });
+
+      setSpine({ top: firstY, height: span, nodeThresholds: thresholds });
     };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [lightboxItem]);
+
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(container);
+    window.addEventListener("resize", measure, { passive: true });
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [milestones]);
+
+  if (milestones.length === 0) return null;
+
+  const effectiveProgress = prefersReducedMotion ? 1 : progress;
 
   return (
-    <section className="relative bg-gradient-main px-5 py-16 text-white sm:px-8 md:py-24 lg:px-0">
-      <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-12 lg:grid-cols-[minmax(0,0.88fr)_minmax(0,1.12fr)] lg:gap-16">
-        {/* ── Left Sticky Editorial Column (About 11 + About 15 inspired) ── */}
-        <div className="lg:sticky lg:top-28 lg:self-start">
+    <section className="relative bg-gradient-main px-5 py-20 text-white sm:px-8 md:py-28 lg:px-0">
+      <div className="mx-auto w-full max-w-6xl">
+        {/* ── Top-Left Editorial Header (exact Timeline 1 placement) ── */}
+        <header className="max-w-2xl text-left">
           {content.story_eyebrow && (
-            <span className="inline-flex items-center gap-2 rounded-full border border-primary-blue/35 bg-primary-blue/10 px-3.5 py-1 text-xs font-semibold tracking-wide text-blue-300">
+            <p className="text-xs font-semibold tracking-[0.16em] text-blue-300/80 uppercase">
               {content.story_eyebrow}
-            </span>
+            </p>
           )}
-
-          <h2 className="mt-4 text-3xl font-extrabold leading-[1.12] tracking-tight text-white sm:text-4xl lg:text-[44px]">
+          <h2 className="mt-3 text-3xl font-bold leading-[1.12] tracking-tight text-white sm:text-4xl lg:text-[46px]">
             {content.story_title}
           </h2>
-
-          <p className="mt-4 text-sm leading-relaxed text-white/70 sm:text-base sm:leading-7">
+          <p className="mt-4 text-[15px] leading-relaxed text-white/60 sm:text-base">
             {content.story_description}
           </p>
+        </header>
 
-          {/* Department pills (About 11 tag-chip motif) */}
-          {departments.length > 0 && (
-            <div className="mt-6 flex flex-wrap gap-2">
-              {departments.map((dept) => (
-                <span
-                  key={dept}
-                  className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-xs font-medium text-white/80"
-                >
-                  {dept}
-                </span>
-              ))}
-            </div>
-          )}
-
-          {/* Clean CTA pill (About 11 diagonal-arrow pill) */}
-          <div className="mt-7">
-            <Link
-              href="/events"
-              className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:border-primary-blue/60 hover:bg-primary-blue/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue"
-            >
-              Explore upcoming events
-              <ArrowUpRight className="h-4 w-4 text-blue-300" aria-hidden="true" />
-            </Link>
+        {/* ── Scroll-Drawn Center Spine Timeline (Desktop) / Left-Rail (Mobile) ── */}
+        <div
+          ref={timelineRef}
+          className="relative mt-16 md:mt-24"
+        >
+          {/* Two-layer vertical spine: faint track + bright scroll-drawn progress stroke */}
+          <div
+            ref={spineRef}
+            aria-hidden="true"
+            className="pointer-events-none absolute left-[5px] w-px md:left-1/2 md:-translate-x-1/2"
+            style={{
+              top: spine.top,
+              height: Math.max(1, spine.height),
+              opacity: spine.height > 1 ? 1 : 0,
+            }}
+          >
+            {/* Unreached background track */}
+            <div className="absolute inset-0 bg-white/15" />
+            {/* Scroll-drawn active progress stroke */}
+            <motion.div
+              className="absolute inset-0 origin-top bg-gradient-to-b from-white via-white to-blue-300 shadow-[0_0_8px_rgba(37,55,243,0.45)]"
+              style={{
+                scaleY: prefersReducedMotion ? 1 : smoothProgress,
+              }}
+            />
           </div>
 
-          {/* Borderless 2-stat row (About 11) */}
-          <div className="mt-8 grid grid-cols-2 gap-6 border-t border-white/10 pt-7">
-            <div>
-              <p className="text-3xl font-bold tabular-nums text-white sm:text-4xl">
-                10+
-              </p>
-              <p className="mt-1 text-xs leading-relaxed text-white/55">
-                Years active since Nov 2013
-              </p>
-            </div>
-            <div>
-              <p className="text-3xl font-bold tabular-nums text-white sm:text-4xl">
-                100+
-              </p>
-              <p className="mt-1 text-xs leading-relaxed text-white/55">
-                Partners, sponsors &amp; chapters
-              </p>
-            </div>
-          </div>
+          <ol className="relative space-y-14 md:space-y-24">
+            {milestones.map((item, idx) => {
+              const isYearLeft = idx % 2 === 0;
+              const threshold = spine.nodeThresholds[idx] ?? idx / Math.max(1, milestones.length - 1);
+              const isReached =
+                prefersReducedMotion ||
+                idx === 0 ||
+                effectiveProgress >= threshold - 0.015;
 
-          {/* Technical Tracks & Actions (IEEE SVU SB PDF Pages 9–10) */}
-          {actionTracks.length > 0 && (
-            <div className="mt-9">
-              <p className="text-[11px] font-semibold tracking-[0.18em] text-white/50 uppercase">
-                Technical Tracks &amp; Actions
-              </p>
-              <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                {actionTracks.map((track) => (
-                  <div
-                    key={track.title}
-                    className="rounded-xl border border-white/10 bg-white/[0.03] p-3.5 transition-colors hover:border-primary-blue/35 hover:bg-white/[0.05]"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <h3 className="text-xs font-semibold text-white">
-                        {track.title}
-                      </h3>
-                      <span className="inline-flex items-center gap-1 rounded-full bg-primary-blue/15 px-2 py-0.5 text-[11px] font-semibold text-blue-300">
-                        <Cpu className="h-3 w-3" aria-hidden="true" />
-                        {track.sessions}
-                      </span>
-                    </div>
-                    <p className="mt-1.5 text-[11px] leading-relaxed text-white/55">
-                      {track.topics}
-                    </p>
-                    {track.trainees && (
-                      <p className="mt-2 inline-flex items-center gap-1 text-[11px] font-medium text-primary-yellow/85">
-                        <Users className="h-3 w-3" aria-hidden="true" />
-                        {track.trainees} participants
-                      </p>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* ── Right Column: Drawn Chronological Timeline (About 11 + About 15 scrubber) ── */}
-        <div>
-          {/* Interactive Era Filter + Scrubber Transport Dock (About 15 inspired) */}
-          <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
-            <div
-              role="tablist"
-              aria-label="Filter branch timeline by era"
-              className="inline-flex flex-wrap items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.03] p-1"
-            >
-              {(
-                [
-                  { id: "all", label: "All History" },
-                  { id: "robotics", label: "2013–2020" },
-                  { id: "plus", label: "PLUS! Editions" },
-                ] as const
-              ).map((tab) => {
-                const selected = eraFilter === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    role="tab"
-                    type="button"
-                    aria-selected={selected}
-                    onClick={() => {
-                      setEraFilter(tab.id);
-                      setActiveIndex(0);
-                    }}
-                    className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue ${
-                      selected
-                        ? "bg-primary-blue text-white shadow-sm"
-                        : "text-white/60 hover:text-white"
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            {filteredMilestones.length > 1 && (
-              <div className="inline-flex items-center gap-1.5">
-                <button
-                  type="button"
-                  aria-label="Highlight previous milestone"
-                  disabled={safeActiveIndex <= 0}
-                  onClick={() => setActiveIndex((i) => Math.max(0, i - 1))}
-                  className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-white/12 bg-white/[0.04] text-white/75 transition-colors hover:border-white/30 hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
-                >
-                  <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                </button>
-                <span className="min-w-[46px] text-center text-xs font-medium tabular-nums text-white/55">
-                  {safeActiveIndex + 1} / {filteredMilestones.length}
-                </span>
-                <button
-                  type="button"
-                  aria-label="Highlight next milestone"
-                  disabled={safeActiveIndex >= filteredMilestones.length - 1}
-                  onClick={() =>
-                    setActiveIndex((i) =>
-                      Math.min(filteredMilestones.length - 1, i + 1)
-                    )
-                  }
-                  className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-white/12 bg-white/[0.04] text-white/75 transition-colors hover:border-white/30 hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
-                >
-                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                </button>
-              </div>
-            )}
-          </div>
-
-          {/* Vertical Drawn Timeline Spine */}
-          <ol className="relative space-y-8 pl-7 before:absolute before:top-2 before:bottom-2 before:left-[7px] before:w-px before:bg-gradient-to-b before:from-primary-blue/90 before:via-primary-blue/40 before:to-primary-yellow/60">
-            {filteredMilestones.map((item, idx) => {
-              const isHighlighted = idx === safeActiveIndex;
-              const isPlus = item.category === "plus";
-              const tags = Array.isArray(item.tags)
-                ? item.tags.filter((t) => t.trim().length > 0)
-                : [];
+              const metricParts = [
+                item.attendees_label?.trim(),
+                item.teams_label?.trim(),
+              ].filter(Boolean);
+              const metricCaption = metricParts.join(" · ");
+              const tagsLine =
+                Array.isArray(item.tags) && item.tags.length > 0
+                  ? item.tags.filter((t) => t.trim().length > 0).join(" · ")
+                  : "";
+              const photoCaption = metricCaption || tagsLine;
 
               return (
-                <motion.li
-                  key={item.id}
-                  initial={{ opacity: 0, y: 14 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.25 }}
-                  transition={{ duration: 0.35, ease: "easeOut" }}
-                  onMouseEnter={() => setActiveIndex(idx)}
-                  className="relative"
-                >
-                  {/* Milestone spine node */}
-                  <span
-                    aria-hidden="true"
-                    className={`absolute top-1.5 -left-[25px] flex h-3.5 w-3.5 items-center justify-center rounded-full border transition-all duration-200 ${
-                      isHighlighted
-                        ? isPlus
-                          ? "scale-110 border-primary-yellow bg-primary-yellow shadow-[0_0_12px_rgba(251,191,36,0.7)]"
-                          : "scale-110 border-blue-300 bg-primary-blue shadow-[0_0_12px_rgba(37,55,243,0.75)]"
-                        : "border-white/40 bg-[#040a1d]"
-                    }`}
-                  />
-
+                <li key={item.id} className="relative">
+                  {/* ── MOBILE LAYOUT (<md): Left-rail spine, stacked content right ── */}
                   <div
-                    className={`rounded-2xl border p-5 transition-colors duration-200 ${
-                      isHighlighted
-                        ? "border-primary-blue/40 bg-white/[0.04]"
-                        : "border-white/8 bg-white/[0.015] hover:border-white/15"
+                    className={`relative pl-8 transition-opacity duration-500 md:hidden ${
+                      isReached ? "opacity-100" : "opacity-40"
                     }`}
                   >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div>
-                        <p className="text-xs font-semibold tracking-wider text-blue-300/90 uppercase">
+                    <span
+                      ref={(el) => {
+                        mobileDotRefs.current[idx] = el;
+                      }}
+                      aria-hidden="true"
+                      className={`absolute top-2 left-0 z-10 h-[11px] w-[11px] rounded-full border transition-all duration-300 ${
+                        isReached
+                          ? "border-white bg-white shadow-[0_0_10px_rgba(255,255,255,0.55)]"
+                          : "border-white/30 bg-[#020510]"
+                      }`}
+                    />
+
+                    <p className="text-2xl font-semibold leading-none tracking-tight tabular-nums text-white">
+                      {item.year_label}
+                    </p>
+                    <h3 className="mt-2.5 text-[17px] font-semibold leading-snug text-white">
+                      {item.title}
+                    </h3>
+                    <p className="mt-1.5 text-[14px] leading-relaxed text-white/60">
+                      {item.description}
+                    </p>
+                    {metricCaption && !item.image_url?.trim() && (
+                      <p className="mt-2 text-xs font-medium text-white/45">
+                        {metricCaption}
+                      </p>
+                    )}
+                    {item.image_url?.trim() && (
+                      <figure className="mt-4">
+                        <div className="relative aspect-[4/3] w-full max-w-[360px] overflow-hidden rounded-[14px]">
+                          <Image
+                            src={item.image_url}
+                            alt={item.title}
+                            fill
+                            unoptimized={item.image_url.startsWith("http")}
+                            className="object-cover"
+                          />
+                        </div>
+                        {photoCaption && (
+                          <figcaption className="mt-2 text-xs text-white/45">
+                            {photoCaption}
+                          </figcaption>
+                        )}
+                      </figure>
+                    )}
+                  </div>
+
+                  {/* ── DESKTOP LAYOUT (md+): Exact Timeline 1 Alternating Center-Spine ── */}
+                  <div
+                    className={`hidden md:grid md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:items-start transition-opacity duration-500 ${
+                      isReached ? "opacity-100" : "opacity-35"
+                    }`}
+                  >
+                    {/* LEFT HALF (right-aligned against the center spine) */}
+                    <div className="pr-10 text-right lg:pr-14">
+                      {isYearLeft ? (
+                        <p className="text-3xl font-semibold leading-none tracking-tight tabular-nums text-white lg:text-[40px]">
                           {item.year_label}
                         </p>
-                        <h3 className="mt-0.5 text-lg font-bold text-white sm:text-xl">
-                          {item.title}
-                        </h3>
-                      </div>
-
-                      {(item.attendees_label || item.teams_label) && (
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          {item.attendees_label && (
-                            <span className="rounded-full border border-primary-blue/30 bg-primary-blue/15 px-2.5 py-0.5 text-[11px] font-semibold text-blue-200">
-                              {item.attendees_label}
-                            </span>
+                      ) : (
+                        <div className="ml-auto max-w-md">
+                          <h3 className="text-[17px] font-semibold leading-snug text-white lg:text-[18px]">
+                            {item.title}
+                          </h3>
+                          <p className="mt-1.5 text-[14px] leading-relaxed text-white/60 lg:text-[15px]">
+                            {item.description}
+                          </p>
+                          {metricCaption && !item.image_url?.trim() && (
+                            <p className="mt-2 text-xs font-medium text-white/45">
+                              {metricCaption}
+                            </p>
                           )}
-                          {item.teams_label && (
-                            <span className="rounded-full border border-primary-yellow/30 bg-primary-yellow/10 px-2.5 py-0.5 text-[11px] font-semibold text-primary-yellow">
-                              {item.teams_label}
-                            </span>
+                          {item.image_url?.trim() && (
+                            <figure className="mt-5">
+                              <div className="relative ml-auto aspect-[4/3] w-full max-w-[360px] overflow-hidden rounded-[14px]">
+                                <Image
+                                  src={item.image_url}
+                                  alt={item.title}
+                                  fill
+                                  unoptimized={item.image_url.startsWith("http")}
+                                  className="object-cover"
+                                />
+                              </div>
+                              {photoCaption && (
+                                <figcaption className="mt-2 text-right text-xs text-white/45">
+                                  {photoCaption}
+                                </figcaption>
+                              )}
+                            </figure>
                           )}
                         </div>
                       )}
                     </div>
 
-                    <p className="mt-2.5 text-sm leading-relaxed text-white/70">
-                      {item.description}
-                    </p>
+                    {/* CENTER SPINE NODE */}
+                    <div className="relative z-10 flex justify-center pt-[6px]">
+                      <span
+                        ref={(el) => {
+                          desktopDotRefs.current[idx] = el;
+                        }}
+                        aria-hidden="true"
+                        className={`h-[11px] w-[11px] rounded-full border transition-all duration-300 ${
+                          isReached
+                            ? "border-white bg-white shadow-[0_0_10px_rgba(255,255,255,0.55)]"
+                            : "border-white/30 bg-[#020510]"
+                        }`}
+                      />
+                    </div>
 
-                    {/* Optional uploaded photo with About 14 Polaroid-style inspect lightbox */}
-                    {item.image_url?.trim() && (
-                      <button
-                        type="button"
-                        onClick={() => setLightboxItem(item)}
-                        className="group relative mt-4 block aspect-[16/9] w-full cursor-pointer overflow-hidden rounded-xl border border-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue"
-                        aria-label={`Inspect photo for ${item.title}`}
-                      >
-                        <Image
-                          src={item.image_url}
-                          alt={item.title}
-                          fill
-                          unoptimized={item.image_url.startsWith("http")}
-                          className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-                        />
-                        <span className="absolute right-3 bottom-3 rounded-full bg-black/65 px-2.5 py-1 text-[11px] font-medium text-white/85 backdrop-blur-sm">
-                          Inspect
-                        </span>
-                      </button>
-                    )}
-
-                    {/* Pill tags (About 11 motif) */}
-                    {tags.length > 0 && (
-                      <div className="mt-3.5 flex flex-wrap gap-1.5">
-                        {tags.map((tag) => (
-                          <span
-                            key={tag}
-                            className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-0.5 text-[11px] font-medium text-white/65"
-                          >
-                            {tag}
-                          </span>
-                        ))}
-                      </div>
-                    )}
+                    {/* RIGHT HALF (left-aligned against the center spine) */}
+                    <div className="pl-10 text-left lg:pl-14">
+                      {isYearLeft ? (
+                        <div className="max-w-md">
+                          <h3 className="text-[17px] font-semibold leading-snug text-white lg:text-[18px]">
+                            {item.title}
+                          </h3>
+                          <p className="mt-1.5 text-[14px] leading-relaxed text-white/60 lg:text-[15px]">
+                            {item.description}
+                          </p>
+                          {metricCaption && !item.image_url?.trim() && (
+                            <p className="mt-2 text-xs font-medium text-white/45">
+                              {metricCaption}
+                            </p>
+                          )}
+                          {item.image_url?.trim() && (
+                            <figure className="mt-5">
+                              <div className="relative aspect-[4/3] w-full max-w-[360px] overflow-hidden rounded-[14px]">
+                                <Image
+                                  src={item.image_url}
+                                  alt={item.title}
+                                  fill
+                                  unoptimized={item.image_url.startsWith("http")}
+                                  className="object-cover"
+                                />
+                              </div>
+                              {photoCaption && (
+                                <figcaption className="mt-2 text-left text-xs text-white/45">
+                                  {photoCaption}
+                                </figcaption>
+                              )}
+                            </figure>
+                          )}
+                        </div>
+                      ) : (
+                        <p className="text-3xl font-semibold leading-none tracking-tight tabular-nums text-white lg:text-[40px]">
+                          {item.year_label}
+                        </p>
+                      )}
+                    </div>
                   </div>
-                </motion.li>
+                </li>
               );
             })}
           </ol>
         </div>
       </div>
-
-      {/* About 14-inspired Framed Photo Inspection Lightbox */}
-      {lightboxItem?.image_url && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={lightboxItem.title}
-          onClick={() => setLightboxItem(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-2xl overflow-hidden rounded-2xl border border-white/15 bg-[#07112b] p-3 shadow-2xl"
-          >
-            <button
-              type="button"
-              onClick={() => setLightboxItem(null)}
-              aria-label="Close photo preview"
-              className="absolute top-5 right-5 z-10 inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-black/70 text-white/85 backdrop-blur hover:bg-black hover:text-white"
-            >
-              <X className="h-4 w-4" aria-hidden="true" />
-            </button>
-            <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl">
-              <Image
-                src={lightboxItem.image_url}
-                alt={lightboxItem.title}
-                fill
-                unoptimized={lightboxItem.image_url.startsWith("http")}
-                className="object-cover"
-              />
-            </div>
-            <div className="flex flex-wrap items-center justify-between gap-2 px-2 pt-3 pb-1">
-              <div>
-                <p className="text-base font-bold text-white">
-                  {lightboxItem.title}
-                </p>
-                <p className="text-xs text-white/60">
-                  {lightboxItem.year_label}
-                  {lightboxItem.attendees_label
-                    ? ` · ${lightboxItem.attendees_label}`
-                    : ""}
-                  {lightboxItem.teams_label
-                    ? ` · ${lightboxItem.teams_label}`
-                    : ""}
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
     </section>
   );
 }
-

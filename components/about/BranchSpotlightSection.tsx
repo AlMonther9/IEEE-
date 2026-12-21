@@ -3,8 +3,8 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, Play, X } from "lucide-react";
-import { parseImpactStats } from "@/services/about.service";
+import { ArrowRight, CheckCircle2, Cpu, Play, Users, X } from "lucide-react";
+import { parseActionTracks, parseImpactStats } from "@/services/about.service";
 import type { AboutPageContent } from "@/types/database.types";
 
 type BenefitAudience = "students" | "professors" | "branch";
@@ -66,6 +66,10 @@ export function BranchSpotlightSection({
   const [videoModalOpen, setVideoModalOpen] = useState(false);
 
   const impactStats = parseImpactStats(content.impact_stats);
+  const actionTracks = parseActionTracks(content.action_tracks);
+  const departments = Array.isArray(content.story_departments)
+    ? content.story_departments.filter((d) => d.trim().length > 0)
+    : [];
   const spotlightImg =
     content.spotlight_image_url?.trim() || "/about/about-cta-section.jpg";
   const videoUrl = getSafeExternalUrl(content.spotlight_video_url);
@@ -159,6 +163,62 @@ export function BranchSpotlightSection({
             </div>
           ))}
         </div>
+
+        {/* ── Technical Action Tracks & Served Departments (PDF Pages 4, 9–10) ── */}
+        {actionTracks.length > 0 && (
+          <div className="mt-16 border-t border-white/10 pt-14">
+            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+              <div>
+                <p className="text-xs font-semibold tracking-[0.16em] text-blue-300/80 uppercase">
+                  Technical Tracks &amp; Actions
+                </p>
+                <h3 className="mt-1.5 text-2xl font-bold text-white sm:text-3xl">
+                  Workshops, seminars &amp; industrial visits
+                </h3>
+              </div>
+              {departments.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {departments.map((dept) => (
+                    <span
+                      key={dept}
+                      className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[11px] font-medium text-white/75"
+                    >
+                      {dept}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="mt-7 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {actionTracks.map((track) => (
+                <div
+                  key={track.title}
+                  className="rounded-xl border border-white/10 bg-white/[0.025] p-4 transition-colors hover:border-primary-blue/35 hover:bg-white/[0.045]"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <h4 className="text-sm font-semibold text-white">
+                      {track.title}
+                    </h4>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-primary-blue/15 px-2 py-0.5 text-[11px] font-semibold text-blue-300">
+                      <Cpu className="h-3 w-3" aria-hidden="true" />
+                      {track.sessions}
+                    </span>
+                  </div>
+                  <p className="mt-2 text-xs leading-relaxed text-white/55">
+                    {track.topics}
+                  </p>
+                  {track.trainees && (
+                    <p className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-primary-yellow/85">
+                      <Users className="h-3.5 w-3.5" aria-hidden="true" />
+                      {track.trainees} participants
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* ── Why IEEE Membership Matters (IEEE SVU SB PDF Pages 13–14) ── */}
         <div className="mt-20 rounded-2xl border border-white/10 bg-white/[0.025] p-6 sm:p-8 lg:p-10">
