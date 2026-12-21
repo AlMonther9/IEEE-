@@ -106,7 +106,7 @@ export function BranchStoryTimelineSection({
   const effectiveProgress = prefersReducedMotion ? 1 : progress;
 
   return (
-    <section className="relative bg-gradient-main px-5 py-20 text-white sm:px-8 md:py-28 lg:px-0">
+    <section className="relative px-5 py-20 text-white sm:px-8 md:py-28 lg:px-0">
       <div className="mx-auto w-full max-w-6xl">
         {/* ── Top-Left Editorial Header (exact Timeline 1 placement) ── */}
         <header className="max-w-2xl text-left">
