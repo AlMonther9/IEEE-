@@ -175,7 +175,16 @@ export function SettingsClient({
   const [commAchievementsText, setCommAchievementsText] = useState("");
   const [commSortOrder, setCommSortOrder] = useState("0");
   const [commAccepting, setCommAccepting] = useState(true);
+  const [commHeadName, setCommHeadName] = useState("");
+  const [commHeadAvatar, setCommHeadAvatar] = useState("");
+  const [commHeadLinkedin, setCommHeadLinkedin] = useState("");
+  const [commViceName, setCommViceName] = useState("");
+  const [commViceAvatar, setCommViceAvatar] = useState("");
+  const [commViceLinkedin, setCommViceLinkedin] = useState("");
   const [uploadingCommIcon, setUploadingCommIcon] = useState(false);
+  const [uploadingCommPhoto, setUploadingCommPhoto] = useState<
+    "head" | "vice" | null
+  >(null);
   const [isSavingComm, setIsSavingComm] = useState(false);
   const [pendingDeleteComm, setPendingDeleteComm] = useState<Committee | null>(
     null
@@ -496,6 +505,12 @@ export function SettingsClient({
     setCommAchievementsText("");
     setCommSortOrder(String(committees.length + 1));
     setCommAccepting(true);
+    setCommHeadName("");
+    setCommHeadAvatar("");
+    setCommHeadLinkedin("");
+    setCommViceName("");
+    setCommViceAvatar("");
+    setCommViceLinkedin("");
     setCommModalOpen(true);
   };
 
@@ -514,7 +529,54 @@ export function SettingsClient({
     );
     setCommSortOrder(String(c.sort_order ?? 0));
     setCommAccepting(c.accepting_members);
+    setCommHeadName(c.head_name ?? "");
+    setCommHeadAvatar(c.head_avatar_url ?? "");
+    setCommHeadLinkedin(c.head_linkedin_url ?? "");
+    setCommViceName(c.vice_name ?? "");
+    setCommViceAvatar(c.vice_avatar_url ?? "");
+    setCommViceLinkedin(c.vice_linkedin_url ?? "");
     setCommModalOpen(true);
+  };
+
+  const handleUploadCommLeaderPhoto = async (
+    target: "head" | "vice",
+    file: File | null
+  ) => {
+    if (!file || uploadingCommPhoto) return;
+    if (file.size > 5 * 1024 * 1024) {
+      toast({
+        variant: "error",
+        title: "Photo too large",
+        description: "Profile photos must be 5 MB or smaller.",
+      });
+      return;
+    }
+    setUploadingCommPhoto(target);
+    try {
+      const res = await uploadSiteMedia("committees", file);
+      if (res.error) {
+        toast({
+          variant: "error",
+          title: "Photo upload failed",
+          description: res.error.message,
+        });
+        return;
+      }
+      if (target === "head") {
+        setCommHeadAvatar(res.data.publicUrl);
+      } else {
+        setCommViceAvatar(res.data.publicUrl);
+      }
+      toast({
+        variant: "success",
+        title:
+          target === "head"
+            ? "Committee head photo uploaded"
+            : "Committee vice photo uploaded",
+      });
+    } finally {
+      setUploadingCommPhoto(null);
+    }
   };
 
   const handleUploadCommIcon = async (file: File | null) => {
@@ -610,6 +672,12 @@ export function SettingsClient({
         tasks: parsedTasks,
         achievements: parsedAchievements,
         sort_order: parsedOrder,
+        head_name: commHeadName.trim() || null,
+        head_avatar_url: commHeadAvatar.trim() || null,
+        head_linkedin_url: commHeadLinkedin.trim() || null,
+        vice_name: commViceName.trim() || null,
+        vice_avatar_url: commViceAvatar.trim() || null,
+        vice_linkedin_url: commViceLinkedin.trim() || null,
       };
 
       if (editingComm) {
@@ -1796,6 +1864,102 @@ export function SettingsClient({
                   }
                 />
               </label>
+            </div>
+          </div>
+
+          {/* Committee Leadership: Head & Vice Head PFPs */}
+          <div className="rounded-[10px] border border-[#e2e8f0] bg-[#f8fafc] p-3.5 space-y-3">
+            <p className="text-[12px] font-bold tracking-wide text-[#0917a9] uppercase">
+              Committee Leadership (Head &amp; Vice Head)
+            </p>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="space-y-2 rounded-[8px] border border-[#e2e8f0] bg-white p-3">
+                <p className="text-[12px] font-semibold text-[#010318]">
+                  Committee Head
+                </p>
+                <input
+                  type="text"
+                  value={commHeadName}
+                  onChange={(e) => setCommHeadName(e.target.value)}
+                  placeholder="Head full name"
+                  className="h-[36px] w-full rounded-[8px] border border-[#e2e8f0] px-2.5 text-[13px] text-[#010318]"
+                />
+                <div className="flex gap-1.5">
+                  <input
+                    type="text"
+                    value={commHeadAvatar}
+                    onChange={(e) => setCommHeadAvatar(e.target.value)}
+                    placeholder="Profile photo URL"
+                    className="h-[36px] flex-1 rounded-[8px] border border-[#e2e8f0] px-2.5 text-[12px] text-[#010318]"
+                  />
+                  <label className="inline-flex h-[36px] cursor-pointer items-center gap-1 rounded-[8px] border border-[#e2e8f0] bg-[#f8fafc] px-2.5 text-[12px] font-semibold text-[#0917a9] hover:bg-[#e7e9fe]">
+                    <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                    {uploadingCommPhoto === "head" ? "..." : "PFP"}
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      className="sr-only"
+                      onChange={(e) =>
+                        void handleUploadCommLeaderPhoto(
+                          "head",
+                          e.target.files?.[0] ?? null
+                        )
+                      }
+                    />
+                  </label>
+                </div>
+                <input
+                  type="url"
+                  value={commHeadLinkedin}
+                  onChange={(e) => setCommHeadLinkedin(e.target.value)}
+                  placeholder="LinkedIn URL (optional)"
+                  className="h-[36px] w-full rounded-[8px] border border-[#e2e8f0] px-2.5 text-[12px] text-[#010318]"
+                />
+              </div>
+
+              <div className="space-y-2 rounded-[8px] border border-[#e2e8f0] bg-white p-3">
+                <p className="text-[12px] font-semibold text-[#010318]">
+                  Vice Head
+                </p>
+                <input
+                  type="text"
+                  value={commViceName}
+                  onChange={(e) => setCommViceName(e.target.value)}
+                  placeholder="Vice Head full name"
+                  className="h-[36px] w-full rounded-[8px] border border-[#e2e8f0] px-2.5 text-[13px] text-[#010318]"
+                />
+                <div className="flex gap-1.5">
+                  <input
+                    type="text"
+                    value={commViceAvatar}
+                    onChange={(e) => setCommViceAvatar(e.target.value)}
+                    placeholder="Profile photo URL"
+                    className="h-[36px] flex-1 rounded-[8px] border border-[#e2e8f0] px-2.5 text-[12px] text-[#010318]"
+                  />
+                  <label className="inline-flex h-[36px] cursor-pointer items-center gap-1 rounded-[8px] border border-[#e2e8f0] bg-[#f8fafc] px-2.5 text-[12px] font-semibold text-[#0917a9] hover:bg-[#e7e9fe]">
+                    <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                    {uploadingCommPhoto === "vice" ? "..." : "PFP"}
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      className="sr-only"
+                      onChange={(e) =>
+                        void handleUploadCommLeaderPhoto(
+                          "vice",
+                          e.target.files?.[0] ?? null
+                        )
+                      }
+                    />
+                  </label>
+                </div>
+                <input
+                  type="url"
+                  value={commViceLinkedin}
+                  onChange={(e) => setCommViceLinkedin(e.target.value)}
+                  placeholder="LinkedIn URL (optional)"
+                  className="h-[36px] w-full rounded-[8px] border border-[#e2e8f0] px-2.5 text-[12px] text-[#010318]"
+                />
+              </div>
             </div>
           </div>
 

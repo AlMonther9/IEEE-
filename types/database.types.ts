@@ -296,7 +296,10 @@ export type Database = {
           created_at: string;
           description: string | null;
           full_name: string | null;
+          head_avatar_url: string | null;
+          head_linkedin_url: string | null;
           head_member_id: string | null;
+          head_name: string | null;
           icon_url: string | null;
           id: string;
           member_count: number;
@@ -305,6 +308,9 @@ export type Database = {
           stat_label: string | null;
           stat_value: string | null;
           tasks: string[];
+          vice_avatar_url: string | null;
+          vice_linkedin_url: string | null;
+          vice_name: string | null;
         };
         Insert: {
           accepting_members?: boolean;
@@ -312,7 +318,10 @@ export type Database = {
           created_at?: string;
           description?: string | null;
           full_name?: string | null;
+          head_avatar_url?: string | null;
+          head_linkedin_url?: string | null;
           head_member_id?: string | null;
+          head_name?: string | null;
           icon_url?: string | null;
           id?: string;
           member_count?: number;
@@ -321,6 +330,9 @@ export type Database = {
           stat_label?: string | null;
           stat_value?: string | null;
           tasks?: string[];
+          vice_avatar_url?: string | null;
+          vice_linkedin_url?: string | null;
+          vice_name?: string | null;
         };
         Update: {
           accepting_members?: boolean;
@@ -328,7 +340,10 @@ export type Database = {
           created_at?: string;
           description?: string | null;
           full_name?: string | null;
+          head_avatar_url?: string | null;
+          head_linkedin_url?: string | null;
           head_member_id?: string | null;
+          head_name?: string | null;
           icon_url?: string | null;
           id?: string;
           member_count?: number;
@@ -337,6 +352,9 @@ export type Database = {
           stat_label?: string | null;
           stat_value?: string | null;
           tasks?: string[];
+          vice_avatar_url?: string | null;
+          vice_linkedin_url?: string | null;
+          vice_name?: string | null;
         };
         Relationships: [
           {
