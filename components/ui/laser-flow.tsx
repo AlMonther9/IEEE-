@@ -169,20 +169,20 @@ void main() {
   float w = max(uBeamWidth, 0.25) * taper;
 
   // Core filament + energetic sheath + atmospheric halo
-  float core = exp(-adx * (58.0 / w)) * (0.9 + 0.22 * flowWave);
-  float innerSheath = exp(-adx * (16.5 / w)) * (0.78 + 0.35 * flowWave);
-  float outerHalo = exp(-adx * (4.2 / w)) * (0.48 + 0.25 * flowWave);
-  float beamEnergy = (core * 1.65 + innerSheath * 0.9 + outerHalo * 0.38) * beamMask * breathe;
+  float core = exp(-adx * (72.0 / w)) * (0.85 + 0.18 * flowWave);
+  float innerSheath = exp(-adx * (22.0 / w)) * (0.68 + 0.28 * flowWave);
+  float outerHalo = exp(-adx * (6.2 / w)) * (0.36 + 0.2 * flowWave);
+  float beamEnergy = (core * 1.15 + innerSheath * 0.65 + outerHalo * 0.28) * beamMask * breathe;
 
   // Downward streaming energy pulses along beam axis
   float beamStream = sin(uv.y * 28.0 + uTime * 4.2 + flowWave * 4.0) * 0.5 + 0.5;
-  beamEnergy += core * beamStream * 0.32 * beamMask;
+  beamEnergy += core * beamStream * 0.2 * beamMask;
 
   // ── 2. Impact Flare / Splash on Target Surface ─────────────────────────
   vec2 impactDelta = vec2((uv.x - uBeamX) * aspect, (uv.y - surfY) * 1.45);
   float impactDist = length(impactDelta);
-  float flareTight = exp(-impactDist * (9.5 / max(uFlare, 0.3))) * 1.35;
-  float flareWide = exp(-impactDist * (3.1 / max(uFlare, 0.3))) * 0.58;
+  float flareTight = exp(-impactDist * (11.5 / max(uFlare, 0.3))) * 0.85;
+  float flareWide = exp(-impactDist * (3.8 / max(uFlare, 0.3))) * 0.38;
   float impactGlow = (flareTight + flareWide) * splashIntro * breathe;
 
   // ── 3. Lateral Spread along Surface Edge & Streaming Streaks ───────────
@@ -218,55 +218,55 @@ void main() {
 
   // Subtle ambient rim glow behind the card grid
   float cardCenterDist = length(vec2((uv.x - 0.5) * aspect * 0.72, (uv.y - (surfY - 0.14)) * 1.6));
-  float underCardAmbient = exp(-cardCenterDist * 2.6) * 0.24 * splashIntro;
+  float underCardAmbient = exp(-cardCenterDist * 3.0) * 0.14 * splashIntro;
 
   // ── 5. Atmospheric Volumetric Fog / Smoke Wisps ────────────────────────
   vec2 fogUv = vec2(uv.x * aspect * 1.6, uv.y * 1.8);
   float fogWarp = fbm(fogUv * 1.4 + vec2(uTime * 0.08, -uTime * 0.14));
   float fogCloud = fbm(fogUv * 2.1 + vec2(fogWarp * 1.35 - uTime * 0.06, -uTime * 0.18));
-  float beamFogMask = exp(-abs(dx) * 1.9) * aboveSurface + exp(-impactDist * 1.9) * splashIntro;
-  float fogGlow = pow(fogCloud, 1.35) * beamFogMask * uFog * 1.45;
+  float beamFogMask = exp(-abs(dx) * 2.4) * aboveSurface + exp(-impactDist * 2.3) * splashIntro;
+  float fogGlow = pow(fogCloud, 1.55) * beamFogMask * uFog * 0.85;
 
   // ── 6. Glittering Flowing Dust Particles ───────────────────────────────
   vec2 dustUv = vec2(uv.x * aspect, uv.y);
   float dustA = sparkLayer(dustUv, 14.0, uTime, 0.55);
   float dustB = sparkLayer(dustUv + vec2(4.2, 1.9), 24.0, uTime, 0.85);
   float dustZone = clamp(
-    exp(-abs(dx) * 3.8) * beamMask +
-    exp(-impactDist * 2.4) * splashIntro +
-    edgeLine * exp(-horizDist * 1.2) * 0.65 * splashIntro,
+    exp(-abs(dx) * 4.4) * beamMask +
+    exp(-impactDist * 2.8) * splashIntro +
+    edgeLine * exp(-horizDist * 1.4) * 0.5 * splashIntro,
     0.0,
-    1.2
+    1.0
   );
-  float dustGlow = (dustA * 0.75 + dustB * 0.55) * dustZone * uDust * 0.55;
+  float dustGlow = (dustA * 0.6 + dustB * 0.45) * dustZone * uDust * 0.38;
 
   // ── 7. Interactive Cursor Illumination ─────────────────────────────────
   vec2 mousePx = (uv - uMouse.xy) * uResolution;
   float mouseDist = length(mousePx) / max(uRevealRadius, 40.0);
-  float mouseGlow = exp(-mouseDist * mouseDist * 1.8) * uMouse.z * uRevealOpacity * (0.28 + 0.45 * fogCloud);
+  float mouseGlow = exp(-mouseDist * mouseDist * 2.1) * uMouse.z * uRevealOpacity * (0.2 + 0.32 * fogCloud);
 
   // ── 8. Color Composition & Filmic Tone Mapping ─────────────────────────
-  // Derive rich color palette from primary uColor:
-  // deep indigo shadow -> electric primary -> crisp ice-blue/white hot core
-  vec3 deepBase = vec3(0.008, 0.018, 0.065);
+  // Derive rich dark-mode palette from primary uColor:
+  // deep navy shadow -> saturated royal blue -> restrained ice-blue core
+  vec3 deepBase = vec3(0.008, 0.015, 0.045);
   vec3 primaryCol = uColor;
-  vec3 highlightCol = mix(uColor, vec3(0.55, 0.74, 1.0), 0.52);
-  vec3 hotCoreCol = vec3(0.92, 0.96, 1.0);
+  vec3 highlightCol = mix(uColor, vec3(0.45, 0.65, 1.0), 0.38);
+  vec3 hotCoreCol = vec3(0.84, 0.91, 1.0);
 
   vec3 col = deepBase;
-  col += primaryCol * (outerHalo * 0.55 * beamMask + flareWide * 0.65 * splashIntro + fogGlow + underCardAmbient + mouseGlow * 0.75);
-  col += highlightCol * (innerSheath * 0.85 * beamMask + surfaceSplash * 0.95 + spillGlow + dustGlow * 0.9);
-  col += hotCoreCol * (core * 0.85 * beamMask + flareTight * 0.55 * splashIntro + streaksGlow * 0.35 * splashIntro + dustGlow * 0.6);
+  col += primaryCol * (outerHalo * 0.34 * beamMask + flareWide * 0.42 * splashIntro + fogGlow + underCardAmbient + mouseGlow * 0.55);
+  col += highlightCol * (innerSheath * 0.52 * beamMask + surfaceSplash * 0.58 + spillGlow * 0.65 + dustGlow * 0.65);
+  col += hotCoreCol * (core * 0.42 * beamMask + flareTight * 0.28 * splashIntro + streaksGlow * 0.18 * splashIntro + dustGlow * 0.35);
 
-  col *= uIntensity * 0.62;
+  col *= uIntensity * 0.42;
 
-  // Soft ACES-like filmic curve for lush luminous saturation without clipping harshness
+  // Soft ACES-like filmic curve for deep luminous saturation without white blowout
   col = (col * (2.51 * col + 0.03)) / (col * (2.43 * col + 0.59) + 0.14);
 
   // Seamless dark blend at bottom and subtle vignette on outer edges
-  float bottomFade = smoothstep(0.0, 0.14, uv.y);
-  float sideVignette = 1.0 - smoothstep(0.45, 1.15, abs(uv.x - 0.5) * 1.45);
-  vec3 finalBg = mix(vec3(0.008, 0.016, 0.04), col, clamp(bottomFade * (0.45 + 0.55 * sideVignette), 0.0, 1.0));
+  float bottomFade = smoothstep(0.0, 0.16, uv.y);
+  float sideVignette = 1.0 - smoothstep(0.35, 1.05, abs(uv.x - 0.5) * 1.5);
+  vec3 finalBg = mix(vec3(0.008, 0.016, 0.04), col, clamp(bottomFade * (0.38 + 0.62 * sideVignette), 0.0, 1.0));
 
   gl_FragColor = vec4(finalBg, 1.0);
 }
@@ -312,20 +312,20 @@ export function LaserFlow({
   surfaceRef,
   beamPosition = 0.5,
   surfaceLevel = 0.58,
-  color = "#3847ff",
-  intensity = 1.65,
-  beamWidth = 1.35,
-  flare = 1.4,
-  spread = 1.45,
-  spill = 1.0,
-  fog = 0.34,
-  dust = 1.3,
-  streaks = 1.35,
-  pulse = 1.1,
-  speed = 1.0,
+  color = "#2537f3",
+  intensity = 1.05,
+  beamWidth = 1.05,
+  flare = 1.0,
+  spread = 1.25,
+  spill = 0.8,
+  fog = 0.22,
+  dust = 0.9,
+  streaks = 0.95,
+  pulse = 0.9,
+  speed = 0.9,
   seed = 3,
-  revealRadius = 220,
-  revealOpacity = 0.5,
+  revealRadius = 200,
+  revealOpacity = 0.3,
   intro = true,
   freeze = false,
   showMotionToggle = true,
@@ -663,10 +663,10 @@ export function LaserFlow({
         />
       )}
 
-      {/* Subtle readability scrim behind hero headline & cards */}
+      {/* Readability scrim so hero typography & cards stay crisp */}
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-gradient-to-b from-[#02040a]/45 via-transparent to-[#02040a]/85"
+        className="absolute inset-0 bg-gradient-to-b from-[#02040a]/60 via-[#02040a]/30 to-[#02040a]/90"
       />
 
       {showMotionToggle && !webglFailed && !prefersReducedMotion && !freeze && (

@@ -38,17 +38,18 @@ export default function Hero() {
           surfaceRef={cardsSurfaceRef}
           beamPosition={0.5}
           surfaceLevel={0.56}
-          color="#3847ff"
-          intensity={1.7}
-          beamWidth={1.35}
-          flare={1.45}
-          spread={1.55}
-          spill={1.05}
-          fog={0.36}
-          dust={1.35}
-          streaks={1.4}
-          pulse={1.1}
-          speed={1.0}
+          color="#2537f3"
+          intensity={1.0}
+          beamWidth={1.0}
+          flare={0.95}
+          spread={1.2}
+          spill={0.75}
+          fog={0.2}
+          dust={0.85}
+          streaks={0.9}
+          pulse={0.85}
+          speed={0.9}
+          revealOpacity={0.28}
         />
 
         <div className={contentClass}>
