@@ -228,7 +228,7 @@ export default function OrganizationalArchitectureSection({
       <section className="relative overflow-hidden px-4 pb-16 pt-12 text-white md:px-6 md:pb-20 md:pt-14 lg:px-0">
         <div className="relative z-10 mx-auto w-full max-w-6xl">
           <header className="text-center">
-            <h2 className="text-3xl font-extrabold leading-tight text-white md:text-4xl lg:text-5xl">
+            <h2 className="text-3xl font-bold leading-tight text-white md:text-4xl lg:text-5xl">
               {content.architecture_title}
             </h2>
             <p className="mt-2 text-xs leading-relaxed text-white/70 md:mt-3 md:text-sm lg:text-base">

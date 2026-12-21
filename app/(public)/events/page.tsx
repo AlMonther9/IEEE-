@@ -156,7 +156,7 @@ export default function EventsPage() {
         >
             {/* Hero Section */}
             <section className="flex flex-col items-center text-center h-[70vh] justify-center px-4">
-                <h1 className="text-4xl sm:text-5xl  md:text-6xl font-extrabold leading-tight bg-gradient-events-title bg-clip-text text-transparent">
+                <h1 className="text-4xl sm:text-5xl  md:text-6xl font-bold leading-tight bg-gradient-events-title bg-clip-text text-transparent">
                     Events &amp; Activities
                 </h1>
                 <p className="mt-4 max-w-[650px] text-base leading-7 text-white/60">

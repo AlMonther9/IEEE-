@@ -208,7 +208,7 @@ export default async function SponsorsPage() {
                         </span>
                     </div>
 
-                    <h1 className="text-4xl sm:text-5xl md:text-6xl font-extrabold text-white mb-5 leading-tight">
+                    <h1 className="text-4xl sm:text-5xl md:text-6xl font-bold text-white mb-5 leading-tight">
                         Our Partners in{" "}
                         <span className="bg-gradient-header bg-clip-text text-transparent">
                             Success
