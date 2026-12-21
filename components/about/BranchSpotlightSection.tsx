@@ -86,7 +86,7 @@ export function BranchSpotlightSection({
   const activeBenefits = MEMBERSHIP_BENEFITS[audience];
 
   return (
-    <section className="relative bg-gradient-main px-5 py-16 text-white sm:px-8 md:py-24 lg:px-0">
+    <section className="relative px-5 py-16 text-white sm:px-8 md:py-24 lg:px-0">
       <div className="mx-auto w-full max-w-6xl">
         {/* ── About 9 Top Tier: Centered Editorial Mission Statement ── */}
         <header className="mx-auto max-w-3xl text-center">

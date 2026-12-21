@@ -66,18 +66,27 @@ export default async function AboutPage() {
   }
 
   return (
-    <>
-      <Hero content={aboutContent} />
-      <BranchStoryTimelineSection content={aboutContent} milestones={milestones} />
-      <BranchSpotlightSection content={aboutContent} />
-      <OrganizationalArchitectureSection
-        content={aboutContent}
-        leaders={leaders}
-        committees={committees}
-        isAuthenticated={isAuthenticated}
-        isMember={isMember}
+    <div className="relative -mt-24 overflow-x-clip bg-[#02040a] bg-[linear-gradient(180deg,#030b22_0%,#03091d_22%,#020614_55%,#02040a_100%)] text-white">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[960px] bg-[radial-gradient(ellipse_75%_55%_at_50%_0%,rgba(28,78,216,0.22)_0%,rgba(12,28,88,0.1)_46%,transparent_76%)]"
       />
-      <AboutUsCtaSection content={aboutContent} />
-    </>
+      <div className="relative z-10">
+        <Hero content={aboutContent} />
+        <BranchStoryTimelineSection
+          content={aboutContent}
+          milestones={milestones}
+        />
+        <BranchSpotlightSection content={aboutContent} />
+        <OrganizationalArchitectureSection
+          content={aboutContent}
+          leaders={leaders}
+          committees={committees}
+          isAuthenticated={isAuthenticated}
+          isMember={isMember}
+        />
+        <AboutUsCtaSection content={aboutContent} />
+      </div>
+    </div>
   );
 }
