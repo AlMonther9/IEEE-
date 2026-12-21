@@ -309,7 +309,7 @@ export default function Navbar() {
                 href="/create-account"
                 className="px-4 lg:px-6 py-2 lg:py-2.5 rounded-full bg-gradient-blue-cta text-white text-xs lg:text-sm font-medium hover:opacity-90 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue focus-visible:ring-offset-2 focus-visible:ring-offset-gradient-secondary"
               >
-                Join Us
+                Sign Up
               </Link>
             )}
 
@@ -348,7 +348,7 @@ export default function Navbar() {
                   onClick={() => setMobileOpen(false)}
                   className="rounded-full bg-gradient-blue-cta px-3.5 py-1.5 text-xs font-semibold text-white shadow-md shadow-primary-blue/25 transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue"
                 >
-                  Join Us
+                  Sign Up
                 </Link>
               ) : null}
 
@@ -496,7 +496,7 @@ export default function Navbar() {
                         onClick={() => setMobileOpen(false)}
                         className="rounded-full bg-gradient-blue-cta px-4 py-1.5 text-xs font-semibold text-white shadow-md shadow-primary-blue/25 transition hover:brightness-110"
                       >
-                        Join Us
+                        Sign Up
                       </Link>
                     </>
                   )}
