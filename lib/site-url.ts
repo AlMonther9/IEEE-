@@ -1,5 +1,8 @@
 const DEFAULT_SITE_URL = "https://ieee-svu-sb.vercel.app";
 
+export const CONTACT_EMAIL = "svu.ieee.sb@gmail.com";
+export const CONTACT_MAILTO = `mailto:${CONTACT_EMAIL}`;
+
 function normalizeUrl(raw: string): string {
   const trimmed = raw.trim().replace(/\/+$/, "");
   if (!trimmed) return DEFAULT_SITE_URL;
