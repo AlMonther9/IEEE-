@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import EventHero from '@/components/events/EventHero';
+import { getSiteUrl } from '@/lib/site-url';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { getCurrentUser } from '@/services/auth.service';
 import {
@@ -104,20 +105,58 @@ export default async function EventDetailsPage({ params }: { params: Promise<{ i
     Date.parse(event.ends_at ?? event.starts_at),
   );
 
+  const siteUrl = getSiteUrl();
+  const canonicalUrl = `${siteUrl}/events/${encodeURIComponent(event.slug || event.id)}`;
+  const eventJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Event',
+    name: event.title,
+    description:
+      event.description?.trim() ||
+      `Join ${event.title} hosted by IEEE SVU Student Branch.`,
+    startDate: event.starts_at,
+    ...(event.ends_at ? { endDate: event.ends_at } : {}),
+    eventStatus: 'https://schema.org/EventScheduled',
+    url: canonicalUrl,
+    ...(event.cover_image_url ? { image: [event.cover_image_url] } : {}),
+    ...(event.location
+      ? {
+          location: {
+            '@type': 'Place',
+            name: event.location,
+            ...(event.location_map_url ? { hasMap: event.location_map_url } : {}),
+          },
+        }
+      : {}),
+    organizer: {
+      '@type': 'Organization',
+      name: 'IEEE SVU Student Branch',
+      url: siteUrl,
+    },
+  };
+
   return (
-    <EventHero
-      key={`${event.id}:${userId ?? 'guest'}`}
-      event={event}
-      routeId={id}
-      userId={userId}
-      registration={registration ? {
-        id: registration.id,
-        status: registration.status,
-        attended: registration.event_attendance?.attended ?? null,
-      } : null}
-      registrationError={registrationError}
-      closesAt={closesAt}
-      isRegistrationClosed={isRegistrationClosedAt(closesAt)}
-    />
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(eventJsonLd).replace(/</g, '\\u003c'),
+        }}
+      />
+      <EventHero
+        key={`${event.id}:${userId ?? 'guest'}`}
+        event={event}
+        routeId={id}
+        userId={userId}
+        registration={registration ? {
+          id: registration.id,
+          status: registration.status,
+          attended: registration.event_attendance?.attended ?? null,
+        } : null}
+        registrationError={registrationError}
+        closesAt={closesAt}
+        isRegistrationClosed={isRegistrationClosedAt(closesAt)}
+      />
+    </>
   );
 }

@@ -1,0 +1,30 @@
+# IEEE SVU Student Branch (IEEE SVU SB)
+
+> Official web platform of the IEEE South Valley University Student Branch — Qena, Egypt (IEEE Egypt Section, Region 8). Founded in November 2013 to empower engineering and technology students through technical workshops, competitions, hackathons, and leadership committees.
+
+## Canonical Website
+- URL: https://ieee-svu-sb.org
+- Sitemap: https://ieee-svu-sb.org/sitemap.xml
+- Contact Email: svu.ieee.sb@gmail.com
+- Location: South Valley University, Qena, Egypt
+
+## Key Pages
+- [Home](https://ieee-svu-sb.org/): Overview of IEEE SVU Student Branch, latest events and news, sponsors, and frequently asked questions.
+- [About Us](https://ieee-svu-sb.org/about): Branch mission, history timeline since November 2013, Executive Board (Chairman, Vice Technical, Vice Non-Technical, Web Master, Secretary, Treasurer), and organizational committees.
+- [Events & Competitions](https://ieee-svu-sb.org/events): Upcoming and past workshops, technical sessions, competitions, and hackathons with live committee filters and online registration.
+- [Join IEEE SVU SB](https://ieee-svu-sb.org/join): Multi-step team membership application form for students wishing to join an IEEE SVU SB committee.
+- [Sponsors & Partners](https://ieee-svu-sb.org/sponsors): Official branch sponsors and partnership tiers.
+- [Become a Sponsor](https://ieee-svu-sb.org/sponsors/apply): Sponsorship application form for organizations and companies partnering with IEEE SVU SB.
+- [Contact Us](https://ieee-svu-sb.org/contact): Direct branch contact information.
+
+## Official Social Profiles
+- Facebook: https://www.facebook.com/IEEESVUSB
+- X (Twitter): https://x.com/IEEESVUSB
+- Instagram: https://www.instagram.com/ieeesvusb/
+- LinkedIn: https://www.linkedin.com/company/ieeesvusb/
+
+## Frequently Asked Questions
+- **What is IEEE SVU Student Branch?** A university-based chapter of IEEE (Institute of Electrical and Electronics Engineers) at South Valley University in Qena, Egypt, connecting students to a global engineering network through workshops, competitions, and technical committees.
+- **Who can join?** Any university student regardless of major, academic year, or prior technical experience.
+- **How do students join or attend events?** Students can create a free account on https://ieee-svu-sb.org, apply to join a committee at https://ieee-svu-sb.org/join, and register for events at https://ieee-svu-sb.org/events.
+

@@ -136,11 +136,13 @@ export default function Footer() {
             <div className="relative z-20 mx-4 sm:mx-16 h-px bg-blue-900/35" />
 
             {/* Bottom bar */}
-            <nav
-                aria-label="Legal Links"
-                className="relative z-20 pt-4 sm:pt-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4 text-xs text-white/50"
+            <div
+                className="relative z-20 pt-4 sm:pt-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 sm:gap-4 text-xs text-white/50"
             >
                 <p>© 2026 IEEE SVU SB. All rights reserved.</p>
+                <p className="text-[11px] text-white/40">
+                    Website crafted with love ♡ by DP Team
+                </p>
                 {/* <div className="flex items-center gap-4 sm:gap-6">
                     <Link
                         href="/privacy"
@@ -155,7 +157,7 @@ export default function Footer() {
                         Terms of Service
                     </Link>
                 </div> */}
-            </nav>
+            </div>
         </footer>
     );
 }
