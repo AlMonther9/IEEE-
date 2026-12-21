@@ -70,6 +70,7 @@ const CANONICAL_BOARD_SLOTS: Array<{
   },
   { slotKey: "web_master", label: "Web Master", tier: "executive", order: 4 },
   { slotKey: "secretary", label: "Secretary", tier: "executive", order: 5 },
+  { slotKey: "treasurer", label: "Treasurer", tier: "executive", order: 6 },
 ];
 
 function isValidOptionalUrl(raw: string): boolean {
@@ -1417,17 +1418,17 @@ export function AboutUsCmsPanel({
       {/* ── SUB-TAB 3: EXECUTIVE BOARD (5 CANONICAL SLOTS + FULL CRUD) ── */}
       {subTab === "board" && (
         <div className="flex flex-col gap-4">
-          {/* Canonical 5-slot Quick-Assign Card */}
+          {/* Canonical 6-slot Quick-Assign Card */}
           <AdminCard className="p-5">
             <h2 className="text-[18px] font-bold text-[#010318]">
               Team tree structure
             </h2>
             <p className="mt-0.5 text-[13px] font-medium text-[#595959]">
               Chairman → Vice Technical, Vice Non-Technical, Web Master,
-              Secretary → Committees. Assign each board seat below.
+              Secretary, Treasurer → Committees. Assign each board seat below.
             </p>
 
-            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {CANONICAL_BOARD_SLOTS.map((slot) => {
                 const assigned =
                   leaders.find((l) => l.slot_key === slot.slotKey) ?? null;
@@ -1895,6 +1896,7 @@ export function AboutUsCmsPanel({
                   { value: "vice_non_technical", label: "Vice Non-Technical" },
                   { value: "web_master", label: "Web Master" },
                   { value: "secretary", label: "Secretary" },
+                  { value: "treasurer", label: "Treasurer" },
                 ]}
                 className="mt-1"
               />

@@ -52,6 +52,12 @@ const EXECUTIVE_SLOTS: ExecutiveSlotDef[] = [
     matchPattern: /secretar/i,
     branchTag: "Governance & Records",
   },
+  {
+    slotKey: "treasurer",
+    defaultRoleTitle: "Treasurer",
+    matchPattern: /treasur/i,
+    branchTag: "Finance & Budgeting",
+  },
 ];
 
 function getInitials(name: string): string {

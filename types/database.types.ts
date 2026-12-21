@@ -1487,7 +1487,8 @@ export type BoardSlotKey =
   | "vice_technical"
   | "vice_non_technical"
   | "web_master"
-  | "secretary";
+  | "secretary"
+  | "treasurer";
 
 /** CHECK-constrained values on `about_milestones.category`. */
 export type AboutMilestoneCategory = "milestone" | "robotics" | "plus" | "event";
