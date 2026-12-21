@@ -1,11 +1,57 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import Image from "next/image";
 import { Menu, X } from "lucide-react";
 import type { MyAccessContext } from "@/services/auth.service";
 import { AdminSidebar } from "@/components/admin/AdminSidebar";
-import { AdminBadge, formatRoleLabel } from "@/components/admin/ui/AdminPrimitives";
+import {
+  AdminBadge,
+  formatRoleLabel,
+} from "@/components/admin/ui/AdminPrimitives";
+
+const SIDEBAR_STORAGE_KEY = "ieee-admin-sidebar-collapsed";
+const sidebarListeners = new Set<() => void>();
+
+function subscribeSidebarState(listener: () => void): () => void {
+  sidebarListeners.add(listener);
+  const handleStorage = (event: StorageEvent) => {
+    if (event.key === SIDEBAR_STORAGE_KEY) listener();
+  };
+  window.addEventListener("storage", handleStorage);
+  return () => {
+    sidebarListeners.delete(listener);
+    window.removeEventListener("storage", handleStorage);
+  };
+}
+
+function getSidebarSnapshot(): boolean {
+  try {
+    return window.localStorage.getItem(SIDEBAR_STORAGE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function getSidebarServerSnapshot(): boolean {
+  return false;
+}
+
+function setSidebarCollapsed(next: boolean): void {
+  try {
+    window.localStorage.setItem(SIDEBAR_STORAGE_KEY, next ? "1" : "0");
+  } catch {
+    // Ignore storage quota/privacy-mode errors.
+  }
+  sidebarListeners.forEach((listener) => listener());
+}
 
 export function AdminShell({
   access,
@@ -16,6 +62,16 @@ export function AdminShell({
 }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const mobileDialogRef = useRef<HTMLDialogElement | null>(null);
+
+  const isCollapsed = useSyncExternalStore(
+    subscribeSidebarState,
+    getSidebarSnapshot,
+    getSidebarServerSnapshot
+  );
+
+  const handleToggleCollapse = useCallback(() => {
+    setSidebarCollapsed(!getSidebarSnapshot());
+  }, []);
 
   useEffect(() => {
     const dialog = mobileDialogRef.current;
@@ -30,9 +86,13 @@ export function AdminShell({
 
   return (
     <div className="flex min-h-screen w-full bg-[#e7e9fe] text-[#010318]">
-      {/* Fixed desktop navy sidebar */}
-      <aside className="sticky top-0 hidden h-screen shrink-0 lg:block">
-        <AdminSidebar access={access} />
+      {/* Fixed collapsible desktop navy sidebar */}
+      <aside className="sticky top-0 z-20 hidden h-screen shrink-0 lg:block">
+        <AdminSidebar
+          access={access}
+          collapsed={isCollapsed}
+          onToggleCollapse={handleToggleCollapse}
+        />
       </aside>
 
       {/* Mobile / tablet navigation drawer using native modal <dialog> */}
@@ -97,4 +157,3 @@ export function AdminShell({
     </div>
   );
 }
-

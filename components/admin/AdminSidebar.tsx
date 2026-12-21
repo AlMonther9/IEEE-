@@ -4,6 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import type { MyAccessContext } from "@/services/auth.service";
 import { signOut } from "@/services/auth.service";
 
@@ -85,9 +86,13 @@ function isItemAllowed(item: SidebarNavItem, access: MyAccessContext): boolean {
 
 export function AdminSidebar({
   access,
+  collapsed = false,
+  onToggleCollapse,
   onNavigate,
 }: {
   access: MyAccessContext;
+  collapsed?: boolean;
+  onToggleCollapse?: () => void;
   onNavigate?: () => void;
 }) {
   const pathname = usePathname();
@@ -112,26 +117,65 @@ export function AdminSidebar({
   };
 
   return (
-    <div className="flex h-full w-[248px] shrink-0 flex-col gap-4 bg-[#010318] px-4 py-6 text-white">
-      <Link
-        href="/"
-        onClick={onNavigate}
-        className="flex items-center gap-2 rounded-[10px] px-1 py-0.5 transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+    <div
+      className={`flex h-full shrink-0 flex-col gap-4 bg-[#010318] py-6 text-white transition-[width,padding] duration-200 ease-out motion-reduce:transition-none ${
+        collapsed ? "w-[76px] items-center px-3" : "w-[248px] px-4"
+      }`}
+    >
+      {/* Brand header + desktop collapse trigger */}
+      <div
+        className={`flex w-full items-center ${
+          collapsed ? "flex-col gap-3" : "justify-between gap-2"
+        }`}
       >
-        <Image
-          src="/admin/ieee-logo.png"
-          alt="IEEE SVU SB Logo"
-          width={36}
-          height={36}
-          className="h-9 w-9 shrink-0 object-cover"
-          priority
-        />
-        <span className="text-[16px] font-medium leading-normal text-white whitespace-nowrap">
-          IEEE SVU SB
-        </span>
-      </Link>
+        <Link
+          href="/"
+          onClick={onNavigate}
+          title={collapsed ? "IEEE SVU SB — Go to homepage" : undefined}
+          className={`flex items-center gap-2 rounded-[10px] p-0.5 transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 ${
+            collapsed ? "justify-center" : "min-w-0"
+          }`}
+        >
+          <Image
+            src="/admin/ieee-logo.png"
+            alt="IEEE SVU SB Logo"
+            width={36}
+            height={36}
+            className="h-9 w-9 shrink-0 object-cover"
+            priority
+          />
+          {!collapsed && (
+            <span className="truncate text-[16px] font-medium leading-normal text-white whitespace-nowrap">
+              IEEE SVU SB
+            </span>
+          )}
+        </Link>
 
-      <nav aria-label="Dashboard navigation" className="flex flex-col gap-0.5">
+        {onToggleCollapse && (
+          <button
+            type="button"
+            onClick={onToggleCollapse}
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            aria-expanded={!collapsed}
+            title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-[8px] text-[#bfbfbf] transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+          >
+            {collapsed ? (
+              <PanelLeftOpen className="h-[18px] w-[18px]" aria-hidden="true" />
+            ) : (
+              <PanelLeftClose className="h-[18px] w-[18px]" aria-hidden="true" />
+            )}
+          </button>
+        )}
+      </div>
+
+      {/* Navigation items */}
+      <nav
+        aria-label="Dashboard navigation"
+        className={`flex w-full flex-col gap-1 ${
+          collapsed ? "items-center" : ""
+        }`}
+      >
         {visibleItems.map((item) => {
           const isActive = item.exact
             ? pathname === item.href
@@ -143,7 +187,11 @@ export function AdminSidebar({
               href={item.href}
               onClick={onNavigate}
               aria-current={isActive ? "page" : undefined}
-              className={`flex h-[44px] w-full items-center gap-3 rounded-[10px] px-3 text-[16px] font-medium leading-normal transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 ${
+              aria-label={collapsed ? item.label : undefined}
+              title={collapsed ? item.label : undefined}
+              className={`group relative flex h-[44px] items-center rounded-[10px] text-[16px] font-medium leading-normal transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 ${
+                collapsed ? "w-[44px] justify-center px-0" : "w-full gap-3 px-3"
+              } ${
                 isActive
                   ? "bg-[#0917a9] text-white"
                   : "text-[#bfbfbf] hover:bg-white/10 hover:text-white"
@@ -162,18 +210,37 @@ export function AdminSidebar({
                   }`}
                 />
               </span>
-              <span className="truncate">{item.label}</span>
+              {!collapsed && <span className="truncate">{item.label}</span>}
+
+              {/* Floating label tooltip when collapsed */}
+              {collapsed && (
+                <span
+                  role="tooltip"
+                  className="pointer-events-none absolute left-[calc(100%+12px)] z-50 rounded-[7px] border border-white/10 bg-[#010318] px-2.5 py-1.5 text-[12px] font-medium whitespace-nowrap text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+                >
+                  {item.label}
+                </span>
+              )}
             </Link>
           );
         })}
       </nav>
 
-      <div className="mt-auto pt-4">
+      {/* Bottom logout action */}
+      <div
+        className={`mt-auto w-full pt-4 ${
+          collapsed ? "flex justify-center" : ""
+        }`}
+      >
         <button
           type="button"
           onClick={handleLogout}
           disabled={isSigningOut}
-          className="flex h-[44px] w-full cursor-pointer items-center gap-3 rounded-[10px] px-3 text-left text-[16px] font-medium leading-normal text-[#bfbfbf] transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 disabled:cursor-not-allowed disabled:opacity-60"
+          aria-label={collapsed ? "Logout" : undefined}
+          title={collapsed ? "Logout" : undefined}
+          className={`group relative flex h-[44px] cursor-pointer items-center rounded-[10px] text-left text-[16px] font-medium leading-normal text-[#bfbfbf] transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 disabled:cursor-not-allowed disabled:opacity-60 ${
+            collapsed ? "w-[44px] justify-center px-0" : "w-full gap-3 px-3"
+          }`}
         >
           <span className="flex size-6 shrink-0 items-center justify-center">
             <Image
@@ -186,10 +253,19 @@ export function AdminSidebar({
               className="block shrink-0 opacity-75 brightness-0 invert"
             />
           </span>
-          <span>{isSigningOut ? "Signing out..." : "Logout"}</span>
+          {!collapsed && (
+            <span>{isSigningOut ? "Signing out..." : "Logout"}</span>
+          )}
+          {collapsed && (
+            <span
+              role="tooltip"
+              className="pointer-events-none absolute left-[calc(100%+12px)] z-50 rounded-[7px] border border-white/10 bg-[#010318] px-2.5 py-1.5 text-[12px] font-medium whitespace-nowrap text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+            >
+              {isSigningOut ? "Signing out..." : "Logout"}
+            </span>
+          )}
         </button>
       </div>
     </div>
   );
 }
-
