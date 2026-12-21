@@ -1,9 +1,28 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Zap } from "lucide-react";
+import { Info, Zap } from "lucide-react";
 import CreateAccountForm from "@/components/auth/CreateAccountForm";
 
-export default function CreateAccountPage() {
+function getSafeNextPath(raw: string | undefined): string | null {
+  const trimmed = raw?.trim();
+  if (!trimmed || !trimmed.startsWith("/") || trimmed.startsWith("//")) {
+    return null;
+  }
+  return trimmed;
+}
+
+export default async function CreateAccountPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string; reason?: string }>;
+}) {
+  const query = await searchParams;
+  const safeNext = getSafeNextPath(query.next);
+  const isTeamApplyPrompt = query.reason === "team" || safeNext === "/join";
+  const signInHref = safeNext
+    ? `/login?next=${encodeURIComponent(safeNext)}`
+    : "/login";
+
   return (
     <section className="relative -mt-24 isolate min-h-screen overflow-hidden bg-gradient-main px-4 py-12 sm:px-6 sm:py-16 lg:px-10">
       <div className="pointer-events-none absolute inset-0">
@@ -41,12 +60,38 @@ export default function CreateAccountPage() {
             </p>
           </div>
 
-          <CreateAccountForm />
+          {isTeamApplyPrompt && (
+            <div
+              role="note"
+              className="mb-5 flex items-start gap-3 rounded-2xl border border-primary-blue/45 bg-primary-blue/15 px-4 py-3.5 text-left text-sm leading-relaxed text-blue-100 backdrop-blur-md"
+            >
+              <Info
+                className="mt-0.5 h-4 w-4 shrink-0 text-primary-yellow"
+                aria-hidden="true"
+              />
+              <p>
+                <span className="font-semibold text-white">
+                  Account required to apply:
+                </span>{" "}
+                Create your IEEE SVU SB account first in order to apply for the
+                team. Already have one?{" "}
+                <Link
+                  href={signInHref}
+                  className="font-semibold text-primary-yellow underline-offset-2 hover:underline"
+                >
+                  Sign in here
+                </Link>
+                .
+              </p>
+            </div>
+          )}
+
+          <CreateAccountForm nextUrl={safeNext ?? undefined} />
 
           <p className="mt-6 text-center text-base text-slate-300">
             Already have an account?{" "}
             <Link
-              href="/login"
+              href={signInHref}
               className="font-semibold text-primary-yellow transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-yellow"
             >
               Sign In
