@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Info, Zap } from "lucide-react";
+import { Info } from "lucide-react";
 import CreateAccountForm from "@/components/auth/CreateAccountForm";
 
 function getSafeNextPath(raw: string | undefined): string | null {
@@ -49,9 +49,13 @@ export default async function CreateAccountPage({
       <div className="relative pt-12 mx-auto flex min-h-[calc(100vh-6rem)] w-full max-w-6xl items-center justify-center">
         <div className="relative w-full max-w-md">
           <div className="mb-7 text-center">
-            <span className="mx-auto mb-5 inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-yellow-cta text-slate-900 shadow-lg sm:h-20 sm:w-20">
-              <Zap className="h-8 w-8 fill-current" />
-            </span>
+            <Image
+              src="/logo.svg"
+              alt="IEEE SVU SB"
+              width={86}
+              height={32}
+              className="mx-auto mb-4 h-24 w-auto opacity-90"
+            />
             <h1 className="text-3xl font-bold tracking-tight text-white sm:text-4xl lg:text-5xl">
               Create Account
             </h1>
