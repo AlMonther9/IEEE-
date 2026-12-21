@@ -279,28 +279,31 @@ export default function OrganizationalArchitectureSection({
 
         {/* Split Org-Chart Workbench (Dribbble Org-Chart inspired) */}
         <div className="mt-10 grid grid-cols-1 overflow-hidden rounded-2xl border border-white/12 bg-[#040a1d]/80 shadow-[0_24px_60px_rgba(2,4,10,0.55)] backdrop-blur-xl lg:grid-cols-[300px_minmax(0,1fr)]">
-          {/* ── LEFT PANEL: Committees Directory (Click to inspect Head & Vice / Join) ── */}
+          {/* ── LEFT PANEL: Executive Board shortcut + Committees Directory ── */}
           <aside className="flex flex-col border-b border-white/10 bg-[#030818]/90 lg:border-r lg:border-b-0">
-            <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
-              <div>
-                <p className="text-[11px] font-semibold tracking-[0.16em] text-blue-300/85 uppercase">
-                  Committees
-                </p>
-                <p className="mt-0.5 text-xs text-white/50">
-                  {committees.length} active committees · Select to view
-                </p>
-              </div>
+            <div className="border-b border-white/10 p-4">
               <button
                 type="button"
                 onClick={() => setSelectedCommitteeId(null)}
-                className={`cursor-pointer border-b pb-0.5 text-xs font-semibold transition-colors ${
+                aria-pressed={selectedCommittee === null}
+                className={`flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-semibold tracking-wide transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue ${
                   selectedCommittee === null
-                    ? "border-primary-blue text-white"
-                    : "border-transparent text-white/55 hover:border-white/30 hover:text-white"
+                    ? "border-primary-blue/70 bg-primary-blue/20 text-white shadow-[0_0_20px_-6px_rgba(28,78,216,0.6)]"
+                    : "border-white/15 bg-white/[0.04] text-white/75 hover:border-white/30 hover:bg-white/[0.08] hover:text-white"
                 }`}
               >
-                Officers
+                <Users className="h-4 w-4 text-blue-300" aria-hidden="true" />
+                <span>Executive Officers</span>
               </button>
+            </div>
+
+            <div className="border-b border-white/10 px-5 py-3.5">
+              <p className="text-[11px] font-semibold tracking-[0.16em] text-blue-300/85 uppercase">
+                Committees
+              </p>
+              <p className="mt-0.5 text-xs text-white/50">
+                {committees.length} active committees · Select to inspect
+              </p>
             </div>
 
             <ul
