@@ -178,7 +178,7 @@ export default function Navbar() {
         <button
           type="button"
           aria-label={`Open account menu for ${displayName}`}
-          className="cursor-pointer rounded-full p-0.5 transition-all hover:scale-105 hover:ring-2 hover:ring-primary-blue/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue focus-visible:ring-offset-2 focus-visible:ring-offset-[#02040a]"
+          className="cursor-pointer rounded-full p-0.5 transition-[box-shadow,filter] duration-150 hover:ring-2 hover:ring-primary-blue/65 hover:brightness-110 data-[state=open]:ring-2 data-[state=open]:ring-primary-blue data-[state=open]:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue focus-visible:ring-offset-2 focus-visible:ring-offset-[#02040a]"
         >
           <AvatarCircle
             avatarUrl={avatarUrl}
@@ -187,19 +187,19 @@ export default function Navbar() {
           />
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-60">
+      <DropdownMenuContent align="end" sideOffset={10} className="w-64">
         <DropdownMenuLabel className="normal-case tracking-normal">
           <div className="flex flex-col gap-0.5">
             <span className="truncate text-sm font-semibold text-white">
               {displayName}
             </span>
             {displayEmail && (
-              <span className="truncate text-xs font-normal text-white/55">
+              <span className="truncate text-xs font-normal text-slate-300/80">
                 {displayEmail}
               </span>
             )}
             {roleBadge && (
-              <span className="mt-1 inline-flex w-fit rounded-full border border-primary-blue/40 bg-primary-blue/20 px-2 py-0.5 text-[10px] font-semibold text-blue-200">
+              <span className="mt-1.5 inline-flex w-fit rounded-full border border-white/20 bg-white/10 px-2.5 py-0.5 text-[10px] font-semibold text-blue-200 backdrop-blur-md">
                 {roleBadge}
               </span>
             )}
@@ -238,7 +238,7 @@ export default function Navbar() {
   return (
     <nav
       aria-label="Main Navigation"
-      className="fixed top-0 left-0 right-0 z-50 w-full px-6 md:px-8 lg:px-12 py-3 md:py-4 lg:py-3 flex items-center justify-between bg-gradient-secondary/90 backdrop-blur-md md:bg-transparent md:backdrop-blur-none border-b border-primary-blue/20 md:border-none"
+      className="fixed top-0 inset-x-0 right-scroll-bar-position z-50 px-6 md:px-8 lg:px-12 py-3 md:py-4 lg:py-3 flex items-center justify-between bg-gradient-secondary/90 backdrop-blur-md md:bg-transparent md:backdrop-blur-none border-b border-primary-blue/20 md:border-none"
     >
       {/* Logo */}
       <div className="flex items-center gap-2">

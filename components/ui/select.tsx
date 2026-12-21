@@ -122,7 +122,7 @@ const SelectTrigger = React.forwardRef<
 
   const toneClasses =
     tone === "dark"
-      ? "bg-white/5 border border-white/15 text-white data-[placeholder]:text-white/55 hover:bg-white/10 hover:border-white/25 focus-visible:border-primary-blue focus-visible:ring-2 focus-visible:ring-primary-blue/30 data-[state=open]:bg-white/10 data-[state=open]:border-primary-blue data-[state=open]:ring-2 data-[state=open]:ring-primary-blue/30"
+      ? "border border-white/20 bg-white/[0.05] text-white backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] data-[placeholder]:text-slate-300/75 hover:bg-white/[0.09] hover:border-white/30 focus-visible:border-primary-blue/70 focus-visible:bg-white/[0.08] focus-visible:ring-2 focus-visible:ring-primary-blue/35 data-[state=open]:bg-white/[0.1] data-[state=open]:border-white/35 data-[state=open]:ring-2 data-[state=open]:ring-primary-blue/35"
       : variant === "accent"
         ? "bg-white border border-[#e2e8f0] font-medium text-[#0917a9] data-[placeholder]:text-[#0917a9] hover:border-[#cbd5e1] hover:bg-[#f8fafc] focus-visible:border-[#0c1dda] focus-visible:bg-[#f8fafc] focus-visible:ring-2 focus-visible:ring-[#0c1dda]/15 data-[state=open]:border-[#0c1dda] data-[state=open]:bg-[#f8fafc] data-[state=open]:ring-2 data-[state=open]:ring-[#0c1dda]/15"
         : "bg-white border border-[#e2e8f0] font-normal text-[#010318] data-[placeholder]:text-[#94a3b8] hover:border-[#cbd5e1] hover:bg-[#f8fafc] focus-visible:border-[#0c1dda] focus-visible:bg-[#f8fafc] focus-visible:ring-2 focus-visible:ring-[#0c1dda]/15 data-[state=open]:border-[#0c1dda] data-[state=open]:bg-[#f8fafc] data-[state=open]:ring-2 data-[state=open]:ring-[#0c1dda]/15";
@@ -186,8 +186,8 @@ const SelectContent = React.forwardRef<
 
     const surfaceClasses =
       tone === "dark"
-        ? "border border-white/15 bg-[#07122e] text-white shadow-[0px_12px_28px_rgba(0,0,0,0.45)]"
-        : "border border-[#e2e8f0] bg-white text-[#010318] shadow-[0px_5px_14px_0px_rgba(1,3,24,0.13)]";
+        ? "rounded-2xl border border-white/25 bg-[#060f28]/65 bg-gradient-to-b from-white/[0.09] via-white/[0.04] to-white/[0.02] text-white backdrop-blur-xl backdrop-saturate-150 shadow-[0_20px_50px_rgba(2,4,10,0.6),inset_0_1px_0_rgba(255,255,255,0.2)]"
+        : "rounded-[14px] border border-[#e2e8f0] bg-white text-[#010318] shadow-[0px_5px_14px_0px_rgba(1,3,24,0.13)]";
 
     return (
       <SelectPrimitive.Portal container={portalContainer ?? undefined}>
@@ -198,8 +198,8 @@ const SelectContent = React.forwardRef<
           collisionPadding={collisionPadding}
           align={align}
           className={cn(
-            "relative z-[60] max-h-[min(280px,var(--radix-select-content-available-height))] min-w-[var(--radix-select-trigger-width)] max-w-[min(92vw,420px)] overflow-hidden rounded-[14px] p-[6px]",
-            "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-[0.98] data-[state=open]:zoom-in-[0.98] data-[side=bottom]:slide-in-from-top-1 data-[side=top]:slide-in-from-bottom-1 motion-reduce:animate-none",
+            "relative z-[60] max-h-[min(280px,var(--radix-select-content-available-height))] min-w-[var(--radix-select-trigger-width)] max-w-[min(92vw,420px)] overflow-hidden p-[6px]",
+            "origin-(--radix-select-content-transform-origin) data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=open]:duration-150 data-[state=open]:ease-out data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=closed]:duration-100 data-[state=closed]:ease-in data-[state=closed]:fill-mode-forwards data-[side=bottom]:slide-in-from-top-1 data-[side=bottom]:slide-out-to-top-1 data-[side=top]:slide-in-from-bottom-1 data-[side=top]:slide-out-to-bottom-1 motion-reduce:animate-none",
             surfaceClasses,
             className
           )}
@@ -242,8 +242,8 @@ const SelectItem = React.forwardRef<
 
   const itemToneClasses =
     tone === "dark"
-      ? "text-white/85 data-[highlighted]:bg-white/10 data-[highlighted]:text-white data-[state=checked]:bg-primary-blue/30 data-[state=checked]:font-semibold data-[state=checked]:text-white data-[state=checked]:data-[highlighted]:bg-primary-blue/40"
-      : "text-[#010318] data-[highlighted]:bg-[#f8fafc] data-[highlighted]:text-[#010318] data-[state=checked]:bg-[#e7e9fe] data-[state=checked]:font-semibold data-[state=checked]:text-[#071079] data-[state=checked]:data-[highlighted]:bg-[#dfe3fd]";
+      ? "rounded-[10px] text-slate-100/90 data-[highlighted]:bg-white/12 data-[highlighted]:text-white data-[state=checked]:bg-primary-blue/35 data-[state=checked]:font-semibold data-[state=checked]:text-white data-[state=checked]:shadow-[inset_0_0_0_1px_rgba(96,165,250,0.35)] data-[state=checked]:data-[highlighted]:bg-primary-blue/45"
+      : "rounded-[8px] text-[#010318] data-[highlighted]:bg-[#f8fafc] data-[highlighted]:text-[#010318] data-[state=checked]:bg-[#e7e9fe] data-[state=checked]:font-semibold data-[state=checked]:text-[#071079] data-[state=checked]:data-[highlighted]:bg-[#dfe3fd]";
 
   const checkSize = size === "xs" ? 15 : size === "sm" ? 17 : 20;
 
@@ -251,7 +251,7 @@ const SelectItem = React.forwardRef<
     <SelectPrimitive.Item
       ref={ref}
       className={cn(
-        "relative flex w-full cursor-pointer select-none items-center justify-between gap-2 rounded-[8px] font-normal outline-none transition-colors data-[disabled]:pointer-events-none data-[disabled]:opacity-45",
+        "relative flex w-full cursor-pointer select-none items-center justify-between gap-2 font-normal outline-none transition-colors data-[disabled]:pointer-events-none data-[disabled]:opacity-45",
         ITEM_SIZE_CLASSES[size],
         itemToneClasses,
         className
@@ -291,8 +291,8 @@ const SelectSeparator = React.forwardRef<
     <SelectPrimitive.Separator
       ref={ref}
       className={cn(
-        "-mx-1 my-1 h-px",
-        tone === "dark" ? "bg-white/10" : "bg-[#e2e8f0]",
+        "-mx-1 my-1.5 h-px",
+        tone === "dark" ? "bg-white/15" : "bg-[#e2e8f0]",
         className
       )}
       {...props}
