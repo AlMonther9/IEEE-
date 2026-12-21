@@ -248,7 +248,7 @@ export function SettingsClient({
     setEditingTpl(null);
     setTplKey("");
     setTplSubject("");
-    setTplHtmlBody("<h1>IEEE SVU SB</h1>\n<p>Write your email content here.</p>");
+    setTplHtmlBody("");
     setTplActive(true);
     setTplModalOpen(true);
   };
@@ -1025,6 +1025,18 @@ export function SettingsClient({
           </div>
 
           <div className="mt-4">
+            {((contentFilter === "all" &&
+              newsPosts.length === 0 &&
+              committees.length === 0 &&
+              mediaFiles.length === 0) ||
+              (contentFilter === "news" && newsPosts.length === 0) ||
+              (contentFilter === "committees" && committees.length === 0) ||
+              (contentFilter === "media" && mediaFiles.length === 0)) ? (
+              <AdminEmptyState
+                title="No content items yet"
+                description="Create a news article, add a committee, or upload a site image using the actions above."
+              />
+            ) : (
             <AdminTableContainer ariaLabel="Public website content">
               <table className="w-full min-w-[680px] border-collapse text-left text-[13px]">
                 <thead>
@@ -1189,6 +1201,7 @@ export function SettingsClient({
                 </tbody>
               </table>
             </AdminTableContainer>
+            )}
           </div>
 
           <p className="mt-3 text-[12px] font-medium text-[#595959]">
@@ -1359,7 +1372,7 @@ export function SettingsClient({
                 required
                 value={tplKey}
                 onChange={(e) => setTplKey(e.target.value)}
-                placeholder="welcome_member"
+                placeholder="Enter template key"
                 className="mt-1 h-[38px] w-full rounded-[8px] border border-[#e2e8f0] px-3 font-mono text-[13px] text-[#010318]"
               />
             </div>
@@ -1372,7 +1385,7 @@ export function SettingsClient({
                 required
                 value={tplSubject}
                 onChange={(e) => setTplSubject(e.target.value)}
-                placeholder="Welcome to IEEE SVU SB"
+                placeholder="Enter email subject"
                 className="mt-1 h-[38px] w-full rounded-[8px] border border-[#e2e8f0] px-3 text-[13px] text-[#010318]"
               />
             </div>
@@ -1386,6 +1399,7 @@ export function SettingsClient({
               rows={7}
               value={tplHtmlBody}
               onChange={(e) => setTplHtmlBody(e.target.value)}
+              placeholder="Enter HTML email body..."
               className="mt-1 w-full rounded-[8px] border border-[#e2e8f0] px-3 py-2 font-mono text-[12px] text-[#010318]"
             />
           </div>
@@ -1436,7 +1450,7 @@ export function SettingsClient({
               required
               value={newsTitle}
               onChange={(e) => setNewsTitle(e.target.value)}
-              placeholder="December Branch Recap"
+              placeholder="Enter article title"
               className="mt-1 h-[38px] w-full rounded-[8px] border border-[#e2e8f0] px-3 text-[13px] text-[#010318]"
             />
           </div>
@@ -1536,7 +1550,7 @@ export function SettingsClient({
               required
               value={commName}
               onChange={(e) => setCommName(e.target.value)}
-              placeholder="Digital Products"
+              placeholder="Enter committee name"
               className="mt-1 h-[38px] w-full rounded-[8px] border border-[#e2e8f0] px-3 text-[13px] text-[#010318]"
             />
           </div>

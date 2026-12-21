@@ -497,7 +497,7 @@ export function EventComposerClient({
                     setSlugEditedManually(true);
                     setSlug(e.target.value);
                   }}
-                  placeholder="ai-ml-workshop"
+                  placeholder="auto-generated-from-title"
                   className="mt-1.5 h-[40px] w-full rounded-[8px] border border-[#e2e8f0] bg-white px-3 text-[13px] text-[#010318] placeholder:text-[#94a3b8] focus-visible:border-[#0917a9] focus-visible:outline-none"
                 />
               </div>
@@ -597,7 +597,7 @@ export function EventComposerClient({
                   min={1}
                   value={capacity}
                   onChange={(e) => setCapacity(e.target.value)}
-                  placeholder="120"
+                  placeholder="Unlimited"
                   className="mt-1.5 h-[40px] w-full rounded-[8px] border border-[#e2e8f0] bg-white px-3 text-[13px] text-[#010318] placeholder:text-[#94a3b8] focus-visible:border-[#0917a9] focus-visible:outline-none"
                 />
               </div>
@@ -739,7 +739,7 @@ export function EventComposerClient({
                       )
                     )
                   }
-                  placeholder="10:00 AM"
+                  placeholder="Start time"
                   aria-label="Session time"
                   className="h-[38px] rounded-[7px] border border-[#e2e8f0] bg-white px-3 text-[13px] text-[#010318]"
                 />
@@ -865,7 +865,7 @@ export function EventComposerClient({
                       )
                     )
                   }
-                  placeholder="AI Engineer at ..."
+                  placeholder="Enter role or title"
                   className="mt-1 h-[38px] w-full rounded-[7px] border border-[#e2e8f0] bg-white px-3 text-[13px] text-[#010318]"
                 />
               </div>

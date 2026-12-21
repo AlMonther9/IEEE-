@@ -1170,7 +1170,7 @@ export function SponsorsClient({
               required
               value={orgName}
               onChange={(e) => setOrgName(e.target.value)}
-              placeholder="IEEE Egypt Section"
+              placeholder="Enter organization name"
               className="mt-1 h-[38px] w-full rounded-[8px] border border-[#e2e8f0] px-3 text-[13px] text-[#010318] focus-visible:border-[#0917a9] focus-visible:outline-none"
             />
           </div>
@@ -1228,7 +1228,7 @@ export function SponsorsClient({
               type="url"
               value={orgWebsite}
               onChange={(e) => setOrgWebsite(e.target.value)}
-              placeholder="https://example.com"
+              placeholder="https://"
               className="mt-1 h-[38px] w-full rounded-[8px] border border-[#e2e8f0] px-3 text-[13px] text-[#010318]"
             />
           </div>

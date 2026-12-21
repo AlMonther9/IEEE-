@@ -1276,7 +1276,7 @@ export function TeamCommsClient({
                     required
                     value={annTitle}
                     onChange={(e) => setAnnTitle(e.target.value)}
-                    placeholder="Digital Products project check-in"
+                    placeholder="Enter announcement title"
                     className="mt-1.5 h-[40px] w-full rounded-[8px] border border-[#e2e8f0] bg-white px-3 text-[13px] text-[#010318] placeholder:text-[#94a3b8] focus-visible:border-[#0917a9] focus-visible:outline-none"
                   />
                 </div>
@@ -1294,7 +1294,7 @@ export function TeamCommsClient({
                     rows={4}
                     value={annBody}
                     onChange={(e) => setAnnBody(e.target.value)}
-                    placeholder="Please update your project notes before our next committee check-in."
+                    placeholder="Write your announcement message..."
                     className="mt-1.5 w-full rounded-[8px] border border-[#e2e8f0] bg-white px-3 py-2.5 text-[13px] text-[#010318] placeholder:text-[#94a3b8] focus-visible:border-[#0917a9] focus-visible:outline-none"
                   />
                 </div>
@@ -1515,7 +1515,7 @@ export function TeamCommsClient({
                     required
                     value={notifTitle}
                     onChange={(e) => setNotifTitle(e.target.value)}
-                    placeholder="Robotics Lab check-in opens at 9:30 AM"
+                    placeholder="Enter notification title"
                     className="mt-1.5 h-[40px] w-full rounded-[8px] border border-[#e2e8f0] bg-white px-3 text-[13px] text-[#010318] placeholder:text-[#94a3b8] focus-visible:border-[#0917a9] focus-visible:outline-none"
                   />
                 </div>
@@ -1533,7 +1533,7 @@ export function TeamCommsClient({
                     rows={3}
                     value={notifBody}
                     onChange={(e) => setNotifBody(e.target.value)}
-                    placeholder="Bring your student ID and arrive 15 minutes early."
+                    placeholder="Write your notification message..."
                     className="mt-1.5 w-full rounded-[8px] border border-[#e2e8f0] bg-white px-3 py-2.5 text-[13px] text-[#010318] placeholder:text-[#94a3b8] focus-visible:border-[#0917a9] focus-visible:outline-none"
                   />
                 </div>
@@ -1551,7 +1551,7 @@ export function TeamCommsClient({
                     type="text"
                     value={notifTargetUrl}
                     onChange={(e) => setNotifTargetUrl(e.target.value)}
-                    placeholder="/events"
+                    placeholder="Optional link path (e.g. /events)"
                     className="mt-1.5 h-[40px] w-full rounded-[8px] border border-[#e2e8f0] bg-white px-3 text-[13px] text-[#010318] placeholder:text-[#94a3b8] focus-visible:border-[#0917a9] focus-visible:outline-none"
                   />
                 </div>
@@ -1723,7 +1723,7 @@ export function TeamCommsClient({
               required
               value={newMemberName}
               onChange={(e) => setNewMemberName(e.target.value)}
-              placeholder="Hana Mahmoud"
+              placeholder="Enter full name"
               className="mt-1 h-[38px] w-full rounded-[8px] border border-[#e2e8f0] px-3 text-[13px] text-[#010318] focus-visible:border-[#0917a9] focus-visible:outline-none"
             />
           </div>
@@ -1741,7 +1741,7 @@ export function TeamCommsClient({
                 required
                 value={newMemberEmail}
                 onChange={(e) => setNewMemberEmail(e.target.value)}
-                placeholder="member@svu.edu.eg"
+                placeholder="Enter email address"
                 className="mt-1 h-[38px] w-full rounded-[8px] border border-[#e2e8f0] px-3 text-[13px] text-[#010318] focus-visible:border-[#0917a9] focus-visible:outline-none"
               />
             </div>
@@ -1757,7 +1757,7 @@ export function TeamCommsClient({
                 type="tel"
                 value={newMemberPhone}
                 onChange={(e) => setNewMemberPhone(e.target.value)}
-                placeholder="+20 100 000 0000"
+                placeholder="Enter phone number"
                 className="mt-1 h-[38px] w-full rounded-[8px] border border-[#e2e8f0] px-3 text-[13px] text-[#010318] focus-visible:border-[#0917a9] focus-visible:outline-none"
               />
             </div>

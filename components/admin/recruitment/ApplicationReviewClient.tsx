@@ -792,7 +792,7 @@ export function ApplicationReviewClient({
                         required
                         value={venueAddress}
                         onChange={(e) => setVenueAddress(e.target.value)}
-                        placeholder="Engineering Building, Room B204"
+                        placeholder="Enter building, floor, and room"
                         className="mt-1.5 h-[40px] w-full rounded-[8px] border border-[#e2e8f0] bg-white px-3 text-[13px] text-[#010318] placeholder:text-[#94a3b8] focus-visible:border-[#0917a9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0917a9]/20"
                       />
                       <p className="mt-1 text-[11px] font-medium text-[#595959]">
