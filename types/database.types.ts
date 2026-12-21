@@ -14,6 +14,83 @@ export type Database = {
   };
   public: {
     Tables: {
+      about_page_content: {
+        Row: {
+          architecture_subtitle: string;
+          architecture_title: string;
+          cta_background_url: string | null;
+          cta_button_href: string;
+          cta_button_label: string;
+          cta_description: string;
+          cta_title_line1: string;
+          cta_title_line2: string;
+          hero_badge: string;
+          hero_description: string;
+          hero_title_highlight: string;
+          hero_title_prefix: string;
+          hero_title_suffix: string;
+          id: string;
+          mission_description: string;
+          mission_title: string;
+          updated_at: string;
+          updated_by: string | null;
+          vision_description: string;
+          vision_title: string;
+        };
+        Insert: {
+          architecture_subtitle?: string;
+          architecture_title?: string;
+          cta_background_url?: string | null;
+          cta_button_href?: string;
+          cta_button_label?: string;
+          cta_description?: string;
+          cta_title_line1?: string;
+          cta_title_line2?: string;
+          hero_badge?: string;
+          hero_description?: string;
+          hero_title_highlight?: string;
+          hero_title_prefix?: string;
+          hero_title_suffix?: string;
+          id?: string;
+          mission_description?: string;
+          mission_title?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+          vision_description?: string;
+          vision_title?: string;
+        };
+        Update: {
+          architecture_subtitle?: string;
+          architecture_title?: string;
+          cta_background_url?: string | null;
+          cta_button_href?: string;
+          cta_button_label?: string;
+          cta_description?: string;
+          cta_title_line1?: string;
+          cta_title_line2?: string;
+          hero_badge?: string;
+          hero_description?: string;
+          hero_title_highlight?: string;
+          hero_title_prefix?: string;
+          hero_title_suffix?: string;
+          id?: string;
+          mission_description?: string;
+          mission_title?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+          vision_description?: string;
+          vision_title?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "about_page_content_updated_by_fkey";
+            columns: ["updated_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       announcement_recipients: {
         Row: {
           announcement_id: string;
@@ -43,6 +120,45 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ];
+      };
+      board_leaders: {
+        Row: {
+          avatar_url: string | null;
+          created_at: string;
+          full_name: string;
+          id: string;
+          is_active: boolean;
+          linkedin_url: string | null;
+          role_title: string;
+          sort_order: number;
+          tier: string;
+          updated_at: string;
+        };
+        Insert: {
+          avatar_url?: string | null;
+          created_at?: string;
+          full_name: string;
+          id?: string;
+          is_active?: boolean;
+          linkedin_url?: string | null;
+          role_title: string;
+          sort_order?: number;
+          tier?: string;
+          updated_at?: string;
+        };
+        Update: {
+          avatar_url?: string | null;
+          created_at?: string;
+          full_name?: string;
+          id?: string;
+          is_active?: boolean;
+          linkedin_url?: string | null;
+          role_title?: string;
+          sort_order?: number;
+          tier?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
       };
       certificates: {
         Row: {
@@ -89,27 +205,51 @@ export type Database = {
       committees: {
         Row: {
           accepting_members: boolean;
+          achievements: string[];
           created_at: string;
           description: string | null;
+          full_name: string | null;
           head_member_id: string | null;
+          icon_url: string | null;
           id: string;
+          member_count: number;
           name: string;
+          sort_order: number;
+          stat_label: string | null;
+          stat_value: string | null;
+          tasks: string[];
         };
         Insert: {
           accepting_members?: boolean;
+          achievements?: string[];
           created_at?: string;
           description?: string | null;
+          full_name?: string | null;
           head_member_id?: string | null;
+          icon_url?: string | null;
           id?: string;
+          member_count?: number;
           name: string;
+          sort_order?: number;
+          stat_label?: string | null;
+          stat_value?: string | null;
+          tasks?: string[];
         };
         Update: {
           accepting_members?: boolean;
+          achievements?: string[];
           created_at?: string;
           description?: string | null;
+          full_name?: string | null;
           head_member_id?: string | null;
+          icon_url?: string | null;
           id?: string;
+          member_count?: number;
           name?: string;
+          sort_order?: number;
+          stat_label?: string | null;
+          stat_value?: string | null;
+          tasks?: string[];
         };
         Relationships: [
           {
@@ -1223,7 +1363,12 @@ export type NotificationAudience =
   | "committee"
   | "event_registrants";
 
+/** CHECK-constrained values on `board_leaders.tier`. */
+export type BoardLeaderTier = "chairman" | "executive";
+
 // Row aliases
+export type AboutPageContent = Tables<"about_page_content">;
+export type BoardLeader = Tables<"board_leaders">;
 export type Profile = Tables<"profiles">;
 export type Committee = Tables<"committees">;
 export type Member = Tables<"members">;

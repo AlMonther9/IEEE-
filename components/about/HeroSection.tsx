@@ -3,23 +3,7 @@
 import Image from "next/image";
 import { useRef } from "react";
 import { LaserFlow } from "@/components/ui/laser-flow";
-
-const cards = [
-  {
-    title: "Our Mission",
-    description:
-      "To support students in developing technical and professional skills through workshops, projects, and community engagement, while fostering innovation and collaboration in line with IEEE values.",
-    icon: "/Rectangle.svg",
-    iconAlt: "Mission icon",
-  },
-  {
-    title: "Our Vision",
-    description:
-      "To be a leading student community that inspires innovation, empowers future engineers, and contributes to technological advancement locally and globally.",
-    icon: "/company-vision%201%20(1).svg",
-    iconAlt: "Vision icon",
-  },
-] as const;
+import type { AboutPageContent } from "@/types/database.types";
 
 const frameClass =
   "relative w-full overflow-hidden bg-gradient-main text-white";
@@ -28,8 +12,23 @@ const contentClass =
 const cardClass =
   "mx-auto h-auto min-h-72 w-full max-w-xl rounded-xl border border-[#8690F8]/25 bg-[#030B22]/55 px-8 pb-8 pt-10 shadow-[0_0_40px_rgba(28,78,216,0.16)] backdrop-blur-xl transition-colors duration-300 hover:border-[#8690F8]/45 lg:h-80";
 
-export default function Hero() {
+export default function Hero({ content }: { content: AboutPageContent }) {
   const cardsSurfaceRef = useRef<HTMLDivElement | null>(null);
+
+  const cards = [
+    {
+      title: content.mission_title,
+      description: content.mission_description,
+      icon: "/Rectangle.svg",
+      iconAlt: "Mission icon",
+    },
+    {
+      title: content.vision_title,
+      description: content.vision_description,
+      icon: "/company-vision%201%20(1).svg",
+      iconAlt: "Vision icon",
+    },
+  ];
 
   return (
     <section className="-mt-24">
@@ -53,23 +52,24 @@ export default function Hero() {
         />
 
         <div className={contentClass}>
-          <p className="mx-auto inline-flex rounded-md border border-primary-blue/40 bg-linear-to-b from-[#02040A] to-[#061231] px-4 py-1 text-sm font-semibold text-primary-blue">
-            Established 2020
-          </p>
+          {content.hero_badge && (
+            <p className="mx-auto inline-flex rounded-md border border-primary-blue/40 bg-linear-to-b from-[#02040A] to-[#061231] px-4 py-1 text-sm font-semibold text-primary-blue">
+              {content.hero_badge}
+            </p>
+          )}
 
           <h1 className="mx-auto mt-6 text-center text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl lg:text-6xl">
-            Empowering Future
-            <span className="block my-1 bg-gradient-header bg-clip-text text-transparent sm:inline sm:my-0 sm:mx-3">
-              Engineers
-            </span>
-            Through Technology
+            {content.hero_title_prefix}
+            {content.hero_title_highlight && (
+              <span className="block my-1 bg-gradient-header bg-clip-text text-transparent sm:inline sm:my-0 sm:mx-3">
+                {content.hero_title_highlight}
+              </span>
+            )}
+            {content.hero_title_suffix}
           </h1>
 
           <p className="mx-auto mt-4 max-w-2xl text-center text-sm leading-relaxed text-white/80 sm:text-base sm:leading-7">
-            IEEE SVU Student Branch is a dynamic student community that promotes technical learning,
-            innovation, and professional growth. The branch provides students with opportunities to
-            develop technical skills, engage in hands-on projects, and connect with the global IEEE
-            network, preparing them to become future technology leaders.
+            {content.hero_description}
           </p>
 
           <div
@@ -79,10 +79,20 @@ export default function Hero() {
             {cards.map((card) => (
               <article key={card.title} className={cardClass}>
                 <div className="flex items-center gap-3">
-                  <Image src={card.icon} alt={card.iconAlt} width={56} height={56} className="size-14" />
-                  <h2 className="text-5xl font-semibold leading-none sm:text-5xl">{card.title}</h2>
+                  <Image
+                    src={card.icon}
+                    alt={card.iconAlt}
+                    width={56}
+                    height={56}
+                    className="size-14"
+                  />
+                  <h2 className="text-4xl font-semibold leading-none sm:text-5xl">
+                    {card.title}
+                  </h2>
                 </div>
-                <p className="mt-5 text-sm leading-relaxed text-white/80">{card.description}</p>
+                <p className="mt-5 text-sm leading-relaxed text-white/80">
+                  {card.description}
+                </p>
               </article>
             ))}
           </div>

@@ -152,15 +152,15 @@ function getWorkspaceTiles(access: MyAccessContext): {
       row1,
       row2: [
         {
-          title: "News & website media",
+          title: "About Us & board",
           description:
-            "Publish or archive articles and upload public site images.",
-          href: "/admin/settings?tab=content",
+            "Edit Hero, Mission, Vision, CTA, and Executive Board leadership.",
+          href: "/admin/settings?tab=about",
         },
         {
-          title: "Committees",
+          title: "Content & committees",
           description:
-            "Manage public listings and open or close committee recruitment.",
+            "Publish news, upload media, and manage committee listings and recruitment.",
           href: "/admin/settings?tab=content",
         },
         {

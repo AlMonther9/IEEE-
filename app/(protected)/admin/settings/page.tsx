@@ -2,6 +2,11 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import {
+  DEFAULT_ABOUT_PAGE_CONTENT,
+  getAboutPageContent,
+  getAllBoardLeaders,
+} from "@/services/about.service";
 import { getMyAccessContext } from "@/services/auth.service";
 import { getCommittees } from "@/services/committees.service";
 import { getAllNewsPosts } from "@/services/news.service";
@@ -32,27 +37,44 @@ export default async function AdminSettingsPage({
   }
   const access = accessRes.data;
 
-  const [subsRes, logsRes, templatesRes, newsRes, committeesRes, mediaLists] =
-    await Promise.all([
-      getEmailSubscribers({}, supabase),
-      getEmailLogs({ limit: 100 }, supabase),
-      getEmailTemplates(supabase),
-      access.isAdmin
-        ? getAllNewsPosts(undefined, supabase)
-        : Promise.resolve(null),
-      access.isAdmin
-        ? getCommittees(undefined, supabase)
-        : Promise.resolve(null),
-      access.isAdmin
-        ? Promise.all([
-            listSiteMedia("", supabase),
-            listSiteMedia("general", supabase),
-            listSiteMedia("events", supabase),
-            listSiteMedia("sponsors", supabase),
-            listSiteMedia("partners", supabase),
-          ])
-        : Promise.resolve([]),
-    ]);
+  const [
+    subsRes,
+    logsRes,
+    templatesRes,
+    newsRes,
+    committeesRes,
+    mediaLists,
+    aboutRes,
+    leadersRes,
+  ] = await Promise.all([
+    getEmailSubscribers({}, supabase),
+    getEmailLogs({ limit: 100 }, supabase),
+    getEmailTemplates(supabase),
+    access.isAdmin
+      ? getAllNewsPosts(undefined, supabase)
+      : Promise.resolve(null),
+    access.isAdmin
+      ? getCommittees(undefined, supabase)
+      : Promise.resolve(null),
+    access.isAdmin
+      ? Promise.all([
+          listSiteMedia("", supabase),
+          listSiteMedia("general", supabase),
+          listSiteMedia("events", supabase),
+          listSiteMedia("sponsors", supabase),
+          listSiteMedia("partners", supabase),
+          listSiteMedia("about", supabase),
+          listSiteMedia("board", supabase),
+          listSiteMedia("committees", supabase),
+        ])
+      : Promise.resolve([]),
+    access.isAdmin
+      ? getAboutPageContent(supabase)
+      : Promise.resolve(null),
+    access.isAdmin
+      ? getAllBoardLeaders(supabase)
+      : Promise.resolve(null),
+  ]);
 
   const combinedMedia: SiteMediaFile[] = [];
   for (const res of mediaLists) {
@@ -64,9 +86,14 @@ export default async function AdminSettingsPage({
   const initialTab =
     query.tab === "logs" ||
     query.tab === "templates" ||
-    (query.tab === "content" && access.isAdmin)
+    (query.tab === "content" && access.isAdmin) ||
+    (query.tab === "about" && access.isAdmin)
       ? query.tab
       : "subscribers";
+
+  const aboutSchemaReady = Boolean(
+    aboutRes && !aboutRes.error && leadersRes && !leadersRes.error
+  );
 
   return (
     <SettingsClient
@@ -80,6 +107,13 @@ export default async function AdminSettingsPage({
         committeesRes && !committeesRes.error ? committeesRes.data : []
       }
       initialMedia={combinedMedia}
+      initialAboutContent={
+        aboutRes && !aboutRes.error ? aboutRes.data : DEFAULT_ABOUT_PAGE_CONTENT
+      }
+      initialBoardLeaders={
+        leadersRes && !leadersRes.error ? leadersRes.data : []
+      }
+      aboutSchemaReady={aboutSchemaReady}
     />
   );
 }

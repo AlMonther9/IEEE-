@@ -29,6 +29,8 @@ import {
 } from "@/services/storage.service";
 import { useToast } from "@/hooks/useToast";
 import type {
+  AboutPageContent,
+  BoardLeader,
   Committee,
   EmailLog,
   EmailSubscriber,
@@ -36,6 +38,7 @@ import type {
   NewsPost,
   NewsStatus,
 } from "@/types/database.types";
+import { AboutUsCmsPanel } from "@/components/admin/settings/AboutUsCmsPanel";
 import {
   AdminBadge,
   AdminButton,
@@ -51,7 +54,7 @@ import {
 } from "@/components/admin/ui/AdminPrimitives";
 import { formatAdminDate } from "@/components/admin/recruitment/RecruitmentClient";
 
-type SettingsTab = "subscribers" | "logs" | "templates" | "content";
+type SettingsTab = "subscribers" | "logs" | "templates" | "content" | "about";
 type ContentFilter = "all" | "news" | "committees" | "media";
 
 function getEmailLogBadge(status: string): {
@@ -81,6 +84,9 @@ export function SettingsClient({
   initialNews,
   initialCommittees,
   initialMedia,
+  initialAboutContent,
+  initialBoardLeaders,
+  aboutSchemaReady,
 }: {
   access: MyAccessContext;
   initialTab?: SettingsTab;
@@ -90,12 +96,17 @@ export function SettingsClient({
   initialNews: NewsPost[];
   initialCommittees: Committee[];
   initialMedia: SiteMediaFile[];
+  initialAboutContent: AboutPageContent;
+  initialBoardLeaders: BoardLeader[];
+  aboutSchemaReady: boolean;
 }) {
   const router = useRouter();
   const { toast } = useToast();
 
   const safeInitialTab: SettingsTab =
-    initialTab === "content" && !access.isAdmin ? "subscribers" : initialTab;
+    (initialTab === "content" || initialTab === "about") && !access.isAdmin
+      ? "subscribers"
+      : initialTab;
   const [activeTab, setActiveTab] = useState<SettingsTab>(safeInitialTab);
 
   // ── Subscribers state ────────────────────────────────────────────────────
@@ -151,8 +162,17 @@ export function SettingsClient({
   const [commModalOpen, setCommModalOpen] = useState(false);
   const [editingComm, setEditingComm] = useState<Committee | null>(null);
   const [commName, setCommName] = useState("");
+  const [commFullName, setCommFullName] = useState("");
   const [commDesc, setCommDesc] = useState("");
+  const [commIconUrl, setCommIconUrl] = useState("");
+  const [commMemberCount, setCommMemberCount] = useState("0");
+  const [commStatLabel, setCommStatLabel] = useState("");
+  const [commStatValue, setCommStatValue] = useState("");
+  const [commTasksText, setCommTasksText] = useState("");
+  const [commAchievementsText, setCommAchievementsText] = useState("");
+  const [commSortOrder, setCommSortOrder] = useState("0");
   const [commAccepting, setCommAccepting] = useState(true);
+  const [uploadingCommIcon, setUploadingCommIcon] = useState(false);
   const [isSavingComm, setIsSavingComm] = useState(false);
   const [pendingDeleteComm, setPendingDeleteComm] = useState<Committee | null>(
     null
@@ -463,7 +483,15 @@ export function SettingsClient({
   const openNewCommittee = () => {
     setEditingComm(null);
     setCommName("");
+    setCommFullName("");
     setCommDesc("");
+    setCommIconUrl("");
+    setCommMemberCount("0");
+    setCommStatLabel("");
+    setCommStatValue("");
+    setCommTasksText("");
+    setCommAchievementsText("");
+    setCommSortOrder(String(committees.length + 1));
     setCommAccepting(true);
     setCommModalOpen(true);
   };
@@ -471,9 +499,47 @@ export function SettingsClient({
   const openEditCommittee = (c: Committee) => {
     setEditingComm(c);
     setCommName(c.name);
+    setCommFullName(c.full_name ?? "");
     setCommDesc(c.description ?? "");
+    setCommIconUrl(c.icon_url ?? "");
+    setCommMemberCount(String(c.member_count ?? 0));
+    setCommStatLabel(c.stat_label ?? "");
+    setCommStatValue(c.stat_value ?? "");
+    setCommTasksText(Array.isArray(c.tasks) ? c.tasks.join("\n") : "");
+    setCommAchievementsText(
+      Array.isArray(c.achievements) ? c.achievements.join("\n") : ""
+    );
+    setCommSortOrder(String(c.sort_order ?? 0));
     setCommAccepting(c.accepting_members);
     setCommModalOpen(true);
+  };
+
+  const handleUploadCommIcon = async (file: File | null) => {
+    if (!file || uploadingCommIcon) return;
+    if (file.size > 5 * 1024 * 1024) {
+      toast({
+        variant: "error",
+        title: "Icon too large",
+        description: "Committee icons must be 5 MB or smaller.",
+      });
+      return;
+    }
+    setUploadingCommIcon(true);
+    try {
+      const res = await uploadSiteMedia("committees", file);
+      if (res.error) {
+        toast({
+          variant: "error",
+          title: "Icon upload failed",
+          description: res.error.message,
+        });
+        return;
+      }
+      setCommIconUrl(res.data.publicUrl);
+      toast({ variant: "success", title: "Committee icon uploaded" });
+    } finally {
+      setUploadingCommIcon(false);
+    }
   };
 
   const handleToggleCommitteeIntake = async (c: Committee) => {
@@ -512,12 +578,42 @@ export function SettingsClient({
     if (!commName.trim() || isSavingComm) return;
     setIsSavingComm(true);
     try {
+      const parsedTasks = commTasksText
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter(Boolean);
+      const parsedAchievements = commAchievementsText
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter(Boolean);
+      const parsedMembers = Math.max(
+        0,
+        Number.parseInt(commMemberCount, 10) || 0
+      );
+      const parsedOrder = Math.max(0, Number.parseInt(commSortOrder, 10) || 0);
+
+      const basePayload = {
+        name: commName.trim(),
+        description: commDesc.trim() || null,
+        accepting_members: commAccepting,
+      };
+      const extendedPayload = {
+        ...basePayload,
+        full_name: commFullName.trim() || null,
+        icon_url: commIconUrl.trim() || null,
+        member_count: parsedMembers,
+        stat_label: commStatLabel.trim() || null,
+        stat_value: commStatValue.trim() || null,
+        tasks: parsedTasks,
+        achievements: parsedAchievements,
+        sort_order: parsedOrder,
+      };
+
       if (editingComm) {
-        const res = await updateCommittee(editingComm.id, {
-          name: commName.trim(),
-          description: commDesc.trim() || null,
-          accepting_members: commAccepting,
-        });
+        let res = await updateCommittee(editingComm.id, extendedPayload);
+        if (res.error && /column .* does not exist/i.test(res.error.message)) {
+          res = await updateCommittee(editingComm.id, basePayload);
+        }
         if (res.error) {
           toast({
             variant: "error",
@@ -527,15 +623,20 @@ export function SettingsClient({
           return;
         }
         setCommittees((prev) =>
-          prev.map((c) => (c.id === editingComm.id ? res.data : c))
+          prev
+            .map((c) => (c.id === editingComm.id ? res.data : c))
+            .sort(
+              (a, b) =>
+                (a.sort_order ?? 0) - (b.sort_order ?? 0) ||
+                a.name.localeCompare(b.name)
+            )
         );
         toast({ variant: "success", title: "Committee saved" });
       } else {
-        const res = await createCommittee({
-          name: commName.trim(),
-          description: commDesc.trim() || null,
-          accepting_members: commAccepting,
-        });
+        let res = await createCommittee(extendedPayload);
+        if (res.error && /column .* does not exist/i.test(res.error.message)) {
+          res = await createCommittee(basePayload);
+        }
         if (res.error) {
           toast({
             variant: "error",
@@ -545,7 +646,11 @@ export function SettingsClient({
           return;
         }
         setCommittees((prev) =>
-          [...prev, res.data].sort((a, b) => a.name.localeCompare(b.name))
+          [...prev, res.data].sort(
+            (a, b) =>
+              (a.sort_order ?? 0) - (b.sort_order ?? 0) ||
+              a.name.localeCompare(b.name)
+          )
         );
         toast({ variant: "success", title: "Committee created" });
       }
@@ -668,6 +773,11 @@ export function SettingsClient({
       title: "Website content",
       subtitle: "Manage public news, committees, and website media.",
     },
+    about: {
+      title: "About Us page",
+      subtitle:
+        "Manage the public About Us page copy and Executive Board leadership.",
+    },
   }[activeTab];
 
   const tabs = [
@@ -675,7 +785,10 @@ export function SettingsClient({
     { id: "logs", label: "Delivery logs", count: initialLogs.length },
     { id: "templates", label: "Email templates", count: templates.length },
     ...(access.isAdmin
-      ? [{ id: "content", label: "Website content" }]
+      ? [
+          { id: "content", label: "Website content" },
+          { id: "about", label: "About Us page" },
+        ]
       : []),
   ];
 
@@ -1217,6 +1330,15 @@ export function SettingsClient({
         </AdminCard>
       )}
 
+      {/* ── TAB 5: ABOUT US CMS (Admin+ ONLY) ── */}
+      {activeTab === "about" && access.isAdmin && (
+        <AboutUsCmsPanel
+          initialContent={initialAboutContent}
+          initialLeaders={initialBoardLeaders}
+          schemaReady={aboutSchemaReady}
+        />
+      )}
+
       {/* ── MODALS ── */}
       {/* Manage Subscriber */}
       <AdminModal
@@ -1508,11 +1630,13 @@ export function SettingsClient({
         </form>
       </AdminModal>
 
-      {/* Create / Edit Committee (with Delete inside modal per Figma) */}
+      {/* Create / Edit Committee (with About Us drawer details + Delete inside modal) */}
       <AdminModal
         open={commModalOpen}
         onClose={() => setCommModalOpen(false)}
         title={editingComm ? `Edit ${editingComm.name}` : "New committee"}
+        description="Controls the public committee listing and its About Us details drawer."
+        maxWidthClass="max-w-xl"
         footer={
           <div className="flex w-full items-center justify-between gap-2">
             {editingComm ? (
@@ -1551,31 +1675,155 @@ export function SettingsClient({
           onSubmit={handleSaveCommittee}
           className="space-y-3.5"
         >
-          <div>
-            <label className="block text-[13px] font-semibold text-[#010318]">
-              Committee name *
-            </label>
-            <input
-              type="text"
-              required
-              value={commName}
-              onChange={(e) => setCommName(e.target.value)}
-              placeholder="Enter committee name"
-              className="mt-1 h-[38px] w-full rounded-[8px] border border-[#e2e8f0] px-3 text-[13px] text-[#010318]"
-            />
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className="block text-[13px] font-semibold text-[#010318]">
+                Short name / code *
+              </label>
+              <input
+                type="text"
+                required
+                value={commName}
+                onChange={(e) => setCommName(e.target.value)}
+                placeholder="e.g. Web, PR, HR"
+                className="mt-1 h-[38px] w-full rounded-[8px] border border-[#e2e8f0] px-3 text-[13px] text-[#010318]"
+              />
+            </div>
+            <div>
+              <label className="block text-[13px] font-semibold text-[#010318]">
+                Full display name
+              </label>
+              <input
+                type="text"
+                value={commFullName}
+                onChange={(e) => setCommFullName(e.target.value)}
+                placeholder="e.g. Web Development"
+                className="mt-1 h-[38px] w-full rounded-[8px] border border-[#e2e8f0] px-3 text-[13px] text-[#010318]"
+              />
+            </div>
           </div>
+
           <div>
             <label className="block text-[13px] font-semibold text-[#010318]">
               Description
             </label>
             <textarea
-              rows={4}
+              rows={3}
               value={commDesc}
               onChange={(e) => setCommDesc(e.target.value)}
               placeholder="Describe what this committee builds and does..."
               className="mt-1 w-full rounded-[8px] border border-[#e2e8f0] px-3 py-2 text-[13px] text-[#010318]"
             />
           </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
+            <div>
+              <label className="block text-[13px] font-semibold text-[#010318]">
+                Display order
+              </label>
+              <input
+                type="number"
+                min={0}
+                value={commSortOrder}
+                onChange={(e) => setCommSortOrder(e.target.value)}
+                className="mt-1 h-[38px] w-full rounded-[8px] border border-[#e2e8f0] px-3 text-[13px] text-[#010318]"
+              />
+            </div>
+            <div>
+              <label className="block text-[13px] font-semibold text-[#010318]">
+                Members stat
+              </label>
+              <input
+                type="number"
+                min={0}
+                value={commMemberCount}
+                onChange={(e) => setCommMemberCount(e.target.value)}
+                className="mt-1 h-[38px] w-full rounded-[8px] border border-[#e2e8f0] px-3 text-[13px] text-[#010318]"
+              />
+            </div>
+            <div>
+              <label className="block text-[13px] font-semibold text-[#010318]">
+                Stat label
+              </label>
+              <input
+                type="text"
+                value={commStatLabel}
+                onChange={(e) => setCommStatLabel(e.target.value)}
+                placeholder="e.g. Projects"
+                className="mt-1 h-[38px] w-full rounded-[8px] border border-[#e2e8f0] px-3 text-[13px] text-[#010318]"
+              />
+            </div>
+            <div>
+              <label className="block text-[13px] font-semibold text-[#010318]">
+                Stat value
+              </label>
+              <input
+                type="text"
+                value={commStatValue}
+                onChange={(e) => setCommStatValue(e.target.value)}
+                placeholder="e.g. 16 or 50+"
+                className="mt-1 h-[38px] w-full rounded-[8px] border border-[#e2e8f0] px-3 text-[13px] text-[#010318]"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-[13px] font-semibold text-[#010318]">
+              Committee icon URL{" "}
+              <span className="font-normal text-[#595959]">Optional</span>
+            </label>
+            <div className="mt-1 flex gap-2">
+              <input
+                type="text"
+                value={commIconUrl}
+                onChange={(e) => setCommIconUrl(e.target.value)}
+                placeholder="Leave blank for default badge or upload image"
+                className="h-[38px] flex-1 rounded-[8px] border border-[#e2e8f0] px-3 text-[13px] text-[#010318]"
+              />
+              <label className="inline-flex h-[38px] cursor-pointer items-center gap-1.5 rounded-[8px] border border-[#e2e8f0] bg-[#f8fafc] px-3 text-[12px] font-semibold text-[#0917a9] hover:bg-[#e7e9fe]">
+                <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                {uploadingCommIcon ? "..." : "Upload"}
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/svg+xml"
+                  className="sr-only"
+                  onChange={(e) =>
+                    void handleUploadCommIcon(e.target.files?.[0] ?? null)
+                  }
+                />
+              </label>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className="block text-[13px] font-semibold text-[#010318]">
+                Main tasks{" "}
+                <span className="font-normal text-[#595959]">(1 per line)</span>
+              </label>
+              <textarea
+                rows={4}
+                value={commTasksText}
+                onChange={(e) => setCommTasksText(e.target.value)}
+                placeholder="One task per line..."
+                className="mt-1 w-full rounded-[8px] border border-[#e2e8f0] px-3 py-2 text-[13px] text-[#010318]"
+              />
+            </div>
+            <div>
+              <label className="block text-[13px] font-semibold text-[#010318]">
+                Achievements{" "}
+                <span className="font-normal text-[#595959]">(1 per line)</span>
+              </label>
+              <textarea
+                rows={4}
+                value={commAchievementsText}
+                onChange={(e) => setCommAchievementsText(e.target.value)}
+                placeholder="One achievement per line..."
+                className="mt-1 w-full rounded-[8px] border border-[#e2e8f0] px-3 py-2 text-[13px] text-[#010318]"
+              />
+            </div>
+          </div>
+
           <label className="inline-flex cursor-pointer items-center gap-2 text-[13px] font-medium text-[#010318]">
             <input
               type="checkbox"
