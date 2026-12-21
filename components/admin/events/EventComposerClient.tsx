@@ -16,6 +16,7 @@ import { uploadSiteMedia } from "@/services/storage.service";
 import { useToast } from "@/hooks/useToast";
 import type {
   AppRole,
+  Committee,
   EventCategory,
   EventRow,
   EventSchedule,
@@ -71,11 +72,13 @@ function toTimeInput(iso: string | null | undefined, fallback: string): string {
 
 export function EventComposerClient({
   role,
+  committees = [],
   existingEvent,
   existingSchedules = [],
   existingSpeakers = [],
 }: {
   role: AppRole | null;
+  committees?: Committee[];
   existingEvent?: EventRow | null;
   existingSchedules?: EventSchedule[];
   existingSpeakers?: EventSpeaker[];
@@ -92,6 +95,9 @@ export function EventComposerClient({
   );
   const [category, setCategory] = useState<EventCategory>(
     (existingEvent?.category as EventCategory) ?? "workshop"
+  );
+  const [committeeId, setCommitteeId] = useState(
+    existingEvent?.committee_id ?? ""
   );
   const [locationMode, setLocationMode] = useState<"offline" | "online">(
     existingEvent?.location && /online|zoom|meet/i.test(existingEvent.location)
@@ -276,7 +282,7 @@ export function EventComposerClient({
 
     setIsSaving(true);
     try {
-      const payload = {
+      const payload: Parameters<typeof createEvent>[0] = {
         title: cleanTitle,
         slug: cleanSlug,
         category,
@@ -293,6 +299,12 @@ export function EventComposerClient({
         description: description.trim() || null,
         status: targetStatus,
       };
+
+      // Only send committee_id when selected or when updating an event that already
+      // exposes the column, so saving branch-wide events stays safe prior to migration.
+      if (committeeId || (existingEvent && "committee_id" in existingEvent)) {
+        payload.committee_id = committeeId || null;
+      }
 
       const saveRes =
         isEditing && existingEvent
@@ -536,6 +548,29 @@ export function EventComposerClient({
                   </label>
                 ))}
               </div>
+            </div>
+
+            <div>
+              <AdminSelect
+                id="event-committee"
+                label="Organizing committee"
+                size="md"
+                value={committeeId}
+                onValueChange={setCommitteeId}
+                options={[
+                  { value: "", label: "Branch-wide (All committees)" },
+                  ...committees.map((c) => ({
+                    value: c.id,
+                    label:
+                      c.full_name &&
+                      c.full_name.trim().toLowerCase() !==
+                        c.name.trim().toLowerCase()
+                        ? `${c.name} — ${c.full_name}`
+                        : c.name,
+                  })),
+                ]}
+                helperText="Optional. Used to filter events by committee on the public Events page."
+              />
             </div>
 
             <div>

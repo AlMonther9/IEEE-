@@ -268,7 +268,7 @@ CREATE TABLE IF NOT EXISTS public.board_leaders (
   full_name text NOT NULL,
   role_title text NOT NULL,
   tier text NOT NULL DEFAULT 'executive' CHECK (tier IN ('chairman', 'executive')),
-  slot_key text CHECK (slot_key IS NULL OR slot_key IN ('chairman', 'vice_technical', 'vice_non_technical', 'web_master', 'secretary')),
+  slot_key text CHECK (slot_key IS NULL OR slot_key IN ('chairman', 'vice_technical', 'vice_non_technical', 'web_master', 'secretary', 'treasurer')),
   avatar_url text,
   linkedin_url text,
   sort_order integer NOT NULL DEFAULT 0,
@@ -278,7 +278,7 @@ CREATE TABLE IF NOT EXISTS public.board_leaders (
 );
 
 ALTER TABLE public.board_leaders
-  ADD COLUMN IF NOT EXISTS slot_key text CHECK (slot_key IS NULL OR slot_key IN ('chairman', 'vice_technical', 'vice_non_technical', 'web_master', 'secretary'));
+  ADD COLUMN IF NOT EXISTS slot_key text CHECK (slot_key IS NULL OR slot_key IN ('chairman', 'vice_technical', 'vice_non_technical', 'web_master', 'secretary', 'treasurer'));
 
 CREATE INDEX IF NOT EXISTS idx_board_leaders_tier_sort
   ON public.board_leaders (tier, sort_order, created_at);

@@ -23,6 +23,7 @@ import type {
 
 export interface PublicEventFilters {
   category?: EventCategory;
+  committeeId?: string;
   upcomingOnly?: boolean;
   search?: string;
   limit?: number;
@@ -107,6 +108,9 @@ export async function getPublishedEvents(
 
   if (filters.category) {
     query = query.eq("category", filters.category);
+  }
+  if (filters.committeeId) {
+    query = query.eq("committee_id", filters.committeeId);
   }
   if (filters.upcomingOnly) {
     query = query.gte("starts_at", new Date().toISOString());
@@ -473,6 +477,9 @@ export async function getAllEvents(
   }
   if (filters.category) {
     query = query.eq("category", filters.category);
+  }
+  if (filters.committeeId) {
+    query = query.eq("committee_id", filters.committeeId);
   }
   if (filters.upcomingOnly) {
     query = query.gte("starts_at", new Date().toISOString());

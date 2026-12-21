@@ -90,7 +90,7 @@ export function BranchSpotlightSection({
       <div className="mx-auto w-full max-w-6xl">
         {/* ── About 9 Top Tier: Centered Editorial Mission Statement ── */}
         <header className="mx-auto max-w-3xl text-center">
-          <h2 className="text-3xl font-extrabold leading-tight tracking-tight text-white sm:text-4xl lg:text-5xl">
+          <h2 className="text-3xl font-bold leading-tight tracking-tight text-white sm:text-4xl lg:text-5xl">
             {content.spotlight_title}
           </h2>
           <p className="mt-4 text-sm leading-relaxed text-white/65 sm:text-base sm:leading-7">

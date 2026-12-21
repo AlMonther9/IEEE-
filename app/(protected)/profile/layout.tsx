@@ -1,5 +1,10 @@
-import Footer from "@/components/layout/Footer";
-import Navbar from "@/components/layout/Navbar";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "My Profile",
+  description:
+    "Manage your IEEE SVU SB profile, registered events, membership status, certificates, and notifications.",
+};
 
 export default function ProfileLayout({
   children,
@@ -7,11 +12,6 @@ export default function ProfileLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <>
-      <Navbar />
-      <main className="min-h-screen pt-24">{children}</main>
-      <Footer />
-    </>
+    <div className="min-h-screen bg-[#020513] text-white">{children}</div>
   );
 }
-

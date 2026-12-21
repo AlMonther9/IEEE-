@@ -296,7 +296,10 @@ export type Database = {
           created_at: string;
           description: string | null;
           full_name: string | null;
+          head_avatar_url: string | null;
+          head_linkedin_url: string | null;
           head_member_id: string | null;
+          head_name: string | null;
           icon_url: string | null;
           id: string;
           member_count: number;
@@ -305,6 +308,9 @@ export type Database = {
           stat_label: string | null;
           stat_value: string | null;
           tasks: string[];
+          vice_avatar_url: string | null;
+          vice_linkedin_url: string | null;
+          vice_name: string | null;
         };
         Insert: {
           accepting_members?: boolean;
@@ -312,7 +318,10 @@ export type Database = {
           created_at?: string;
           description?: string | null;
           full_name?: string | null;
+          head_avatar_url?: string | null;
+          head_linkedin_url?: string | null;
           head_member_id?: string | null;
+          head_name?: string | null;
           icon_url?: string | null;
           id?: string;
           member_count?: number;
@@ -321,6 +330,9 @@ export type Database = {
           stat_label?: string | null;
           stat_value?: string | null;
           tasks?: string[];
+          vice_avatar_url?: string | null;
+          vice_linkedin_url?: string | null;
+          vice_name?: string | null;
         };
         Update: {
           accepting_members?: boolean;
@@ -328,7 +340,10 @@ export type Database = {
           created_at?: string;
           description?: string | null;
           full_name?: string | null;
+          head_avatar_url?: string | null;
+          head_linkedin_url?: string | null;
           head_member_id?: string | null;
+          head_name?: string | null;
           icon_url?: string | null;
           id?: string;
           member_count?: number;
@@ -337,6 +352,9 @@ export type Database = {
           stat_label?: string | null;
           stat_value?: string | null;
           tasks?: string[];
+          vice_avatar_url?: string | null;
+          vice_linkedin_url?: string | null;
+          vice_name?: string | null;
         };
         Relationships: [
           {
@@ -655,6 +673,7 @@ export type Database = {
         Row: {
           capacity: number | null;
           category: string;
+          committee_id: string | null;
           cover_image_url: string | null;
           created_at: string;
           created_by: string | null;
@@ -673,6 +692,7 @@ export type Database = {
         Insert: {
           capacity?: number | null;
           category?: string;
+          committee_id?: string | null;
           cover_image_url?: string | null;
           created_at?: string;
           created_by?: string | null;
@@ -691,6 +711,7 @@ export type Database = {
         Update: {
           capacity?: number | null;
           category?: string;
+          committee_id?: string | null;
           cover_image_url?: string | null;
           created_at?: string;
           created_by?: string | null;
@@ -707,6 +728,13 @@ export type Database = {
           updated_at?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "events_committee_id_fkey";
+            columns: ["committee_id"];
+            isOneToOne: false;
+            referencedRelation: "committees";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "events_created_by_fkey";
             columns: ["created_by"];
@@ -1459,7 +1487,8 @@ export type BoardSlotKey =
   | "vice_technical"
   | "vice_non_technical"
   | "web_master"
-  | "secretary";
+  | "secretary"
+  | "treasurer";
 
 /** CHECK-constrained values on `about_milestones.category`. */
 export type AboutMilestoneCategory = "milestone" | "robotics" | "plus" | "event";

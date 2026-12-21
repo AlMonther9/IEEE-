@@ -41,7 +41,7 @@ export default function Hero({ content }: { content: AboutPageContent }) {
           </div>
         )}
 
-        <h1 className="mx-auto mt-6 text-center text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl lg:text-6xl">
+        <h1 className="mx-auto mt-6 text-center text-4xl font-bold leading-tight tracking-tight sm:text-5xl lg:text-6xl">
           {content.hero_title_prefix}
           {content.hero_title_highlight && (
             <span className="block my-1 bg-gradient-header bg-clip-text text-transparent sm:inline sm:my-0 sm:mx-3">
