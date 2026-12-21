@@ -41,13 +41,28 @@ export async function getCommittees(
   let query = supabase
     .from("committees")
     .select("*")
+    .order("sort_order", { ascending: true })
     .order("name", { ascending: true });
 
   if (filters.acceptingOnly) {
     query = query.eq("accepting_members", true);
   }
 
-  const { data, error } = await query;
+  let { data, error } = await query;
+
+  // Backward-compatible fallback if `sort_order` migration has not been applied yet.
+  if (error && /sort_order/i.test(error.message)) {
+    let fallbackQuery = supabase
+      .from("committees")
+      .select("*")
+      .order("name", { ascending: true });
+    if (filters.acceptingOnly) {
+      fallbackQuery = fallbackQuery.eq("accepting_members", true);
+    }
+    const fallbackRes = await fallbackQuery;
+    data = fallbackRes.data;
+    error = fallbackRes.error;
+  }
 
   if (error) {
     return fail(error, "Failed to load committees.");

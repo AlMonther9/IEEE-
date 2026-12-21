@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Calendar, MapPin, ArrowRight } from 'lucide-react';
+import { Calendar, MapPin, ArrowRight, Users } from 'lucide-react';
 import type { EventRow } from '@/types/database.types';
 
 const FALLBACK_COVER = '/event/EventCover.jpg';
@@ -53,7 +53,13 @@ function resolveCoverSrc(coverImageUrl: string | null): {
   return { src: FALLBACK_COVER, isRemote: false };
 }
 
-export default function EventCard({ event }: { event: EventRow }) {
+export default function EventCard({
+  event,
+  committeeName,
+}: {
+  event: EventRow;
+  committeeName?: string | null;
+}) {
   const resolved = resolveCoverSrc(event.cover_image_url);
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const useFallback = failedSrc === resolved.src;
@@ -114,6 +120,14 @@ export default function EventCard({ event }: { event: EventRow }) {
               {location}
             </span>
           </div>
+          {committeeName && (
+            <div className="flex items-center gap-2">
+              <Users className="w-3.5 h-3.5 text-primary-blue shrink-0" />
+              <span className="text-white/70 text-[11.9px] leading-5">
+                {committeeName} Committee
+              </span>
+            </div>
+          )}
         </div>
 
         <div className="mt-auto inline-flex items-center gap-2 text-primary-blue text-[11.9px] leading-5 font-medium transition-colors duration-300 group-hover:text-primary-yellow w-fit">

@@ -13,140 +13,156 @@ import { AlertCircle, CheckCircle2, Info, X } from "lucide-react";
 
 export type ToastVariant = "success" | "error" | "info";
 
-export interface ToastItem {
+export interface ToastInput {
+  title: string;
+  description?: string;
+  variant?: ToastVariant;
+  durationMs?: number;
+}
+
+interface ToastItem extends Required<Pick<ToastInput, "title" | "variant">> {
   id: string;
-  variant: ToastVariant;
-  message: string;
+  description?: string;
+  durationMs: number;
 }
 
 export interface ToastContextValue {
-  success: (message: string) => void;
-  error: (message: string) => void;
-  info: (message: string) => void;
+  toast: (input: ToastInput) => string;
+  dismissToast: (id: string) => void;
 }
 
 export const ToastContext = createContext<ToastContextValue | null>(null);
 
-const AUTO_DISMISS_MS = 5000;
+const DEFAULT_DURATION_MS = 5000;
 
-const VARIANT_STYLES: Record<
-  ToastVariant,
-  { border: string; iconColor: string; Icon: typeof CheckCircle2 }
-> = {
-  success: {
-    border: "border-emerald-400/40",
-    iconColor: "text-emerald-400",
-    Icon: CheckCircle2,
-  },
-  error: {
-    border: "border-red-400/40",
-    iconColor: "text-red-400",
-    Icon: AlertCircle,
-  },
-  info: {
-    border: "border-primary-blue/50",
-    iconColor: "text-primary-yellow",
-    Icon: Info,
-  },
-};
-
-export default function ToastProvider({ children }: { children: ReactNode }) {
-  const [toasts, setToasts] = useState<ToastItem[]>([]);
-  const timersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
-
-  const dismiss = useCallback((id: string) => {
-    const timer = timersRef.current.get(id);
-    if (timer) {
-      clearTimeout(timer);
-      timersRef.current.delete(id);
+function announceForScreenReaders(text: string): void {
+  if (typeof document === "undefined") return;
+  const docWithNotify = document as Document & {
+    ariaNotify?: (message: string, options?: { priority?: string }) => void;
+  };
+  if (typeof docWithNotify.ariaNotify === "function") {
+    try {
+      docWithNotify.ariaNotify(text, { priority: "normal" });
+    } catch {
+      // Fall back silently to the polite ARIA live region rendered below.
     }
+  }
+}
+
+function ToastCard({
+  item,
+  onDismiss,
+}: {
+  item: ToastItem;
+  onDismiss: (id: string) => void;
+}) {
+  const [paused, setPaused] = useState(false);
+
+  useEffect(() => {
+    if (paused || item.durationMs <= 0) return;
+    const timer = window.setTimeout(() => {
+      onDismiss(item.id);
+    }, item.durationMs);
+    return () => window.clearTimeout(timer);
+  }, [item.durationMs, item.id, onDismiss, paused]);
+
+  const variantClasses: Record<ToastVariant, string> = {
+    success:
+      "border-[#86efac] bg-[#e9f9ef] text-[#0f592a] shadow-lg shadow-emerald-950/10",
+    error:
+      "border-[#fca5a5] bg-[#fef2f2] text-[#991b1b] shadow-lg shadow-red-950/10",
+    info:
+      "border-[#c7d2fe] bg-[#eef2ff] text-[#0917a9] shadow-lg shadow-indigo-950/10",
+  };
+
+  const Icon =
+    item.variant === "success"
+      ? CheckCircle2
+      : item.variant === "error"
+        ? AlertCircle
+        : Info;
+
+  return (
+    <div
+      className={`pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-[10px] border px-4 py-3 text-[13px] font-medium transition-opacity motion-reduce:transition-none ${variantClasses[item.variant]}`}
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={() => setPaused(false)}
+    >
+      <Icon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+      <div className="min-w-0 flex-1">
+        <p className="font-semibold leading-snug">{item.title}</p>
+        {item.description && (
+          <p className="mt-0.5 text-[12px] font-normal leading-snug opacity-90">
+            {item.description}
+          </p>
+        )}
+      </div>
+      <button
+        type="button"
+        onClick={() => onDismiss(item.id)}
+        aria-label="Dismiss notification"
+        className="shrink-0 cursor-pointer rounded-md p-1 opacity-70 transition hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current"
+      >
+        <X className="h-3.5 w-3.5" aria-hidden="true" />
+      </button>
+    </div>
+  );
+}
+
+export function ToastProvider({ children }: { children: ReactNode }) {
+  const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const [liveAnnouncement, setLiveAnnouncement] = useState("");
+  const counterRef = useRef(0);
+
+  const dismissToast = useCallback((id: string) => {
     setToasts((prev) => prev.filter((item) => item.id !== id));
   }, []);
 
-  const addToast = useCallback(
-    (variant: ToastVariant, message: string) => {
-      const id =
-        typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
-          ? crypto.randomUUID()
-          : `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+  const toast = useCallback((input: ToastInput): string => {
+    const id = `toast-${Date.now()}-${++counterRef.current}`;
+    const item: ToastItem = {
+      id,
+      title: input.title,
+      description: input.description,
+      variant: input.variant ?? "info",
+      durationMs: input.durationMs ?? DEFAULT_DURATION_MS,
+    };
 
-      setToasts((prev) => [...prev, { id, variant, message }]);
-    },
-    []
-  );
+    setToasts((prev) => [...prev.slice(-3), item]);
+    const announcement = input.description
+      ? `${input.title}. ${input.description}`
+      : input.title;
+    setLiveAnnouncement(announcement);
+    announceForScreenReaders(announcement);
 
-useEffect(() => {
-  const timers = timersRef.current;
-
-  for (const item of toasts) {
-    if (!timers.has(item.id)) {
-      const timer = setTimeout(() => {
-        timers.delete(item.id);
-        setToasts((prev) => prev.filter((t) => t.id !== item.id));
-      }, AUTO_DISMISS_MS);
-
-      timers.set(item.id, timer);
-    }
-  }
-}, [toasts]);
-
-useEffect(() => {
-  const timers = timersRef.current;
-
-  return () => {
-    timers.forEach((timer) => clearTimeout(timer));
-    timers.clear();
-  };
-}, []);
+    return id;
+  }, []);
 
   const value = useMemo<ToastContextValue>(
-    () => ({
-      success: (message: string) => addToast("success", message),
-      error: (message: string) => addToast("error", message),
-      info: (message: string) => addToast("info", message),
-    }),
-    [addToast]
+    () => ({ toast, dismissToast }),
+    [dismissToast, toast]
   );
 
   return (
     <ToastContext.Provider value={value}>
       {children}
-      {toasts.length > 0 && (
-        <div
-          aria-label="Notifications"
-          className="pointer-events-none fixed right-4 bottom-4 z-50 flex w-full max-w-sm flex-col gap-2.5 sm:right-6 sm:bottom-6"
-        >
-          {toasts.map((item) => {
-            const { border, iconColor, Icon } = VARIANT_STYLES[item.variant];
-            const isError = item.variant === "error";
-
-            return (
-              <div
-                key={item.id}
-                role={isError ? "alert" : "status"}
-                aria-live={isError ? undefined : "polite"}
-                className={`pointer-events-auto flex items-start gap-3 rounded-2xl border ${border} bg-gradient-secondary/95 px-4 py-3 text-sm text-white shadow-2xl backdrop-blur-xl`}
-              >
-                <Icon
-                  className={`mt-0.5 h-5 w-5 shrink-0 ${iconColor}`}
-                  aria-hidden="true"
-                />
-                <p className="flex-1 leading-relaxed text-white/95">
-                  {item.message}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => dismiss(item.id)}
-                  aria-label="Dismiss notification"
-                  className="rounded-lg p-1 text-white/60 transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue"
-                >
-                  <X className="h-4 w-4" aria-hidden="true" />
-                </button>
-              </div>
-            );
-          })}
-        </div>
-      )}
+      <div
+        role="region"
+        aria-label="Notifications"
+        className="pointer-events-none fixed right-4 bottom-4 z-50 flex w-[calc(100vw-2rem)] max-w-sm flex-col gap-2 sm:right-6 sm:bottom-6"
+      >
+        {toasts.map((item) => (
+          <ToastCard key={item.id} item={item} onDismiss={dismissToast} />
+        ))}
+      </div>
+      <div className="sr-only" aria-live="polite" aria-atomic="true">
+        {liveAnnouncement}
+      </div>
     </ToastContext.Provider>
   );
 }
+
+export default ToastProvider;
+

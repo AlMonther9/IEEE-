@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { TextHoverEffect } from "@/components/ui/text-hover-effect";
 import { NewsletterForm } from "@/components/layout/NewsletterForm";
+import { CONTACT_EMAIL, CONTACT_MAILTO } from "@/lib/site-url";
 import {
     Facebook,
     Instagram,
@@ -92,7 +93,12 @@ export default function Footer() {
                             </svg>
                             <span className="text-white font-medium">Email</span>
                         </div>
-                        <p className="text-white/85">info@example.com</p>
+                        <a
+                            href={CONTACT_MAILTO}
+                            className="inline-block text-white/85 hover:text-white transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue focus-visible:ring-offset-2 focus-visible:ring-offset-gradient-secondary"
+                        >
+                            {CONTACT_EMAIL}
+                        </a>
                         <div
                             className="SocialLinks flex items-center gap-3"
                             aria-label="Social Media Links"

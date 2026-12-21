@@ -135,9 +135,17 @@ function validateForm(values: FormValues): FormErrors {
     }, {});
 }
 
-export default function CreateAccountForm() {
+export default function CreateAccountForm({
+    nextUrl,
+}: {
+    nextUrl?: string;
+} = {}) {
     const router = useRouter();
     const { user, isLoading: isAuthLoading } = useAuth();
+    const postAuthPath =
+        nextUrl && nextUrl.startsWith("/") && !nextUrl.startsWith("//")
+            ? nextUrl
+            : "/";
     const [values, setValues] = useState<FormValues>(initialValues);
     const [touched, setTouched] = useState<Partial<Record<FieldName, boolean>>>({});
     const [submitAttempted, setSubmitAttempted] = useState(false);
@@ -219,8 +227,10 @@ export default function CreateAccountForm() {
         setIsSubmitting(true);
 
         try {
+            const confirmNext =
+                postAuthPath === "/" ? "/?verified=1" : postAuthPath;
             const emailRedirectTo = `${window.location.origin}/auth/confirm?next=${encodeURIComponent(
-                "/?verified=1"
+                confirmNext
             )}`;
             const result = await signUp({
                 email: trimmedEmail,
@@ -237,7 +247,7 @@ export default function CreateAccountForm() {
             }
 
             if (result.data.session) {
-                router.push("/");
+                router.push(postAuthPath);
                 router.refresh();
                 return;
             }
@@ -260,8 +270,10 @@ export default function CreateAccountForm() {
         setResendFeedback(null);
 
         try {
+            const confirmNext =
+                postAuthPath === "/" ? "/?verified=1" : postAuthPath;
             const emailRedirectTo = `${window.location.origin}/auth/confirm?next=${encodeURIComponent(
-                "/?verified=1"
+                confirmNext
             )}`;
             const result = await resendConfirmationEmail(
                 pendingConfirmationEmail,

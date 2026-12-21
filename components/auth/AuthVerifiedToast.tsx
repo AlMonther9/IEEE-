@@ -1,14 +1,14 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { Suspense, useEffect, useRef } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useToast } from "@/hooks/useToast";
 
-export default function AuthVerifiedToast() {
+function AuthVerifiedToastInner() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
-  const toast = useToast();
+  const { toast } = useToast();
   const hasShownRef = useRef(false);
 
   useEffect(() => {
@@ -21,7 +21,11 @@ export default function AuthVerifiedToast() {
     }
 
     hasShownRef.current = true;
-    toast.success("Email verified! Welcome to IEEE SVU.");
+    toast({
+      variant: "success",
+      title: "Email verified!",
+      description: "Welcome to IEEE SVU SB.",
+    });
 
     const nextParams = new URLSearchParams(searchParams.toString());
     nextParams.delete("verified");
@@ -32,4 +36,12 @@ export default function AuthVerifiedToast() {
   }, [pathname, router, searchParams, toast]);
 
   return null;
+}
+
+export default function AuthVerifiedToast() {
+  return (
+    <Suspense fallback={null}>
+      <AuthVerifiedToastInner />
+    </Suspense>
+  );
 }

@@ -20,6 +20,7 @@ import type {
 export interface SubmitApplicationPayload {
   committee_id: string;
   cv_url?: string | null;
+  application_data?: Record<string, unknown> | null;
 }
 
 /**
@@ -90,18 +91,44 @@ export async function submitMembershipApplication(
   const authRes = await requireAuthUserId(supabase);
   if (authRes.error) return authRes;
 
-  const { data, error } = await supabase
+  const baseRow = {
+    user_id: authRes.data,
+    committee_id: payload.committee_id,
+    cv_url: payload.cv_url ?? null,
+    status: "pending_interview" as const,
+  };
+
+  let { data, error } = await supabase
     .from("membership_applications")
-    .insert({
-      user_id: authRes.data,
-      committee_id: payload.committee_id,
-      cv_url: payload.cv_url ?? null,
-      status: "pending_interview",
-    })
+    .insert(
+      payload.application_data
+        ? ({
+            ...baseRow,
+            application_data: payload.application_data,
+          } as typeof baseRow)
+        : baseRow
+    )
     .select()
     .single();
 
-  if (error) {
+  // Graceful fallback if `application_data` migration has not been applied yet.
+  if (
+    error &&
+    payload.application_data &&
+    /application_data|column .* does not exist|permission denied/i.test(
+      error.message
+    )
+  ) {
+    const fallbackRes = await supabase
+      .from("membership_applications")
+      .insert(baseRow)
+      .select()
+      .single();
+    data = fallbackRes.data;
+    error = fallbackRes.error;
+  }
+
+  if (error || !data) {
     return fail(error, "Failed to submit membership application.");
   }
 

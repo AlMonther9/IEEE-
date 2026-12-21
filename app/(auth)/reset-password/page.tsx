@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowLeft, KeyRound } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import ResetPasswordForm from "@/components/auth/ResetPasswordForm";
 
 export default function ResetPasswordPage() {
@@ -38,9 +38,13 @@ export default function ResetPasswordPage() {
           </Link>
 
           <div className="mb-7 text-center">
-            <span className="mx-auto mb-5 inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-blue-cta text-white shadow-lg sm:h-20 sm:w-20">
-              <KeyRound className="h-8 w-8" />
-            </span>
+            <Image
+              src="/logo.svg"
+              alt="IEEE SVU SB"
+              width={86}
+              height={32}
+              className="mx-auto mb-4 h-24 w-auto opacity-90"
+            />
             <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl lg:text-4xl">
               Reset Password
             </h1>
