@@ -15,3 +15,4 @@ ALTER TABLE public.board_leaders
         'treasurer'
       )
     );
+

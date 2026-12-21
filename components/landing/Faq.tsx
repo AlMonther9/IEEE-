@@ -71,11 +71,15 @@ function FAQItem({
             role="region"
             aria-labelledby={buttonId}
             initial={
-              reducedMotion ? { opacity: 1, height: "auto" } : { opacity: 0, height: 0 }
+              reducedMotion
+                ? { opacity: 1, height: "auto" }
+                : { opacity: 0, height: 0 }
             }
             animate={{ opacity: 1, height: "auto" }}
             exit={
-              reducedMotion ? { opacity: 0, height: 0 } : { opacity: 0, height: 0 }
+              reducedMotion
+                ? { opacity: 0, height: 0 }
+                : { opacity: 0, height: 0 }
             }
             transition={{
               duration: reducedMotion ? 0 : 0.22,
@@ -107,7 +111,10 @@ export default function FAQ() {
           id="faq-heading"
           className="text-center text-4xl font-bold leading-tight tracking-tight text-neutral-50 md:text-left md:text-6xl md:leading-[1.05]"
         >
-          Frequently asked questions
+          Frequently asked
+          <span className="flex justify-center items-center text-4xl font-bold leading-tight tracking-tight text-neutral-50 md:text-left md:text-6xl md:leading-[1.05]">
+            questions
+          </span>
         </h2>
 
         <div className="divide-y divide-white/10">
