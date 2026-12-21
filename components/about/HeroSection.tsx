@@ -1,4 +1,8 @@
+"use client";
+
 import Image from "next/image";
+import { useRef } from "react";
+import { LaserFlow } from "@/components/ui/laser-flow";
 
 const cards = [
   {
@@ -22,25 +26,30 @@ const frameClass =
 const contentClass =
   "relative z-10 mx-auto flex min-h-[826px] w-full max-w-6xl flex-col px-5 pb-12 pt-28 sm:px-8 sm:pt-32 lg:px-0";
 const cardClass =
-  "mx-auto h-auto min-h-72 w-full max-w-xl rounded-xl border border-[#8690F8]/20 bg-[#8690F8]/5 px-8 pb-8 pt-10 shadow-2xl backdrop-blur-md lg:h-80";
+  "mx-auto h-auto min-h-72 w-full max-w-xl rounded-xl border border-[#8690F8]/25 bg-[#030B22]/55 px-8 pb-8 pt-10 shadow-[0_0_40px_rgba(28,78,216,0.16)] backdrop-blur-xl transition-colors duration-300 hover:border-[#8690F8]/45 lg:h-80";
 
 export default function Hero() {
+  const cardsSurfaceRef = useRef<HTMLDivElement | null>(null);
+
   return (
     <section className="-mt-24">
       <div className={frameClass}>
-        <div className="absolute inset-0">
-          <Image
-            src="/hero.jpg"
-            alt=""
-            fill
-            priority
-            sizes="100vw"
-            className="object-cover object-center"
-          />
-          <div className="absolute inset-0 bg-gradient-to-b from-[#030B22]/40 via-[#02040A]/35 to-[#02040A]/55" />
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(28,78,216,0.23)_0%,rgba(3,11,34,0.8)_54%,rgba(2,4,10,0.95)_100%)]" />
-          <div className="absolute inset-0 opacity-25 mix-blend-screen" />
-        </div>
+        <LaserFlow
+          surfaceRef={cardsSurfaceRef}
+          beamPosition={0.5}
+          surfaceLevel={0.56}
+          color="#3847ff"
+          intensity={1.7}
+          beamWidth={1.35}
+          flare={1.45}
+          spread={1.55}
+          spill={1.05}
+          fog={0.36}
+          dust={1.35}
+          streaks={1.4}
+          pulse={1.1}
+          speed={1.0}
+        />
 
         <div className={contentClass}>
           <p className="mx-auto inline-flex rounded-md border border-primary-blue/40 bg-linear-to-b from-[#02040A] to-[#061231] px-4 py-1 text-sm font-semibold text-primary-blue">
@@ -62,7 +71,10 @@ export default function Hero() {
             network, preparing them to become future technology leaders.
           </p>
 
-          <div className="mt-20 grid gap-6 lg:grid-cols-2 lg:gap-7">
+          <div
+            ref={cardsSurfaceRef}
+            className="mt-20 grid gap-6 lg:grid-cols-2 lg:gap-7"
+          >
             {cards.map((card) => (
               <article key={card.title} className={cardClass}>
                 <div className="flex items-center gap-3">
