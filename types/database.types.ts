@@ -876,6 +876,68 @@ export type Database = {
           },
         ];
       };
+      sponsor_applications: {
+        Row: {
+          brand_guidelines_path: string | null;
+          company_description: string;
+          company_name: string;
+          contact_email: string;
+          contact_phone: string;
+          created_at: string;
+          expected_benefits: string;
+          headquarters_address: string;
+          id: string;
+          logo_path: string;
+          reviewed_by: string | null;
+          sponsorship_offer: string;
+          staff_notes: string | null;
+          status: string;
+          updated_at: string;
+        };
+        Insert: {
+          brand_guidelines_path?: string | null;
+          company_description: string;
+          company_name: string;
+          contact_email: string;
+          contact_phone: string;
+          created_at?: string;
+          expected_benefits: string;
+          headquarters_address: string;
+          id?: string;
+          logo_path: string;
+          reviewed_by?: string | null;
+          sponsorship_offer: string;
+          staff_notes?: string | null;
+          status?: string;
+          updated_at?: string;
+        };
+        Update: {
+          brand_guidelines_path?: string | null;
+          company_description?: string;
+          company_name?: string;
+          contact_email?: string;
+          contact_phone?: string;
+          created_at?: string;
+          expected_benefits?: string;
+          headquarters_address?: string;
+          id?: string;
+          logo_path?: string;
+          reviewed_by?: string | null;
+          sponsorship_offer?: string;
+          staff_notes?: string | null;
+          status?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "sponsor_applications_reviewed_by_fkey";
+            columns: ["reviewed_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       sponsors: {
         Row: {
           banner_url: string | null;
@@ -1146,6 +1208,13 @@ export type RegistrationStatus = "registered" | "cancelled" | "waitlisted";
 /** CHECK-constrained values on `email_logs.status`. */
 export type EmailLogStatus = "queued" | "sent" | "failed";
 
+/** CHECK-constrained values on `sponsor_applications.status`. */
+export type SponsorApplicationStatus =
+  | "new"
+  | "in_review"
+  | "accepted"
+  | "rejected";
+
 /** Allowed values for `send_notification(p_audience => ...)`. */
 export type NotificationAudience =
   | "individual"
@@ -1168,6 +1237,7 @@ export type EventAdminStats = Tables<"event_admin_stats">;
 export type Certificate = Tables<"certificates">;
 export type NewsPost = Tables<"news_posts">;
 export type Sponsor = Tables<"sponsors">;
+export type SponsorApplication = Tables<"sponsor_applications">;
 export type Partner = Tables<"partners">;
 export type InternalAnnouncement = Tables<"internal_announcements">;
 export type AnnouncementRecipient = Tables<"announcement_recipients">;
@@ -1187,5 +1257,10 @@ export interface DashboardStats {
 }
 
 /** Storage bucket identifiers configured in Supabase Storage. */
-export type StorageBucket = "avatars" | "cvs" | "certificates" | "site-media";
+export type StorageBucket =
+  | "avatars"
+  | "cvs"
+  | "certificates"
+  | "site-media"
+  | "sponsor-applications";
 
