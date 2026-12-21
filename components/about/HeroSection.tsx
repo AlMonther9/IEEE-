@@ -53,9 +53,19 @@ export default function Hero({ content }: { content: AboutPageContent }) {
 
         <div className={contentClass}>
           {content.hero_badge && (
-            <p className="mx-auto inline-flex rounded-md border border-primary-blue/40 bg-linear-to-b from-[#02040A] to-[#061231] px-4 py-1 text-sm font-semibold text-primary-blue">
-              {content.hero_badge}
-            </p>
+            <div className="mx-auto flex items-center justify-center gap-3.5 sm:gap-4">
+              <span
+                aria-hidden="true"
+                className="h-px w-8 bg-gradient-to-r from-transparent to-[#8690F8]/75 sm:w-12"
+              />
+              <p className="border-b border-primary-blue/55 pb-1 text-xs font-semibold tracking-[0.2em] text-blue-200/95 uppercase sm:text-[13px]">
+                {content.hero_badge}
+              </p>
+              <span
+                aria-hidden="true"
+                className="h-px w-8 bg-gradient-to-l from-transparent to-[#8690F8]/75 sm:w-12"
+              />
+            </div>
           )}
 
           <h1 className="mx-auto mt-6 text-center text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl lg:text-6xl">

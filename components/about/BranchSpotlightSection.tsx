@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, Cpu, Play, Users, X } from "lucide-react";
+import { ArrowRight, CheckCircle2, Play, Users, X } from "lucide-react";
 import { parseActionTracks, parseImpactStats } from "@/services/about.service";
 import type { AboutPageContent } from "@/types/database.types";
 
@@ -150,10 +150,13 @@ export function BranchSpotlightSection({
           </div>
         </div>
 
-        {/* ── About 9 Bottom Tier: Clean Borderless 3-Column Stat Bar ── */}
+        {/* ── About 9 Bottom Tier: Clean Hairline-Ruled 3-Column Stat Bar ── */}
         <div className="mt-10 grid grid-cols-1 gap-8 sm:grid-cols-3 sm:gap-10">
           {impactStats.slice(0, 3).map((stat) => (
-            <div key={`${stat.value}-${stat.label}`}>
+            <div
+              key={`${stat.value}-${stat.label}`}
+              className="border-t border-white/15 pt-5"
+            >
               <p className="text-4xl font-bold tracking-tight tabular-nums text-white sm:text-5xl">
                 {stat.value}
               </p>
@@ -167,49 +170,59 @@ export function BranchSpotlightSection({
         {/* ── Technical Action Tracks & Served Departments (PDF Pages 4, 9–10) ── */}
         {actionTracks.length > 0 && (
           <div className="mt-16 border-t border-white/10 pt-14">
-            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
               <div>
-                <p className="text-xs font-semibold tracking-[0.16em] text-blue-300/80 uppercase">
-                  Technical Tracks &amp; Actions
-                </p>
-                <h3 className="mt-1.5 text-2xl font-bold text-white sm:text-3xl">
+                <div className="inline-flex items-center gap-3">
+                  <span
+                    aria-hidden="true"
+                    className="h-px w-8 bg-primary-blue"
+                  />
+                  <p className="text-xs font-semibold tracking-[0.18em] text-blue-300/90 uppercase">
+                    Technical Tracks &amp; Actions
+                  </p>
+                </div>
+                <h3 className="mt-2 text-2xl font-bold text-white sm:text-3xl">
                   Workshops, seminars &amp; industrial visits
                 </h3>
               </div>
               {departments.length > 0 && (
-                <div className="flex flex-wrap gap-1.5">
-                  {departments.map((dept) => (
-                    <span
-                      key={dept}
-                      className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[11px] font-medium text-white/75"
-                    >
-                      {dept}
-                    </span>
+                <ul className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 border-l-2 border-primary-blue/65 pl-3.5 text-xs font-medium text-white/70">
+                  {departments.map((dept, index) => (
+                    <li key={dept} className="inline-flex items-center gap-3.5">
+                      {index > 0 && (
+                        <span
+                          aria-hidden="true"
+                          className="h-3 w-px bg-white/15"
+                        />
+                      )}
+                      <span>{dept}</span>
+                    </li>
                   ))}
-                </div>
+                </ul>
               )}
             </div>
 
-            <div className="mt-7 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
               {actionTracks.map((track) => (
                 <div
                   key={track.title}
-                  className="rounded-xl border border-white/10 bg-white/[0.025] p-4 transition-colors hover:border-primary-blue/35 hover:bg-white/[0.045]"
+                  className="flex flex-col justify-between border-l-2 border-white/15 bg-white/[0.02] py-3.5 pr-4 pl-4 transition-colors hover:border-primary-blue hover:bg-white/[0.04]"
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <h4 className="text-sm font-semibold text-white">
-                      {track.title}
-                    </h4>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-primary-blue/15 px-2 py-0.5 text-[11px] font-semibold text-blue-300">
-                      <Cpu className="h-3 w-3" aria-hidden="true" />
-                      {track.sessions}
-                    </span>
+                  <div>
+                    <div className="flex items-baseline justify-between gap-2 border-b border-white/10 pb-2.5">
+                      <h4 className="text-sm font-semibold text-white">
+                        {track.title}
+                      </h4>
+                      <span className="shrink-0 font-mono text-xs font-semibold tabular-nums text-blue-300">
+                        {track.sessions}
+                      </span>
+                    </div>
+                    <p className="mt-3 text-xs leading-relaxed text-white/55">
+                      {track.topics}
+                    </p>
                   </div>
-                  <p className="mt-2 text-xs leading-relaxed text-white/55">
-                    {track.topics}
-                  </p>
                   {track.trainees && (
-                    <p className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-primary-yellow/85">
+                    <p className="mt-4 inline-flex items-center gap-1.5 text-xs font-medium text-primary-yellow/85">
                       <Users className="h-3.5 w-3.5" aria-hidden="true" />
                       {track.trainees} participants
                     </p>
@@ -221,13 +234,19 @@ export function BranchSpotlightSection({
         )}
 
         {/* ── Why IEEE Membership Matters (IEEE SVU SB PDF Pages 13–14) ── */}
-        <div className="mt-20 rounded-2xl border border-white/10 bg-white/[0.025] p-6 sm:p-8 lg:p-10">
-          <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
+        <div className="mt-20 border-t border-white/10 pt-14">
+          <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
             <div>
-              <p className="text-xs font-semibold tracking-[0.16em] text-primary-yellow uppercase">
-                IEEE Membership Value
-              </p>
-              <h3 className="mt-1.5 text-2xl font-bold text-white sm:text-3xl">
+              <div className="inline-flex items-center gap-3">
+                <span
+                  aria-hidden="true"
+                  className="h-px w-8 bg-primary-yellow"
+                />
+                <p className="text-xs font-semibold tracking-[0.18em] text-primary-yellow uppercase">
+                  IEEE Membership Value
+                </p>
+              </div>
+              <h3 className="mt-2 text-2xl font-bold text-white sm:text-3xl">
                 {activeBenefits.subtitle}
               </h3>
             </div>
@@ -235,7 +254,7 @@ export function BranchSpotlightSection({
             <div
               role="tablist"
               aria-label="Membership benefit audiences"
-              className="inline-flex flex-wrap gap-1.5 rounded-full border border-white/10 bg-[#030b22]/80 p-1"
+              className="flex flex-wrap items-center gap-6 border-b border-white/12"
             >
               {(["students", "professors", "branch"] as const).map((key) => {
                 const active = audience === key;
@@ -246,10 +265,10 @@ export function BranchSpotlightSection({
                     type="button"
                     aria-selected={active}
                     onClick={() => setAudience(key)}
-                    className={`cursor-pointer rounded-full px-4 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue ${
+                    className={`relative cursor-pointer pb-2.5 text-xs font-semibold tracking-wide transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue ${
                       active
-                        ? "bg-primary-blue text-white"
-                        : "text-white/60 hover:text-white"
+                        ? "text-white after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-primary-yellow"
+                        : "text-white/55 hover:text-white/85"
                     }`}
                   >
                     {MEMBERSHIP_BENEFITS[key].label}
@@ -259,11 +278,11 @@ export function BranchSpotlightSection({
             </div>
           </div>
 
-          <ul className="mt-7 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="mt-8 grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
             {activeBenefits.items.map((benefit) => (
               <li
                 key={benefit}
-                className="flex items-start gap-2.5 rounded-xl border border-white/8 bg-white/[0.02] px-4 py-3 text-sm leading-relaxed text-white/85"
+                className="flex items-start gap-2.5 border-l border-white/15 py-1.5 pl-3.5 text-sm leading-relaxed text-white/85"
               >
                 <CheckCircle2
                   className="mt-0.5 h-4 w-4 shrink-0 text-primary-blue"
