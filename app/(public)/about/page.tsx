@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { connection } from "next/server";
 import Hero from "@/components/about/HeroSection";
 import { BranchStoryTimelineSection } from "@/components/about/BranchStoryTimelineSection";
@@ -20,6 +21,15 @@ import type {
   BoardLeader,
   Committee,
 } from "@/types/database.types";
+
+export const metadata: Metadata = {
+  title: "About Us",
+  description:
+    "Discover the mission, story, executive board, and technical committees of the IEEE South Valley University Student Branch.",
+  alternates: {
+    canonical: "/about",
+  },
+};
 
 export default async function AboutPage() {
   await connection();

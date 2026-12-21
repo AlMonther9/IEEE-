@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import EventHero from '@/components/events/EventHero';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
@@ -9,6 +10,64 @@ import {
 } from '@/services/events.service';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const { id } = await params;
+  const client = await createServerSupabaseClient();
+  let result = UUID_PATTERN.test(id)
+    ? await getEventDetailsById(id, client)
+    : await getEventDetailsBySlug(id, client);
+
+  if (UUID_PATTERN.test(id) && result.error?.code === 'PGRST116') {
+    result = await getEventDetailsBySlug(id, client);
+  }
+
+  if (result.error || !result.data || result.data.status !== 'published') {
+    return {
+      title: 'Event',
+    };
+  }
+
+  const event = result.data;
+  const canonicalPath = `/events/${encodeURIComponent(event.slug || event.id)}`;
+  const description =
+    event.description?.trim().slice(0, 160) ||
+    `Join ${event.title} hosted by IEEE SVU Student Branch.`;
+
+  return {
+    title: event.title,
+    description,
+    alternates: {
+      canonical: canonicalPath,
+    },
+    openGraph: {
+      title: event.title,
+      description,
+      url: canonicalPath,
+      type: 'article',
+      ...(event.cover_image_url
+        ? {
+            images: [
+              {
+                url: event.cover_image_url,
+                alt: event.title,
+              },
+            ],
+          }
+        : {}),
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: event.title,
+      description,
+      ...(event.cover_image_url ? { images: [event.cover_image_url] } : {}),
+    },
+  };
+}
 
 function isRegistrationClosedAt(closesAt: number): boolean {
   return closesAt < Date.now();

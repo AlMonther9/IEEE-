@@ -1,4 +1,4 @@
-const DEFAULT_SITE_URL = "https://ieee-svu-sb.vercel.app";
+const DEFAULT_SITE_URL = "https://ieee-svu-sb.org";
 
 export const CONTACT_EMAIL = "svu.ieee.sb@gmail.com";
 export const CONTACT_MAILTO = `mailto:${CONTACT_EMAIL}`;

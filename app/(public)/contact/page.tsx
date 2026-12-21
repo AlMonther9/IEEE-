@@ -1,5 +1,15 @@
+import type { Metadata } from "next";
 import { Mail } from "lucide-react";
 import { CONTACT_EMAIL, CONTACT_MAILTO } from "@/lib/site-url";
+
+export const metadata: Metadata = {
+    title: "Contact Us",
+    description:
+        "Reach out to the IEEE South Valley University Student Branch for partnerships, events, or student inquiries.",
+    alternates: {
+        canonical: "/contact",
+    },
+};
 
 export default function ContactPage() {
     return (
