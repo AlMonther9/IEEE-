@@ -9,7 +9,7 @@ import { updateSessionWithUser } from "@/lib/supabase/middleware";
  * user, not admin authorization. Role checks remain in pages/services/RLS.
  */
 
-const PROTECTED_SEGMENTS = ["/profile", "/admin"] as const;
+const PROTECTED_SEGMENTS = ["/profile", "/admin", "/dashboard"] as const;
 const AUTH_ONLY_PATHS = ["/login", "/create-account"] as const;
 
 function isExactOrNested(pathname: string, segment: string): boolean {
@@ -56,6 +56,15 @@ function redirectPreservingCookies(
 
 export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
+
+  // Never serve internal PostgREST/RPC schema docs in production.
+  if (pathname === "/openapi.json") {
+    if (process.env.NODE_ENV === "production") {
+      return withNoStore(new NextResponse("Not Found", { status: 404 }));
+    }
+    return NextResponse.next({ request });
+  }
+
   const protectedPath = isProtectedPath(pathname);
   const authOnlyPath = isAuthOnlyPath(pathname);
 
@@ -110,6 +119,6 @@ export const config = {
      * Run on all paths except Next.js internals, static assets, and API
      * endpoints, which do not need a proxy session refresh.
      */
-    "/((?!_next/static|_next/image|favicon.ico|api/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|api/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
   ],
 };
