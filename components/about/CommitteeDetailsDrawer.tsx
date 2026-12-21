@@ -246,13 +246,14 @@ export function CommitteeDetailsDrawer({
             <button
               type="button"
               disabled={isJoinDisabled}
-              onClick={() =>
+              onClick={() => {
+                const targetJoinPath = `/join?committee=${encodeURIComponent(committee.id)}`;
                 router.push(
                   isAuthenticated
-                    ? `/join?committee=${encodeURIComponent(committee.id)}`
-                    : "/create-account"
-                )
-              }
+                    ? targetJoinPath
+                    : `/create-account?next=${encodeURIComponent(targetJoinPath)}&reason=team`
+                );
+              }}
               className="mt-4 h-12 cursor-pointer rounded-md border-0 bg-gradient-yellow-cta text-lg font-semibold text-[#111827] shadow-md transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-65"
             >
               {joinLabel}

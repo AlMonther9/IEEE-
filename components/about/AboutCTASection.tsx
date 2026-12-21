@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState, type JSX } from "react";
 import { Zap } from "lucide-react";
+import { useAuth } from "@/hooks/useAuth";
 import type { AboutPageContent } from "@/types/database.types";
 
 function getSafeHref(raw: string | null | undefined): string {
@@ -14,16 +15,31 @@ function getSafeHref(raw: string | null | undefined): string {
   return "/join";
 }
 
+function resolveJoinAwareHref(baseHref: string, isSignedIn: boolean): string {
+  const isTeamJoinTarget =
+    baseHref === "/join" ||
+    baseHref.startsWith("/join?") ||
+    baseHref === "/create-account";
+
+  if (!isTeamJoinTarget) return baseHref;
+
+  const targetJoinPath = baseHref === "/create-account" ? "/join" : baseHref;
+  if (isSignedIn) return targetJoinPath;
+  return `/create-account?next=${encodeURIComponent(targetJoinPath)}&reason=team`;
+}
+
 export default function AboutUsCtaSection({
   content,
 }: {
   content: AboutPageContent;
 }): JSX.Element {
   const [isHovered, setIsHovered] = useState<boolean>(false);
+  const { user } = useAuth();
 
   const bgUrl =
     content.cta_background_url?.trim() || "/about/about-cta-section.jpg";
-  const ctaHref = getSafeHref(content.cta_button_href);
+  const baseHref = getSafeHref(content.cta_button_href);
+  const ctaHref = resolveJoinAwareHref(baseHref, Boolean(user));
   const isExternal = /^https?:\/\//i.test(ctaHref);
 
   return (

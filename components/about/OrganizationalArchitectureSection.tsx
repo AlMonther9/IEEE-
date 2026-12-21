@@ -380,7 +380,11 @@ export default function OrganizationalArchitectureSection({
               <button
                 type="button"
                 onClick={() =>
-                  router.push(isAuthenticated ? "/join" : "/create-account")
+                  router.push(
+                    isAuthenticated
+                      ? "/join"
+                      : "/create-account?next=/join&reason=team"
+                  )
                 }
                 className="flex w-full cursor-pointer items-center justify-between rounded-xl border border-white/15 bg-white/[0.04] px-4 py-2.5 text-xs font-semibold text-white transition hover:border-primary-blue/60 hover:bg-primary-blue/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue"
               >
@@ -431,13 +435,14 @@ export default function OrganizationalArchitectureSection({
                     <button
                       type="button"
                       disabled={!canJoinSelected}
-                      onClick={() =>
+                      onClick={() => {
+                        const targetJoinPath = `/join?committee=${encodeURIComponent(selectedCommittee.id)}`;
                         router.push(
                           isAuthenticated
-                            ? `/join?committee=${encodeURIComponent(selectedCommittee.id)}`
-                            : "/create-account"
-                        )
-                      }
+                            ? targetJoinPath
+                            : `/create-account?next=${encodeURIComponent(targetJoinPath)}&reason=team`
+                        );
+                      }}
                       className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-gradient-yellow-cta px-5 py-2.5 text-sm font-bold text-[#02040a] shadow-lg shadow-primary-yellow/15 transition hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-yellow disabled:cursor-not-allowed disabled:opacity-55"
                     >
                       {!selectedCommittee.accepting_members
