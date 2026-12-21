@@ -359,11 +359,13 @@ export function ProfileClient({
     userEmail.split("@")[0] ||
     "Account";
   const displayEmail = profile?.email || userEmail;
-  const isMember = Boolean(access?.isMember || memberRecord);
+  const effectiveRole = access?.role ?? profile?.role ?? "user";
+  const isMember = Boolean(access?.isMember ?? effectiveRole !== "user");
   const isStaff = Boolean(access?.isStaff);
-  const roleLabel = formatRoleLabel(access?.role ?? profile?.role);
-  const committeeName =
-    memberRecord?.committees?.name ?? profile?.committees?.name ?? null;
+  const roleLabel = formatRoleLabel(effectiveRole);
+  const committeeName = isMember
+    ? (memberRecord?.committees?.name ?? profile?.committees?.name ?? null)
+    : null;
   const latestApplication = initialApplications[0] ?? null;
 
   const unreadCount = useMemo(
