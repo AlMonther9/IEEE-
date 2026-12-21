@@ -655,6 +655,7 @@ export type Database = {
         Row: {
           capacity: number | null;
           category: string;
+          committee_id: string | null;
           cover_image_url: string | null;
           created_at: string;
           created_by: string | null;
@@ -673,6 +674,7 @@ export type Database = {
         Insert: {
           capacity?: number | null;
           category?: string;
+          committee_id?: string | null;
           cover_image_url?: string | null;
           created_at?: string;
           created_by?: string | null;
@@ -691,6 +693,7 @@ export type Database = {
         Update: {
           capacity?: number | null;
           category?: string;
+          committee_id?: string | null;
           cover_image_url?: string | null;
           created_at?: string;
           created_by?: string | null;
@@ -707,6 +710,13 @@ export type Database = {
           updated_at?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "events_committee_id_fkey";
+            columns: ["committee_id"];
+            isOneToOne: false;
+            referencedRelation: "committees";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "events_created_by_fkey";
             columns: ["created_by"];

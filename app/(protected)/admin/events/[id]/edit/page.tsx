@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getMyAccessContext } from "@/services/auth.service";
+import { getCommittees } from "@/services/committees.service";
 import { getEventDetailsById } from "@/services/events.service";
 import { EventComposerClient } from "@/components/admin/events/EventComposerClient";
 
@@ -19,9 +20,10 @@ export default async function AdminEditEventPage({
   const { id } = await params;
   const supabase = await createServerSupabaseClient();
 
-  const [accessRes, eventRes] = await Promise.all([
+  const [accessRes, eventRes, committeesRes] = await Promise.all([
     getMyAccessContext(supabase),
     getEventDetailsById(id, supabase),
+    getCommittees(undefined, supabase),
   ]);
 
   if (accessRes.error || !accessRes.data.isAdmin) {
@@ -35,6 +37,7 @@ export default async function AdminEditEventPage({
   return (
     <EventComposerClient
       role={accessRes.data.role}
+      committees={committeesRes.error ? [] : committeesRes.data}
       existingEvent={eventRes.data}
       existingSchedules={eventRes.data.event_schedules}
       existingSpeakers={eventRes.data.event_speakers}

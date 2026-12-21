@@ -4,15 +4,18 @@ import { useState, useEffect, useMemo } from 'react';
 import EventCard from '@/components/events/EventCard';
 import FilterBar, {
     type CategoryFilter,
+    type CommitteeFilter,
     type EventStatusFilter,
 } from '@/components/events/FilterBar';
+import { getCommittees } from '@/services/committees.service';
 import { getPublishedEvents } from '@/services/events.service';
-import type { EventRow } from '@/types/database.types';
+import type { Committee, EventRow } from '@/types/database.types';
 
 const EVENTS_PER_PAGE = 8;
 
 export default function EventsPage() {
     const [events, setEvents] = useState<EventRow[]>([]);
+    const [committees, setCommittees] = useState<Committee[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
     const [reloadKey, setReloadKey] = useState(0);
@@ -22,8 +25,8 @@ export default function EventsPage() {
 
     const [activeCategory, setActiveCategory] = useState<CategoryFilter>('All');
     const [searchQuery, setSearchQuery] = useState('');
-    // TODO(#48): Committee filtering disabled — `events` has no `committee_id`
-    // column (see FilterBar), so no committee state/filtering is applied here.
+    const [selectedCommittee, setSelectedCommittee] =
+        useState<CommitteeFilter>('All');
     const [selectedStatus, setSelectedStatus] = useState<EventStatusFilter>('All');
     const [visibleCount, setVisibleCount] = useState(EVENTS_PER_PAGE);
 
@@ -33,14 +36,22 @@ export default function EventsPage() {
         async function loadEvents() {
             setIsLoading(true);
             setErrorMessage(null);
-            const result = await getPublishedEvents();
+            const [eventsResult, committeesResult] = await Promise.all([
+                getPublishedEvents(),
+                getCommittees(),
+            ]);
             // Ignore stale responses after unmount / superseded load.
             if (cancelled) return;
-            if (result.error) {
-                setErrorMessage(result.error.message || 'Failed to load events.');
+            if (!committeesResult.error) {
+                setCommittees(committeesResult.data ?? []);
+            }
+            if (eventsResult.error) {
+                setErrorMessage(
+                    eventsResult.error.message || 'Failed to load events.'
+                );
                 setEvents([]);
             } else {
-                setEvents(result.data ?? []);
+                setEvents(eventsResult.data ?? []);
                 setNow(Date.now());
             }
             setIsLoading(false);
@@ -92,11 +103,24 @@ export default function EventsPage() {
         };
     }, [events]);
 
+    const committeeNameById = useMemo(() => {
+        const map = new Map<string, string>();
+        for (const committee of committees) {
+            map.set(committee.id, committee.name);
+        }
+        return map;
+    }, [committees]);
+
     const filteredEvents = useMemo(() => {
         const query = searchQuery.trim().toLowerCase();
 
         return events.filter((event) => {
             if (activeCategory !== 'All' && event.category !== activeCategory)
+                return false;
+            if (
+                selectedCommittee !== 'All' &&
+                event.committee_id !== selectedCommittee
+            )
                 return false;
             if (selectedStatus !== 'All') {
                 if (now === null) return false;
@@ -110,7 +134,14 @@ export default function EventsPage() {
                 return false;
             return true;
         });
-    }, [events, activeCategory, selectedStatus, searchQuery, now]);
+    }, [
+        events,
+        activeCategory,
+        selectedCommittee,
+        selectedStatus,
+        searchQuery,
+        now,
+    ]);
 
     const visibleEvents = filteredEvents.slice(0, visibleCount);
     const hasMore = visibleCount < filteredEvents.length;
@@ -146,6 +177,12 @@ export default function EventsPage() {
                     searchQuery={searchQuery}
                     onSearchChange={(q) => {
                         setSearchQuery(q);
+                        setVisibleCount(EVENTS_PER_PAGE);
+                    }}
+                    committees={committees}
+                    selectedCommittee={selectedCommittee}
+                    onCommitteeChange={(committeeId) => {
+                        setSelectedCommittee(committeeId);
                         setVisibleCount(EVENTS_PER_PAGE);
                     }}
                     selectedStatus={selectedStatus}
@@ -202,7 +239,17 @@ export default function EventsPage() {
                         {/* Event Cards Grid */}
                         <div className="mt-10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
                             {visibleEvents.map((event) => (
-                                <EventCard key={event.id} event={event} />
+                                <EventCard
+                                    key={event.id}
+                                    event={event}
+                                    committeeName={
+                                        event.committee_id
+                                            ? committeeNameById.get(
+                                                  event.committee_id
+                                              ) ?? null
+                                            : null
+                                    }
+                                />
                             ))}
                         </div>
 
