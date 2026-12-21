@@ -3,11 +3,14 @@ import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import AuthProvider from "@/providers/authProvider";
 import ToastProvider from "@/providers/toastProvider";
+import { getSiteUrl } from "@/lib/site-url";
 
 const jakarta = Plus_Jakarta_Sans({
   variable: "--font-jakarta",
   subsets: ["latin"],
 });
+
+const siteUrl = getSiteUrl();
 
 export const metadata: Metadata = {
   title: {
@@ -17,11 +20,11 @@ export const metadata: Metadata = {
   description: "The official platform for the IEEE South Valley University Student Branch. Empowering future engineers through workshops, hackathons, and a thriving technical community.",
   keywords: ["IEEE", "SVU", "South Valley University", "Student Branch", "Engineering", "Technology", "Hackathon", "Egypt", "Qena"],
   authors: [{ name: "IEEE SVU SB Web Committee" }],
-  metadataBase: new URL("https://ieee-svu-sb.vercel.app"),
+  metadataBase: new URL(siteUrl),
   openGraph: {
     title: "IEEE SVU SB | South Valley University",
     description: "Empowering future engineers through workshops, hackathons, and a thriving technical community.",
-    url: "https://ieee-svu-sb.vercel.app",
+    url: siteUrl,
     siteName: "IEEE SVU SB",
     locale: "en_US",
     type: "website",
