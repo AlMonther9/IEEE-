@@ -535,7 +535,7 @@ export function OverviewClient({ data }: { data: OverviewInitialData }) {
                           <td className="px-3 py-2">
                             {item.kind === "event" ? (
                               <AdminLinkButton
-                                href={`/admin/events?edit=${item.id}`}
+                                href={`/admin/events/${item.id}/edit`}
                                 variant="secondary"
                               >
                                 Edit event

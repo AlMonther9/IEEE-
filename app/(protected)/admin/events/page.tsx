@@ -1,35 +1,48 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getMyAccessContext } from "@/services/auth.service";
-import {
-  AdminCard,
-  AdminEmptyState,
-  AdminLinkButton,
-  AdminPageHeader,
-} from "@/components/admin/ui/AdminPrimitives";
+import { getAllEvents, getEventAdminStats } from "@/services/events.service";
+import { EventsHubClient } from "@/components/admin/events/EventsHubClient";
 
-export const metadata: Metadata = { title: "Events Hub" };
+export const metadata: Metadata = {
+  title: "Events Hub",
+};
 
-export default async function AdminEventsPage() {
+export default async function AdminEventsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string; event?: string }>;
+}) {
+  await connection();
+  const query = await searchParams;
   const supabase = await createServerSupabaseClient();
-  const accessRes = await getMyAccessContext(supabase);
-  const role = accessRes.error ? null : accessRes.data.role;
+
+  const [accessRes, eventsRes, statsRes] = await Promise.all([
+    getMyAccessContext(supabase),
+    getAllEvents(undefined, supabase),
+    getEventAdminStats(undefined, supabase),
+  ]);
+
+  if (accessRes.error || !accessRes.data.isStaff) {
+    redirect("/");
+  }
+
+  const initialTab =
+    query.tab === "attendees" ||
+    query.tab === "certificates" ||
+    query.tab === "analytics"
+      ? query.tab
+      : "all";
 
   return (
-    <>
-      <AdminPageHeader
-        title="Events Hub"
-        subtitle="View event statuses, registrations, attendance, and certificates."
-        role={role}
-      />
-      <AdminCard className="p-6">
-        <AdminEmptyState
-          title="Events Hub workspace (Phase 4)"
-          description="All events table, Create/Edit Event composer, live attendee check-in, PDF certificate issuance, and analytics will be implemented in Phase 4."
-          action={<AdminLinkButton href="/admin">Back to Overview</AdminLinkButton>}
-        />
-      </AdminCard>
-    </>
+    <EventsHubClient
+      access={accessRes.data}
+      initialTab={initialTab}
+      initialEventId={query.event}
+      initialEvents={eventsRes.error ? [] : eventsRes.data}
+      initialEventStats={statsRes.error ? [] : statsRes.data}
+    />
   );
 }
-
