@@ -199,7 +199,7 @@ export default function Navbar() {
               </span>
             )}
             {roleBadge && (
-              <span className="mt-1.5 inline-flex w-fit rounded-full border border-white/20 bg-white/10 px-2.5 py-0.5 text-[10px] font-semibold text-blue-200 backdrop-blur-md">
+              <span className="mt-1.5 inline-flex w-fit border-l-2 border-primary-blue pl-2 text-[11px] font-semibold tracking-wide text-blue-200/90">
                 {roleBadge}
               </span>
             )}

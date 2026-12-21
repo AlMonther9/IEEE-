@@ -111,9 +111,15 @@ export function BranchStoryTimelineSection({
         {/* ── Top-Left Editorial Header (exact Timeline 1 placement) ── */}
         <header className="max-w-2xl text-left">
           {content.story_eyebrow && (
-            <p className="text-xs font-semibold tracking-[0.16em] text-blue-300/80 uppercase">
-              {content.story_eyebrow}
-            </p>
+            <div className="inline-flex items-center gap-3">
+              <span
+                aria-hidden="true"
+                className="h-px w-8 bg-primary-blue"
+              />
+              <p className="text-xs font-semibold tracking-[0.18em] text-blue-300/90 uppercase">
+                {content.story_eyebrow}
+              </p>
+            </div>
           )}
           <h2 className="mt-3 text-3xl font-bold leading-[1.12] tracking-tight text-white sm:text-4xl lg:text-[46px]">
             {content.story_title}
