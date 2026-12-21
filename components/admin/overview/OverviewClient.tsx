@@ -64,21 +64,21 @@ function getApplicationBadge(app: ApplicationWithDetails): {
           label: "Reviewing",
           tone: "primary",
           actionLabel: "Schedule interview",
-          actionHref: `/admin/recruitment?application=${app.id}`,
+          actionHref: `/admin/recruitment/${app.id}?step=interview`,
         };
       }
       return {
         label: "Pending",
         tone: "warning",
         actionLabel: "Review application",
-        actionHref: `/admin/recruitment?application=${app.id}`,
+        actionHref: `/admin/recruitment/${app.id}`,
       };
     case "interviewed":
       return {
         label: "Interviewed",
         tone: "primary",
         actionLabel: "Decide outcome",
-        actionHref: `/admin/recruitment?application=${app.id}`,
+        actionHref: `/admin/recruitment/${app.id}?step=decision`,
       };
     case "active_member":
       return {
@@ -93,7 +93,7 @@ function getApplicationBadge(app: ApplicationWithDetails): {
         label: "Rejected",
         tone: "danger",
         actionLabel: "Review application",
-        actionHref: `/admin/recruitment?application=${app.id}`,
+        actionHref: `/admin/recruitment/${app.id}`,
       };
   }
 }
