@@ -44,6 +44,7 @@ import {
   AdminEmptyState,
   AdminModal,
   AdminPageHeader,
+  AdminSelect,
   AdminTabBar,
   AdminTableContainer,
   type AdminBadgeTone,
@@ -715,16 +716,19 @@ export function SettingsClient({
               />
             </div>
 
-            <select
-              aria-label="Filter subscribers by status"
+            <AdminSelect
+              size="sm"
+              variant="accent"
+              ariaLabel="Filter subscribers by status"
               value={subStatusFilter}
-              onChange={(e) => setSubStatusFilter(e.target.value)}
-              className="h-[34px] cursor-pointer rounded-[7px] border border-[#e2e8f0] bg-white px-3 text-[13px] font-medium text-[#0917a9] focus-visible:border-[#0917a9] focus-visible:outline-none"
-            >
-              <option value="all">All statuses</option>
-              <option value="subscribed">Subscribed</option>
-              <option value="unsubscribed">Unsubscribed</option>
-            </select>
+              onValueChange={setSubStatusFilter}
+              options={[
+                { value: "all", label: "All statuses" },
+                { value: "subscribed", label: "Subscribed" },
+                { value: "unsubscribed", label: "Unsubscribed" },
+              ]}
+              className="w-auto min-w-[150px]"
+            />
           </div>
 
           <div className="mt-4">
@@ -801,17 +805,20 @@ export function SettingsClient({
               />
             </div>
 
-            <select
-              aria-label="Filter email logs by outcome"
+            <AdminSelect
+              size="sm"
+              variant="accent"
+              ariaLabel="Filter email logs by outcome"
               value={logOutcomeFilter}
-              onChange={(e) => setLogOutcomeFilter(e.target.value)}
-              className="h-[34px] cursor-pointer rounded-[7px] border border-[#e2e8f0] bg-white px-3 text-[13px] font-medium text-[#0917a9] focus-visible:border-[#0917a9] focus-visible:outline-none"
-            >
-              <option value="all">All outcomes</option>
-              <option value="sent">Delivered</option>
-              <option value="queued">Queued</option>
-              <option value="failed">Failed</option>
-            </select>
+              onValueChange={setLogOutcomeFilter}
+              options={[
+                { value: "all", label: "All outcomes" },
+                { value: "sent", label: "Delivered" },
+                { value: "queued", label: "Queued" },
+                { value: "failed", label: "Failed" },
+              ]}
+              className="w-auto min-w-[150px]"
+            />
           </div>
 
           <div className="mt-4">
@@ -1459,15 +1466,18 @@ export function SettingsClient({
               <label className="block text-[13px] font-semibold text-[#010318]">
                 Status
               </label>
-              <select
+              <AdminSelect
+                size="md"
+                ariaLabel="Article status"
                 value={newsStatus}
-                onChange={(e) => setNewsStatus(e.target.value as NewsStatus)}
-                className="mt-1 h-[38px] w-full cursor-pointer rounded-[8px] border border-[#e2e8f0] bg-white px-3 text-[13px] text-[#010318]"
-              >
-                <option value="draft">Draft</option>
-                <option value="published">Published</option>
-                <option value="archived">Archived</option>
-              </select>
+                onValueChange={(next) => setNewsStatus(next as NewsStatus)}
+                options={[
+                  { value: "draft", label: "Draft" },
+                  { value: "published", label: "Published" },
+                  { value: "archived", label: "Archived" },
+                ]}
+                className="mt-1"
+              />
             </div>
             <div>
               <label className="block text-[13px] font-semibold text-[#010318]">

@@ -3,7 +3,6 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronDown } from "lucide-react";
 import type { MyAccessContext } from "@/services/auth.service";
 import type { ApplicationWithDetails } from "@/services/membership.service";
 import type { ProfileWithCommittee } from "@/services/profiles.service";
@@ -26,6 +25,7 @@ import {
   AdminKpiCard,
   AdminLinkButton,
   AdminPageHeader,
+  AdminSelect,
   AdminTableContainer,
   formatRoleLabel,
   getRoleBadgeTone,
@@ -428,38 +428,26 @@ export function OverviewClient({ data }: { data: OverviewInitialData }) {
                                 Unavailable
                               </AdminButton>
                             ) : (
-                              <div className="relative inline-flex items-center">
-                                <select
-                                  aria-label={`Change role for ${profile.full_name}`}
-                                  value=""
-                                  onChange={(event) => {
-                                    const nextRole = event.target.value as AppRole;
-                                    if (!nextRole || nextRole === profile.role) {
-                                      return;
-                                    }
-                                    setPendingRoleChange({ profile, nextRole });
-                                  }}
-                                  className="h-[34px] cursor-pointer appearance-none rounded-[6px] border border-[#e2e8f0] bg-white pr-8 pl-3 text-[13px] font-medium text-[#0917a9] transition-colors hover:bg-[#f8fafc] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0917a9]/50"
-                                >
-                                  <option value="" disabled>
-                                    Change role
-                                  </option>
-                                  {ASSIGNABLE_ROLES.map((roleOption) => (
-                                    <option
-                                      key={roleOption}
-                                      value={roleOption}
-                                      disabled={roleOption === profile.role}
-                                    >
-                                      {formatRoleLabel(roleOption)}
-                                      {roleOption === profile.role ? " (current)" : ""}
-                                    </option>
-                                  ))}
-                                </select>
-                                <ChevronDown
-                                  className="pointer-events-none absolute right-2.5 h-3.5 w-3.5 text-[#0917a9]"
-                                  aria-hidden="true"
-                                />
-                              </div>
+                              <AdminSelect
+                                size="sm"
+                                variant="accent"
+                                ariaLabel={`Change role for ${profile.full_name}`}
+                                value=""
+                                placeholder="Change role"
+                                onValueChange={(next) => {
+                                  const nextRole = next as AppRole;
+                                  if (!nextRole || nextRole === profile.role) {
+                                    return;
+                                  }
+                                  setPendingRoleChange({ profile, nextRole });
+                                }}
+                                options={ASSIGNABLE_ROLES.map((roleOption) => ({
+                                  value: roleOption,
+                                  label: `${formatRoleLabel(roleOption)}${roleOption === profile.role ? " (current)" : ""}`,
+                                  disabled: roleOption === profile.role,
+                                }))}
+                                className="w-[140px]"
+                              />
                             )}
                           </td>
                         </tr>

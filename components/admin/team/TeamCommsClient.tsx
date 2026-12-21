@@ -38,6 +38,7 @@ import {
   AdminEmptyState,
   AdminModal,
   AdminPageHeader,
+  AdminSelect,
   AdminTabBar,
   AdminTableContainer,
 } from "@/components/admin/ui/AdminPrimitives";
@@ -706,19 +707,17 @@ export function TeamCommsClient({
                   >
                     Committee *
                   </label>
-                  <select
+                  <AdminSelect
                     id="edit-member-committee"
+                    size="md"
                     value={editCommitteeId}
-                    onChange={(e) => setEditCommitteeId(e.target.value)}
-                    className="mt-1.5 h-[40px] w-full cursor-pointer rounded-[8px] border border-[#e2e8f0] bg-white px-3 text-[13px] font-medium text-[#010318] focus-visible:border-[#0917a9] focus-visible:outline-none"
-                  >
-                    <option value="">Unassigned</option>
-                    {committees.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
+                    onValueChange={setEditCommitteeId}
+                    options={[
+                      { value: "", label: "Unassigned" },
+                      ...committees.map((c) => ({ value: c.id, label: c.name })),
+                    ]}
+                    className="mt-1.5"
+                  />
                   <p className="mt-1 text-[11px] font-medium text-[#595959]">
                     Choose a branch committee
                   </p>
@@ -776,19 +775,21 @@ export function TeamCommsClient({
                   >
                     Member status
                   </label>
-                  <select
+                  <AdminSelect
                     id="edit-member-status"
+                    size="md"
                     value={editStatus}
-                    onChange={(e) =>
-                      setEditStatus(e.target.value as MemberStatus)
+                    onValueChange={(next) =>
+                      setEditStatus(next as MemberStatus)
                     }
-                    className="mt-1.5 h-[40px] w-full cursor-pointer rounded-[8px] border border-[#e2e8f0] bg-white px-3 text-[13px] font-medium text-[#010318] focus-visible:border-[#0917a9] focus-visible:outline-none"
-                  >
-                    <option value="active">Active</option>
-                    <option value="interviewed">Interviewed</option>
-                    <option value="pending_interview">Pending interview</option>
-                    <option value="rejected">Inactive / Rejected</option>
-                  </select>
+                    options={[
+                      { value: "active", label: "Active" },
+                      { value: "interviewed", label: "Interviewed" },
+                      { value: "pending_interview", label: "Pending interview" },
+                      { value: "rejected", label: "Inactive / Rejected" },
+                    ]}
+                    className="mt-1.5"
+                  />
                 </div>
               </div>
 
@@ -974,22 +975,21 @@ export function TeamCommsClient({
               />
             </div>
 
-            <select
-              aria-label="Filter members by committee"
+            <AdminSelect
+              size="sm"
+              variant="accent"
+              ariaLabel="Filter members by committee"
               value={memberCommitteeFilter}
-              onChange={(e) => {
-                setMemberCommitteeFilter(e.target.value);
+              onValueChange={(next) => {
+                setMemberCommitteeFilter(next);
                 setMemberPage(1);
               }}
-              className="h-[34px] cursor-pointer rounded-[7px] border border-[#e2e8f0] bg-white px-3 text-[13px] font-medium text-[#0917a9] focus-visible:border-[#0917a9] focus-visible:outline-none"
-            >
-              <option value="all">All committees</option>
-              {committees.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
+              options={[
+                { value: "all", label: "All committees" },
+                ...committees.map((c) => ({ value: c.id, label: c.name })),
+              ]}
+              className="w-auto min-w-[165px]"
+            />
           </div>
 
           <div className="mt-4">
@@ -1193,18 +1193,20 @@ export function TeamCommsClient({
                     >
                       Audience
                     </label>
-                    <select
+                    <AdminSelect
                       id="ann-audience"
+                      size="md"
                       value={annAudience}
-                      onChange={(e) =>
-                        setAnnAudience(e.target.value as AnnouncementAudience)
+                      onValueChange={(next) =>
+                        setAnnAudience(next as AnnouncementAudience)
                       }
-                      className="mt-1.5 h-[40px] w-full cursor-pointer rounded-[8px] border border-[#e2e8f0] bg-white px-3 text-[13px] font-medium text-[#010318] focus-visible:border-[#0917a9] focus-visible:outline-none"
-                    >
-                      <option value="all">All branch members</option>
-                      <option value="committee">Committee</option>
-                      <option value="selected_members">Individual member</option>
-                    </select>
+                      options={[
+                        { value: "all", label: "All branch members" },
+                        { value: "committee", label: "Committee" },
+                        { value: "selected_members", label: "Individual member" },
+                      ]}
+                      className="mt-1.5"
+                    />
                   </div>
 
                   {annAudience === "committee" && (
@@ -1215,18 +1217,18 @@ export function TeamCommsClient({
                       >
                         Committee
                       </label>
-                      <select
+                      <AdminSelect
                         id="ann-committee"
+                        size="md"
                         value={annCommitteeId}
-                        onChange={(e) => setAnnCommitteeId(e.target.value)}
-                        className="mt-1.5 h-[40px] w-full cursor-pointer rounded-[8px] border border-[#e2e8f0] bg-white px-3 text-[13px] font-medium text-[#010318] focus-visible:border-[#0917a9] focus-visible:outline-none"
-                      >
-                        {committees.map((c) => (
-                          <option key={c.id} value={c.id}>
-                            {c.name}
-                          </option>
-                        ))}
-                      </select>
+                        onValueChange={setAnnCommitteeId}
+                        placeholder="Select a committee"
+                        options={committees.map((c) => ({
+                          value: c.id,
+                          label: c.name,
+                        }))}
+                        className="mt-1.5"
+                      />
                     </div>
                   )}
 
@@ -1238,18 +1240,19 @@ export function TeamCommsClient({
                       >
                         Member
                       </label>
-                      <select
+                      <AdminSelect
                         id="ann-member"
+                        size="md"
                         value={annMemberId}
-                        onChange={(e) => setAnnMemberId(e.target.value)}
-                        className="mt-1.5 h-[40px] w-full cursor-pointer rounded-[8px] border border-[#e2e8f0] bg-white px-3 text-[13px] font-medium text-[#010318] focus-visible:border-[#0917a9] focus-visible:outline-none"
-                      >
-                        {members.map((m) => (
-                          <option key={m.id} value={m.id}>
-                            {m.full_name} ({m.email})
-                          </option>
-                        ))}
-                      </select>
+                        onValueChange={setAnnMemberId}
+                        placeholder="No members available"
+                        disabled={members.length === 0}
+                        options={members.map((m) => ({
+                          value: m.id,
+                          label: `${m.full_name} (${m.email})`,
+                        }))}
+                        className="mt-1.5"
+                      />
                     </div>
                   )}
                 </div>
@@ -1392,20 +1395,22 @@ export function TeamCommsClient({
                     >
                       Audience
                     </label>
-                    <select
+                    <AdminSelect
                       id="notif-audience"
+                      size="md"
                       value={notifAudience}
-                      onChange={(e) =>
-                        setNotifAudience(e.target.value as NotificationAudience)
+                      onValueChange={(next) =>
+                        setNotifAudience(next as NotificationAudience)
                       }
-                      className="mt-1.5 h-[40px] w-full cursor-pointer rounded-[8px] border border-[#e2e8f0] bg-white px-3 text-[13px] font-medium text-[#010318] focus-visible:border-[#0917a9] focus-visible:outline-none"
-                    >
-                      <option value="event_registrants">Event registrants</option>
-                      <option value="committee">Committee</option>
-                      <option value="individual">Individual</option>
-                      <option value="all_members">All branch members</option>
-                      <option value="all_users">All users</option>
-                    </select>
+                      options={[
+                        { value: "event_registrants", label: "Event registrants" },
+                        { value: "committee", label: "Committee" },
+                        { value: "individual", label: "Individual" },
+                        { value: "all_members", label: "All branch members" },
+                        { value: "all_users", label: "All users" },
+                      ]}
+                      className="mt-1.5"
+                    />
                     <p className="mt-1 text-[11px] font-medium text-[#595959]">
                       Choose who receives the notification.
                     </p>
@@ -1422,18 +1427,19 @@ export function TeamCommsClient({
                           Required
                         </span>
                       </label>
-                      <select
+                      <AdminSelect
                         id="notif-event"
+                        size="md"
                         value={notifEventId}
-                        onChange={(e) => setNotifEventId(e.target.value)}
-                        className="mt-1.5 h-[40px] w-full cursor-pointer rounded-[8px] border border-[#e2e8f0] bg-white px-3 text-[13px] font-medium text-[#010318] focus-visible:border-[#0917a9] focus-visible:outline-none"
-                      >
-                        {events.map((ev) => (
-                          <option key={ev.id} value={ev.id}>
-                            {ev.title}
-                          </option>
-                        ))}
-                      </select>
+                        onValueChange={setNotifEventId}
+                        placeholder="No events available"
+                        disabled={events.length === 0}
+                        options={events.map((ev) => ({
+                          value: ev.id,
+                          label: ev.title,
+                        }))}
+                        className="mt-1.5"
+                      />
                       <p className="mt-1 text-[11px] font-medium text-[#595959]">
                         Required only when targeting event registrants.
                       </p>
@@ -1451,18 +1457,18 @@ export function TeamCommsClient({
                           Required
                         </span>
                       </label>
-                      <select
+                      <AdminSelect
                         id="notif-committee"
+                        size="md"
                         value={notifCommitteeId}
-                        onChange={(e) => setNotifCommitteeId(e.target.value)}
-                        className="mt-1.5 h-[40px] w-full cursor-pointer rounded-[8px] border border-[#e2e8f0] bg-white px-3 text-[13px] font-medium text-[#010318] focus-visible:border-[#0917a9] focus-visible:outline-none"
-                      >
-                        {committees.map((c) => (
-                          <option key={c.id} value={c.id}>
-                            {c.name}
-                          </option>
-                        ))}
-                      </select>
+                        onValueChange={setNotifCommitteeId}
+                        placeholder="Select a committee"
+                        options={committees.map((c) => ({
+                          value: c.id,
+                          label: c.name,
+                        }))}
+                        className="mt-1.5"
+                      />
                     </div>
                   )}
 
@@ -1477,18 +1483,19 @@ export function TeamCommsClient({
                           Required
                         </span>
                       </label>
-                      <select
+                      <AdminSelect
                         id="notif-user"
+                        size="md"
                         value={notifUserId}
-                        onChange={(e) => setNotifUserId(e.target.value)}
-                        className="mt-1.5 h-[40px] w-full cursor-pointer rounded-[8px] border border-[#e2e8f0] bg-white px-3 text-[13px] font-medium text-[#010318] focus-visible:border-[#0917a9] focus-visible:outline-none"
-                      >
-                        {profiles.map((p) => (
-                          <option key={p.id} value={p.id}>
-                            {p.full_name} ({p.email})
-                          </option>
-                        ))}
-                      </select>
+                        onValueChange={setNotifUserId}
+                        placeholder="Select an account"
+                        disabled={profiles.length === 0}
+                        options={profiles.map((p) => ({
+                          value: p.id,
+                          label: `${p.full_name} (${p.email})`,
+                        }))}
+                        className="mt-1.5"
+                      />
                     </div>
                   )}
                 </div>
@@ -1770,19 +1777,17 @@ export function TeamCommsClient({
               >
                 Committee
               </label>
-              <select
+              <AdminSelect
                 id="new-member-committee"
+                size="md"
                 value={newMemberCommitteeId}
-                onChange={(e) => setNewMemberCommitteeId(e.target.value)}
-                className="mt-1 h-[38px] w-full cursor-pointer rounded-[8px] border border-[#e2e8f0] bg-white px-3 text-[13px] text-[#010318] focus-visible:border-[#0917a9] focus-visible:outline-none"
-              >
-                <option value="">Unassigned</option>
-                {committees.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
+                onValueChange={setNewMemberCommitteeId}
+                options={[
+                  { value: "", label: "Unassigned" },
+                  ...committees.map((c) => ({ value: c.id, label: c.name })),
+                ]}
+                className="mt-1"
+              />
             </div>
             <div>
               <label

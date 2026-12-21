@@ -14,6 +14,7 @@ import {
   AdminEmptyState,
   AdminModal,
   AdminPageHeader,
+  AdminSelect,
   AdminTableContainer,
   formatRoleLabel,
   getRoleBadgeTone,
@@ -201,19 +202,21 @@ export function RoleManagementClient({
               />
             </div>
 
-            <select
-              aria-label="Filter accounts by role"
+            <AdminSelect
+              size="sm"
+              variant="accent"
+              ariaLabel="Filter accounts by role"
               value={roleFilter}
-              onChange={(e) => setRoleFilter(e.target.value)}
-              className="h-[34px] cursor-pointer rounded-[7px] border border-[#e2e8f0] bg-white px-3 text-[13px] font-medium text-[#0917a9] focus-visible:border-[#0917a9] focus-visible:outline-none"
-            >
-              <option value="all">All roles</option>
-              {ALL_ROLES.map((r) => (
-                <option key={r} value={r}>
-                  {formatRoleLabel(r)}
-                </option>
-              ))}
-            </select>
+              onValueChange={setRoleFilter}
+              options={[
+                { value: "all", label: "All roles" },
+                ...ALL_ROLES.map((r) => ({
+                  value: r,
+                  label: formatRoleLabel(r),
+                })),
+              ]}
+              className="w-auto min-w-[150px]"
+            />
           </div>
 
           <div className="mt-4">
@@ -360,25 +363,20 @@ export function RoleManagementClient({
                 <label htmlFor="modal-next-role" className="text-[#595959]">
                   New role
                 </label>
-                <select
+                <AdminSelect
                   id="modal-next-role"
+                  size="sm"
+                  variant="accent"
                   value={selectedNextRole}
-                  onChange={(e) =>
-                    setSelectedNextRole(e.target.value as AppRole)
+                  onValueChange={(next) =>
+                    setSelectedNextRole(next as AppRole)
                   }
-                  className="h-[36px] cursor-pointer rounded-[7px] border border-[#e2e8f0] bg-white px-3 text-[13px] font-semibold text-[#0917a9] focus-visible:border-[#0917a9] focus-visible:outline-none"
-                >
-                  {ALL_ROLES.map((r) => (
-                    <option
-                      key={r}
-                      value={r}
-                      disabled={r === targetProfile.role}
-                    >
-                      {formatRoleLabel(r)}
-                      {r === targetProfile.role ? " (current)" : ""}
-                    </option>
-                  ))}
-                </select>
+                  options={ALL_ROLES.map((r) => ({
+                    value: r,
+                    label: `${formatRoleLabel(r)}${r === targetProfile.role ? " (current)" : ""}`,
+                    disabled: r === targetProfile.role,
+                  }))}
+                />
               </div>
             </div>
 

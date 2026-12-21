@@ -40,6 +40,7 @@ import {
   AdminLinkButton,
   AdminModal,
   AdminPageHeader,
+  AdminSelect,
   AdminTabBar,
   AdminTableContainer,
   type AdminBadgeTone,
@@ -575,18 +576,21 @@ export function EventsHubClient({
               />
             </div>
 
-            <select
-              aria-label="Filter events by status"
+            <AdminSelect
+              size="sm"
+              variant="accent"
+              ariaLabel="Filter events by status"
               value={eventStatusFilter}
-              onChange={(e) => setEventStatusFilter(e.target.value)}
-              className="h-[34px] cursor-pointer rounded-[7px] border border-[#e2e8f0] bg-white px-3 text-[13px] font-medium text-[#0917a9] focus-visible:border-[#0917a9] focus-visible:outline-none"
-            >
-              <option value="all">All statuses</option>
-              <option value="published">Published</option>
-              <option value="draft">Draft</option>
-              <option value="completed">Completed</option>
-              <option value="cancelled">Cancelled</option>
-            </select>
+              onValueChange={setEventStatusFilter}
+              options={[
+                { value: "all", label: "All statuses" },
+                { value: "published", label: "Published" },
+                { value: "draft", label: "Draft" },
+                { value: "completed", label: "Completed" },
+                { value: "cancelled", label: "Cancelled" },
+              ]}
+              className="w-auto min-w-[145px]"
+            />
 
             {access.isAdmin && (
               <AdminLinkButton href="/admin/events/new" variant="primary">
@@ -748,18 +752,19 @@ export function EventsHubClient({
             <h2 className="text-[20px] font-bold text-[#010318]">
               Registration and attendance
             </h2>
-            <select
-              aria-label="Select event for attendance"
+            <AdminSelect
+              size="sm"
+              ariaLabel="Select event for attendance"
               value={selectedEventId}
-              onChange={(e) => setSelectedEventId(e.target.value)}
-              className="h-[36px] min-w-[240px] cursor-pointer rounded-[7px] border border-[#e2e8f0] bg-white px-3 text-[13px] font-semibold text-[#010318] focus-visible:border-[#0917a9] focus-visible:outline-none"
-            >
-              {events.map((ev) => (
-                <option key={ev.id} value={ev.id}>
-                  {ev.title} ({ev.status})
-                </option>
-              ))}
-            </select>
+              onValueChange={setSelectedEventId}
+              placeholder="No events available"
+              disabled={events.length === 0}
+              options={events.map((ev) => ({
+                value: ev.id,
+                label: `${ev.title} (${ev.status})`,
+              }))}
+              className="min-w-[240px] sm:w-[280px]"
+            />
           </div>
 
           <div className="mt-4 flex flex-wrap items-center gap-2.5">
@@ -778,20 +783,23 @@ export function EventsHubClient({
               />
             </div>
 
-            <select
-              aria-label="Filter by attendance state"
+            <AdminSelect
+              size="sm"
+              variant="accent"
+              ariaLabel="Filter by attendance state"
               value={attendanceFilter}
-              onChange={(e) =>
+              onValueChange={(next) =>
                 setAttendanceFilter(
-                  e.target.value as "all" | "checked_in" | "not_checked_in"
+                  next as "all" | "checked_in" | "not_checked_in"
                 )
               }
-              className="h-[34px] cursor-pointer rounded-[7px] border border-[#e2e8f0] bg-white px-3 text-[13px] font-medium text-[#0917a9] focus-visible:border-[#0917a9] focus-visible:outline-none"
-            >
-              <option value="all">All attendance states</option>
-              <option value="checked_in">Checked in</option>
-              <option value="not_checked_in">Not checked in</option>
-            </select>
+              options={[
+                { value: "all", label: "All attendance states" },
+                { value: "checked_in", label: "Checked in" },
+                { value: "not_checked_in", label: "Not checked in" },
+              ]}
+              className="w-auto min-w-[185px]"
+            />
           </div>
 
           <div className="mt-4">
@@ -883,18 +891,19 @@ export function EventsHubClient({
               <h2 className="text-[20px] font-bold text-[#010318]">
                 Issue an attendee certificate
               </h2>
-              <select
-                aria-label="Select event for certificates"
+              <AdminSelect
+                size="sm"
+                ariaLabel="Select event for certificates"
                 value={selectedEventId}
-                onChange={(e) => setSelectedEventId(e.target.value)}
-                className="h-[36px] min-w-[240px] cursor-pointer rounded-[7px] border border-[#e2e8f0] bg-white px-3 text-[13px] font-semibold text-[#010318] focus-visible:border-[#0917a9] focus-visible:outline-none"
-              >
-                {events.map((ev) => (
-                  <option key={ev.id} value={ev.id}>
-                    {ev.title} ({ev.status})
-                  </option>
-                ))}
-              </select>
+                onValueChange={setSelectedEventId}
+                placeholder="No events available"
+                disabled={events.length === 0}
+                options={events.map((ev) => ({
+                  value: ev.id,
+                  label: `${ev.title} (${ev.status})`,
+                }))}
+                className="min-w-[240px] sm:w-[280px]"
+              />
             </div>
 
             <div className="mt-4 space-y-4">
@@ -905,25 +914,19 @@ export function EventsHubClient({
                 >
                   Recipient
                 </label>
-                <select
+                <AdminSelect
                   id="cert-recipient"
+                  size="md"
                   value={certRecipientId}
-                  onChange={(e) => setCertRecipientId(e.target.value)}
+                  onValueChange={setCertRecipientId}
                   disabled={registrations.length === 0}
-                  className="mt-1.5 h-[40px] w-full cursor-pointer rounded-[8px] border border-[#e2e8f0] bg-white px-3 text-[13px] font-medium text-[#010318] focus-visible:border-[#0917a9] focus-visible:outline-none disabled:bg-[#f8fafc]"
-                >
-                  {registrations.length === 0 ? (
-                    <option value="">No registered attendees for this event</option>
-                  ) : (
-                    registrations.map((r) => (
-                      <option key={r.id} value={r.user_id}>
-                        {r.profiles?.full_name ?? "Attendee"} (
-                        {r.profiles?.email ?? r.user_id})
-                        {isRegistrationCheckedIn(r) ? " · Checked in" : ""}
-                      </option>
-                    ))
-                  )}
-                </select>
+                  placeholder="No registered attendees for this event"
+                  options={registrations.map((r) => ({
+                    value: r.user_id,
+                    label: `${r.profiles?.full_name ?? "Attendee"} (${r.profiles?.email ?? r.user_id})${isRegistrationCheckedIn(r) ? " · Checked in" : ""}`,
+                  }))}
+                  className="mt-1.5"
+                />
               </div>
 
               <div>
@@ -1192,18 +1195,20 @@ export function EventsHubClient({
           >
             Registration status
           </label>
-          <select
+          <AdminSelect
             id="manage-reg-status"
+            size="md"
             value={manageStatus}
-            onChange={(e) =>
-              setManageStatus(e.target.value as RegistrationStatus)
+            onValueChange={(next) =>
+              setManageStatus(next as RegistrationStatus)
             }
-            className="mt-1.5 h-[40px] w-full cursor-pointer rounded-[8px] border border-[#e2e8f0] bg-white px-3 text-[13px] font-medium text-[#010318] focus-visible:border-[#0917a9] focus-visible:outline-none"
-          >
-            <option value="registered">Confirmed (registered)</option>
-            <option value="waitlisted">Waitlisted</option>
-            <option value="cancelled">Cancelled</option>
-          </select>
+            options={[
+              { value: "registered", label: "Confirmed (registered)" },
+              { value: "waitlisted", label: "Waitlisted" },
+              { value: "cancelled", label: "Cancelled" },
+            ]}
+            className="mt-1.5"
+          />
         </div>
       </AdminModal>
 

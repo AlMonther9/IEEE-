@@ -27,6 +27,7 @@ import {
   AdminButton,
   AdminCard,
   AdminPageHeader,
+  AdminSelect,
 } from "@/components/admin/ui/AdminPrimitives";
 
 interface ScheduleDraft {
@@ -542,17 +543,18 @@ export function EventComposerClient({
                 Location *
               </span>
               <div className="mt-1.5 grid grid-cols-1 gap-2.5 sm:grid-cols-[160px_minmax(0,1fr)]">
-                <select
-                  aria-label="Event format"
+                <AdminSelect
+                  size="md"
+                  ariaLabel="Event format"
                   value={locationMode}
-                  onChange={(e) =>
-                    setLocationMode(e.target.value as "offline" | "online")
+                  onValueChange={(next) =>
+                    setLocationMode(next as "offline" | "online")
                   }
-                  className="h-[40px] cursor-pointer rounded-[8px] border border-[#e2e8f0] bg-white px-3 text-[13px] font-medium text-[#010318] focus-visible:border-[#0917a9] focus-visible:outline-none"
-                >
-                  <option value="offline">Offline</option>
-                  <option value="online">Online</option>
-                </select>
+                  options={[
+                    { value: "offline", label: "Offline" },
+                    { value: "online", label: "Online" },
+                  ]}
+                />
                 <input
                   type="text"
                   value={location}
