@@ -5,6 +5,7 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 import {
   DEFAULT_ABOUT_PAGE_CONTENT,
   getAboutPageContent,
+  getAllAboutMilestones,
   getAllBoardLeaders,
 } from "@/services/about.service";
 import { getMyAccessContext } from "@/services/auth.service";
@@ -45,6 +46,7 @@ export default async function AdminSettingsPage({
     committeesRes,
     mediaLists,
     aboutRes,
+    milestonesRes,
     leadersRes,
   ] = await Promise.all([
     getEmailSubscribers({}, supabase),
@@ -66,10 +68,14 @@ export default async function AdminSettingsPage({
           listSiteMedia("about", supabase),
           listSiteMedia("board", supabase),
           listSiteMedia("committees", supabase),
+          listSiteMedia("milestones", supabase),
         ])
       : Promise.resolve([]),
     access.isAdmin
       ? getAboutPageContent(supabase)
+      : Promise.resolve(null),
+    access.isAdmin
+      ? getAllAboutMilestones(supabase)
       : Promise.resolve(null),
     access.isAdmin
       ? getAllBoardLeaders(supabase)
@@ -92,7 +98,12 @@ export default async function AdminSettingsPage({
       : "subscribers";
 
   const aboutSchemaReady = Boolean(
-    aboutRes && !aboutRes.error && leadersRes && !leadersRes.error
+    aboutRes &&
+      !aboutRes.error &&
+      milestonesRes &&
+      !milestonesRes.error &&
+      leadersRes &&
+      !leadersRes.error
   );
 
   return (
@@ -109,6 +120,9 @@ export default async function AdminSettingsPage({
       initialMedia={combinedMedia}
       initialAboutContent={
         aboutRes && !aboutRes.error ? aboutRes.data : DEFAULT_ABOUT_PAGE_CONTENT
+      }
+      initialAboutMilestones={
+        milestonesRes && !milestonesRes.error ? milestonesRes.data : []
       }
       initialBoardLeaders={
         leadersRes && !leadersRes.error ? leadersRes.data : []

@@ -2,12 +2,48 @@
 
 import Image from "next/image";
 import { useState, type JSX } from "react";
+import { Crown, Cpu, Globe, FileText, Users } from "lucide-react";
 import { CommitteeDetailsDrawer } from "@/components/about/CommitteeDetailsDrawer";
 import type {
   AboutPageContent,
   BoardLeader,
+  BoardSlotKey,
   Committee,
 } from "@/types/database.types";
+
+interface ExecutiveSlotDef {
+  slotKey: Exclude<BoardSlotKey, "chairman">;
+  defaultRoleTitle: string;
+  matchPattern: RegExp;
+  Icon: typeof Cpu;
+}
+
+const EXECUTIVE_SLOTS: ExecutiveSlotDef[] = [
+  {
+    slotKey: "vice_technical",
+    defaultRoleTitle: "Vice Technical",
+    matchPattern: /vice[\s-]*(?:chair\s*)?tech(?!.*non)/i,
+    Icon: Cpu,
+  },
+  {
+    slotKey: "vice_non_technical",
+    defaultRoleTitle: "Vice Non-Technical",
+    matchPattern: /non[\s-]*tech/i,
+    Icon: Users,
+  },
+  {
+    slotKey: "web_master",
+    defaultRoleTitle: "Web Master",
+    matchPattern: /web\s*master/i,
+    Icon: Globe,
+  },
+  {
+    slotKey: "secretary",
+    defaultRoleTitle: "Secretary",
+    matchPattern: /secretar/i,
+    Icon: FileText,
+  },
+];
 
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -22,19 +58,33 @@ function getSafeExternalUrl(url: string | null | undefined): string | null {
   return /^https?:\/\//i.test(trimmed) ? trimmed : null;
 }
 
-function LeaderAvatar({
+function LeaderNode({
   leader,
-  sizeClass,
+  fallbackRoleTitle,
+  FallbackIcon,
+  isChairman = false,
 }: {
-  leader: BoardLeader;
-  sizeClass: string;
+  leader: BoardLeader | null;
+  fallbackRoleTitle: string;
+  FallbackIcon: typeof Crown;
+  isChairman?: boolean;
 }) {
-  const hasPhoto = Boolean(leader.avatar_url?.trim());
+  const sizeClass = isChairman
+    ? "h-28 w-28 md:h-40 md:w-40 lg:h-48 lg:w-48"
+    : "h-20 w-20 md:h-28 md:w-28 lg:h-32 lg:w-32";
+
+  const hasPhoto = Boolean(leader?.avatar_url?.trim());
 
   const avatar = (
     <span className="relative inline-flex">
-      <span className="absolute -inset-1 rounded-full border border-primary-blue shadow-lg shadow-primary-blue/50 transition-all duration-200 group-hover:border-primary-yellow group-hover:shadow-primary-yellow/60" />
-      {hasPhoto ? (
+      <span
+        className={`absolute -inset-1 rounded-full border shadow-lg transition-all duration-200 ${
+          leader
+            ? "border-primary-blue shadow-primary-blue/50 group-hover:border-primary-yellow group-hover:shadow-primary-yellow/60"
+            : "border-primary-blue/45 shadow-primary-blue/25 group-hover:border-primary-blue/80"
+        }`}
+      />
+      {leader && hasPhoto ? (
         <Image
           src={leader.avatar_url!}
           alt={`${leader.full_name} portrait`}
@@ -43,33 +93,85 @@ function LeaderAvatar({
           unoptimized
           className={`relative z-10 rounded-full border-2 border-primary-blue object-cover ${sizeClass}`}
         />
+      ) : leader ? (
+        <span
+          aria-hidden="true"
+          className={`relative z-10 flex items-center justify-center rounded-full border-2 border-primary-blue bg-[#081538] font-bold text-white/95 ${
+            isChairman ? "text-2xl md:text-4xl" : "text-xl md:text-2xl"
+          } ${sizeClass}`}
+        >
+          {getInitials(leader.full_name)}
+        </span>
       ) : (
         <span
           aria-hidden="true"
-          className={`relative z-10 flex items-center justify-center rounded-full border-2 border-primary-blue bg-[#081538] text-2xl font-bold text-white/90 md:text-3xl ${sizeClass}`}
+          className={`relative z-10 flex items-center justify-center rounded-full border border-dashed border-primary-blue/55 bg-[#06112e]/90 text-blue-300/80 ${sizeClass}`}
         >
-          {getInitials(leader.full_name)}
+          <FallbackIcon
+            className={isChairman ? "h-10 w-10 md:h-12 md:w-12" : "h-7 w-7 md:h-9 md:w-9"}
+          />
         </span>
       )}
     </span>
   );
 
-  const linkedin = getSafeExternalUrl(leader.linkedin_url);
-  if (linkedin) {
-    return (
-      <a
-        href={linkedin}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label={`${leader.full_name} LinkedIn profile`}
-        className="inline-flex rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue"
-      >
-        {avatar}
-      </a>
-    );
-  }
+  const linkedin = getSafeExternalUrl(leader?.linkedin_url);
 
-  return avatar;
+  return (
+    <article className="group flex flex-col items-center text-center">
+      {linkedin && leader ? (
+        <a
+          href={linkedin}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`${leader.full_name} LinkedIn profile`}
+          className="inline-flex rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue"
+        >
+          {avatar}
+        </a>
+      ) : (
+        avatar
+      )}
+
+      {leader ? (
+        <>
+          <h3
+            className={`mt-3 font-semibold leading-tight text-white ${
+              isChairman
+                ? "text-lg md:text-2xl lg:text-3xl"
+                : "text-sm md:text-base lg:text-lg"
+            }`}
+          >
+            {leader.full_name}
+          </h3>
+          <p
+            className={`mt-1 font-medium text-primary-blue ${
+              isChairman
+                ? "text-sm md:text-lg lg:text-xl"
+                : "text-xs md:text-sm lg:text-base"
+            }`}
+          >
+            {leader.role_title}
+          </p>
+        </>
+      ) : (
+        <>
+          <h3
+            className={`mt-3 font-semibold leading-tight text-white/90 ${
+              isChairman
+                ? "text-lg md:text-2xl lg:text-3xl"
+                : "text-sm md:text-base lg:text-lg"
+            }`}
+          >
+            {fallbackRoleTitle}
+          </h3>
+          <p className="mt-1 text-xs font-medium text-white/45">
+            {isChairman ? "Branch Leadership" : "Executive Board"}
+          </p>
+        </>
+      )}
+    </article>
+  );
 }
 
 export default function OrganizationalArchitectureSection({
@@ -92,19 +194,33 @@ export default function OrganizationalArchitectureSection({
   const selectedCommittee =
     committees.find((c) => c.id === selectedCommitteeId) ?? null;
 
-  const chairmen = leaders.filter((l) => l.tier === "chairman");
-  const executives = leaders.filter((l) => l.tier !== "chairman");
-  const hasLeaders = chairmen.length > 0 || executives.length > 0;
+  // Resolve Chairman + the 4 canonical Executive Board slots:
+  // Vice Technical, Vice Non-Technical, Web Master, Secretary
+  const usedIds = new Set<string>();
 
-  const executiveColsClass =
-    executives.length <= 1
-      ? "grid-cols-1 max-w-xs mx-auto"
-      : executives.length === 2
-        ? "grid-cols-2 max-w-2xl mx-auto"
-        : executives.length === 4
-          ? "grid-cols-2 md:grid-cols-4"
-          : "grid-cols-2 sm:grid-cols-3";
+  const chairmanLeader =
+    leaders.find((l) => l.slot_key === "chairman") ??
+    leaders.find((l) => l.tier === "chairman") ??
+    null;
+  if (chairmanLeader) usedIds.add(chairmanLeader.id);
 
+  const executiveSlotEntries = EXECUTIVE_SLOTS.map((slot) => {
+    const matched =
+      leaders.find((l) => !usedIds.has(l.id) && l.slot_key === slot.slotKey) ??
+      leaders.find(
+        (l) => !usedIds.has(l.id) && slot.matchPattern.test(l.role_title)
+      ) ??
+      null;
+    if (matched) usedIds.add(matched.id);
+    return { slot, leader: matched };
+  });
+
+  // Any additional executive officers beyond the 4 canonical slots
+  const extraExecutives = leaders.filter(
+    (l) => !usedIds.has(l.id) && l.tier !== "chairman"
+  );
+
+  const totalExecCount = executiveSlotEntries.length + extraExecutives.length;
   const showDesktopTree = committees.length >= 2 && committees.length <= 12;
 
   return (
@@ -120,107 +236,102 @@ export default function OrganizationalArchitectureSection({
             </p>
           </header>
 
-          {/* Dynamic Executive Board Hierarchy */}
-          {hasLeaders && (
-            <div className="mt-10 flex flex-col items-center md:mt-12 lg:mt-14">
-              {chairmen.length > 0 && (
-                <div className="flex flex-wrap items-start justify-center gap-8">
-                  {chairmen.map((leader) => (
-                    <article
-                      key={leader.id}
-                      className="group flex flex-col items-center text-center"
-                    >
-                      <LeaderAvatar
-                        leader={leader}
-                        sizeClass="h-28 w-28 md:h-44 md:w-44 lg:h-56 lg:w-56"
-                      />
-                      <h3 className="mt-3 text-lg font-semibold leading-tight text-white md:text-2xl lg:text-3xl">
-                        {leader.full_name}
-                      </h3>
-                      <p className="mt-1 text-sm font-medium text-primary-blue md:text-lg lg:text-2xl">
-                        {leader.role_title}
-                      </p>
-                    </article>
-                  ))}
-                </div>
-              )}
+          {/* Tier 1: Chairman */}
+          <div className="mt-10 flex flex-col items-center md:mt-12 lg:mt-14">
+            <LeaderNode
+              leader={chairmanLeader}
+              fallbackRoleTitle="Chairman"
+              FallbackIcon={Crown}
+              isChairman
+            />
 
-              {chairmen.length > 0 && executives.length > 0 && (
-                <div className="mt-6 flex flex-col items-center md:mt-7 lg:mt-8">
-                  <span className="h-1.5 w-1.5 rounded-full bg-primary-blue md:h-2 md:w-2" />
-                  <span className="h-10 w-px bg-primary-blue md:h-12" />
-                  <span className="h-1.5 w-1.5 rounded-full bg-primary-blue md:h-2 md:w-2" />
-                </div>
-              )}
+            {/* Spine from Chairman -> 4 Executive Officers */}
+            <div className="mt-6 flex flex-col items-center md:mt-7 lg:mt-8">
+              <span className="h-1.5 w-1.5 rounded-full bg-primary-blue md:h-2 md:w-2" />
+              <span className="h-10 w-px bg-primary-blue md:h-12" />
+              <span className="h-1.5 w-1.5 rounded-full bg-primary-blue md:h-2 md:w-2" />
+            </div>
 
-              {executives.length > 0 && (
-                <div className="mt-6 w-full">
-                  <div className="mx-auto w-full max-w-5xl">
-                    {executives.length >= 2 && executives.length <= 4 && (
-                      <div className="relative hidden h-7 sm:block md:h-9">
-                        <span
-                          className="absolute top-0 h-px bg-primary-blue"
-                          style={{
-                            left: `${100 / (executives.length * 2)}%`,
-                            right: `${100 / (executives.length * 2)}%`,
-                          }}
-                        />
-                        <div
-                          className="grid"
-                          style={{
-                            gridTemplateColumns: `repeat(${executives.length}, minmax(0, 1fr))`,
-                          }}
-                        >
-                          {executives.map((leader) => (
-                            <div
-                              key={`${leader.id}-branch`}
-                              className="flex flex-col items-center"
-                            >
-                              <span className="h-6 w-px bg-primary-blue md:h-8" />
-                              <span className="h-1.5 w-1.5 -translate-y-0.5 rounded-full bg-primary-blue md:h-2 md:w-2" />
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
+            {/* Tier 2: Vice Technical | Vice Non-Technical | Web Master | Secretary */}
+            <div className="mt-6 w-full">
+              <div className="mx-auto w-full max-w-5xl">
+                {totalExecCount <= 5 && (
+                  <div className="relative hidden h-9 lg:block">
+                    <span
+                      className="absolute top-0 h-px bg-primary-blue"
+                      style={{
+                        left: `${100 / (totalExecCount * 2)}%`,
+                        right: `${100 / (totalExecCount * 2)}%`,
+                      }}
+                    />
                     <div
-                      className={`mt-5 grid gap-5 md:mt-8 md:gap-6 lg:gap-8 ${executiveColsClass}`}
+                      className="grid"
+                      style={{
+                        gridTemplateColumns: `repeat(${totalExecCount}, minmax(0, 1fr))`,
+                      }}
                     >
-                      {executives.map((leader) => (
-                        <article
-                          key={leader.id}
-                          className="group flex flex-col items-center text-center"
+                      {Array.from({ length: totalExecCount }).map((_, idx) => (
+                        <div
+                          key={`exec-branch-${idx}`}
+                          className="flex flex-col items-center"
                         >
-                          <LeaderAvatar
-                            leader={leader}
-                            sizeClass="h-20 w-20 md:h-28 md:w-28 lg:h-36 lg:w-36"
-                          />
-                          <h3 className="mt-3 text-sm font-semibold leading-tight text-white md:text-lg lg:text-xl">
-                            {leader.full_name}
-                          </h3>
-                          <p className="mt-1 text-xs font-medium text-primary-blue md:text-sm lg:text-lg">
-                            {leader.role_title}
-                          </p>
-                        </article>
+                          <span className="h-8 w-px bg-primary-blue" />
+                          <span className="h-2 w-2 -translate-y-0.5 rounded-full bg-primary-blue" />
+                        </div>
                       ))}
                     </div>
                   </div>
-                </div>
-              )}
-            </div>
-          )}
+                )}
 
-          {/* Dynamic Committees Tree */}
+                <div
+                  className="mt-5 grid grid-cols-2 gap-6 sm:gap-8 lg:mt-7"
+                  style={
+                    totalExecCount <= 5
+                      ? ({
+                          ["--exec-cols" as string]: totalExecCount,
+                        } as React.CSSProperties)
+                      : undefined
+                  }
+                >
+                  <div
+                    className={`col-span-2 grid grid-cols-2 gap-6 sm:gap-8 ${
+                      totalExecCount === 4
+                        ? "lg:grid-cols-4"
+                        : totalExecCount === 5
+                          ? "lg:grid-cols-5"
+                          : "lg:grid-cols-4"
+                    }`}
+                  >
+                    {executiveSlotEntries.map(({ slot, leader }) => (
+                      <LeaderNode
+                        key={slot.slotKey}
+                        leader={leader}
+                        fallbackRoleTitle={slot.defaultRoleTitle}
+                        FallbackIcon={slot.Icon}
+                      />
+                    ))}
+                    {extraExecutives.map((leader) => (
+                      <LeaderNode
+                        key={leader.id}
+                        leader={leader}
+                        fallbackRoleTitle={leader.role_title}
+                        FallbackIcon={Users}
+                      />
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Tier 3: Committees Tree */}
           {committees.length > 0 && (
             <div className="mt-12 md:mt-14">
-              {hasLeaders && (
-                <div className="mb-5 flex flex-col items-center md:mb-6">
-                  <span className="h-1.5 w-1.5 rounded-full bg-primary-blue md:h-2 md:w-2" />
-                  <span className="h-10 w-px bg-primary-blue md:h-12" />
-                  <span className="h-1.5 w-1.5 rounded-full bg-primary-blue md:h-2 md:w-2" />
-                </div>
-              )}
+              <div className="mb-5 flex flex-col items-center md:mb-6">
+                <span className="h-1.5 w-1.5 rounded-full bg-primary-blue md:h-2 md:w-2" />
+                <span className="h-10 w-px bg-primary-blue md:h-12" />
+                <span className="h-1.5 w-1.5 rounded-full bg-primary-blue md:h-2 md:w-2" />
+              </div>
 
               <div className="mx-auto w-full max-w-5xl">
                 {showDesktopTree && (
@@ -280,7 +391,7 @@ export default function OrganizationalArchitectureSection({
                       >
                         <button
                           type="button"
-                          className="group flex w-full cursor-pointer flex-col items-center border-0 bg-transparent p-0 text-white transition-transform duration-200 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue rounded-lg"
+                          className="group flex w-full cursor-pointer flex-col items-center rounded-lg border-0 bg-transparent p-0 text-white transition-transform duration-200 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue"
                           onClick={() => setSelectedCommitteeId(committee.id)}
                           aria-label={`Open ${displayLabel} committee details`}
                         >

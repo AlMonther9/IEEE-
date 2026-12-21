@@ -14,8 +14,57 @@ export type Database = {
   };
   public: {
     Tables: {
+      about_milestones: {
+        Row: {
+          attendees_label: string | null;
+          category: string;
+          created_at: string;
+          description: string;
+          id: string;
+          image_url: string | null;
+          is_active: boolean;
+          sort_order: number;
+          tags: string[];
+          teams_label: string | null;
+          title: string;
+          updated_at: string;
+          year_label: string;
+        };
+        Insert: {
+          attendees_label?: string | null;
+          category?: string;
+          created_at?: string;
+          description: string;
+          id?: string;
+          image_url?: string | null;
+          is_active?: boolean;
+          sort_order?: number;
+          tags?: string[];
+          teams_label?: string | null;
+          title: string;
+          updated_at?: string;
+          year_label: string;
+        };
+        Update: {
+          attendees_label?: string | null;
+          category?: string;
+          created_at?: string;
+          description?: string;
+          id?: string;
+          image_url?: string | null;
+          is_active?: boolean;
+          sort_order?: number;
+          tags?: string[];
+          teams_label?: string | null;
+          title?: string;
+          updated_at?: string;
+          year_label?: string;
+        };
+        Relationships: [];
+      };
       about_page_content: {
         Row: {
+          action_tracks: Json;
           architecture_subtitle: string;
           architecture_title: string;
           cta_background_url: string | null;
@@ -30,14 +79,26 @@ export type Database = {
           hero_title_prefix: string;
           hero_title_suffix: string;
           id: string;
+          impact_stats: Json;
           mission_description: string;
           mission_title: string;
+          spotlight_description: string;
+          spotlight_image_url: string | null;
+          spotlight_title: string;
+          spotlight_video_duration: string;
+          spotlight_video_label: string;
+          spotlight_video_url: string | null;
+          story_departments: string[];
+          story_description: string;
+          story_eyebrow: string;
+          story_title: string;
           updated_at: string;
           updated_by: string | null;
           vision_description: string;
           vision_title: string;
         };
         Insert: {
+          action_tracks?: Json;
           architecture_subtitle?: string;
           architecture_title?: string;
           cta_background_url?: string | null;
@@ -52,14 +113,26 @@ export type Database = {
           hero_title_prefix?: string;
           hero_title_suffix?: string;
           id?: string;
+          impact_stats?: Json;
           mission_description?: string;
           mission_title?: string;
+          spotlight_description?: string;
+          spotlight_image_url?: string | null;
+          spotlight_title?: string;
+          spotlight_video_duration?: string;
+          spotlight_video_label?: string;
+          spotlight_video_url?: string | null;
+          story_departments?: string[];
+          story_description?: string;
+          story_eyebrow?: string;
+          story_title?: string;
           updated_at?: string;
           updated_by?: string | null;
           vision_description?: string;
           vision_title?: string;
         };
         Update: {
+          action_tracks?: Json;
           architecture_subtitle?: string;
           architecture_title?: string;
           cta_background_url?: string | null;
@@ -74,8 +147,19 @@ export type Database = {
           hero_title_prefix?: string;
           hero_title_suffix?: string;
           id?: string;
+          impact_stats?: Json;
           mission_description?: string;
           mission_title?: string;
+          spotlight_description?: string;
+          spotlight_image_url?: string | null;
+          spotlight_title?: string;
+          spotlight_video_duration?: string;
+          spotlight_video_label?: string;
+          spotlight_video_url?: string | null;
+          story_departments?: string[];
+          story_description?: string;
+          story_eyebrow?: string;
+          story_title?: string;
           updated_at?: string;
           updated_by?: string | null;
           vision_description?: string;
@@ -130,6 +214,7 @@ export type Database = {
           is_active: boolean;
           linkedin_url: string | null;
           role_title: string;
+          slot_key: string | null;
           sort_order: number;
           tier: string;
           updated_at: string;
@@ -142,6 +227,7 @@ export type Database = {
           is_active?: boolean;
           linkedin_url?: string | null;
           role_title: string;
+          slot_key?: string | null;
           sort_order?: number;
           tier?: string;
           updated_at?: string;
@@ -154,6 +240,7 @@ export type Database = {
           is_active?: boolean;
           linkedin_url?: string | null;
           role_title?: string;
+          slot_key?: string | null;
           sort_order?: number;
           tier?: string;
           updated_at?: string;
@@ -1366,7 +1453,19 @@ export type NotificationAudience =
 /** CHECK-constrained values on `board_leaders.tier`. */
 export type BoardLeaderTier = "chairman" | "executive";
 
+/** Canonical role slots on `board_leaders.slot_key`. */
+export type BoardSlotKey =
+  | "chairman"
+  | "vice_technical"
+  | "vice_non_technical"
+  | "web_master"
+  | "secretary";
+
+/** CHECK-constrained values on `about_milestones.category`. */
+export type AboutMilestoneCategory = "milestone" | "robotics" | "plus" | "event";
+
 // Row aliases
+export type AboutMilestone = Tables<"about_milestones">;
 export type AboutPageContent = Tables<"about_page_content">;
 export type BoardLeader = Tables<"board_leaders">;
 export type Profile = Tables<"profiles">;

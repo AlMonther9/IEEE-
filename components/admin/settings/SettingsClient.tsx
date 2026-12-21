@@ -29,6 +29,7 @@ import {
 } from "@/services/storage.service";
 import { useToast } from "@/hooks/useToast";
 import type {
+  AboutMilestone,
   AboutPageContent,
   BoardLeader,
   Committee,
@@ -85,6 +86,7 @@ export function SettingsClient({
   initialCommittees,
   initialMedia,
   initialAboutContent,
+  initialAboutMilestones,
   initialBoardLeaders,
   aboutSchemaReady,
 }: {
@@ -97,6 +99,7 @@ export function SettingsClient({
   initialCommittees: Committee[];
   initialMedia: SiteMediaFile[];
   initialAboutContent: AboutPageContent;
+  initialAboutMilestones: AboutMilestone[];
   initialBoardLeaders: BoardLeader[];
   aboutSchemaReady: boolean;
 }) {
@@ -1334,6 +1337,7 @@ export function SettingsClient({
       {activeTab === "about" && access.isAdmin && (
         <AboutUsCmsPanel
           initialContent={initialAboutContent}
+          initialMilestones={initialAboutMilestones}
           initialLeaders={initialBoardLeaders}
           schemaReady={aboutSchemaReady}
         />
