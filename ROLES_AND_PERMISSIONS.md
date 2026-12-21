@@ -31,6 +31,7 @@ The database stores five signed-in roles (`app_role` enum), plus unauthenticated
 | Read published & archived news articles | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | View active sponsors & partners | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Subscribe an email to the newsletter | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Submit a "Become a Sponsor" application (with logo & optional brand guidelines) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 
 ### Account, Profile & Personal Inbox
 | Action | Visitor | User | Member | HR | Admin | Super Admin |
@@ -51,7 +52,7 @@ The database stores five signed-in roles (`app_role` enum), plus unauthenticated
 | View all attendees, change registration status, or remove registration | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ |
 | Check attendees in/out (mark attendance) | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ |
 | Upload & issue PDF certificates to attendees | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ |
-| Create, edit, publish, cancel, or delete events | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ |
+| Create, edit, publish, cancel, or delete events (including schedule, speakers & map link) | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ |
 
 ### Joining IEEE SVU & Member Hub
 | Action | Visitor | User | Member | HR | Admin | Super Admin |
@@ -78,6 +79,7 @@ The database stores five signed-in roles (`app_role` enum), plus unauthenticated
 | Create, edit, or delete committees & toggle recruitment open/closed | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ |
 | Write, publish, archive, or delete news articles | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ |
 | Add, reorder, hide, or delete sponsors & partners | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ |
+| Review, update status/notes on, or delete sponsor applications | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ |
 | Upload public website images (`site-media` bucket) | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ |
 | Change another user's role (`user` / `member` / `hr` / `admin` / `super_admin`) | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ |
 
@@ -116,4 +118,5 @@ Designers and frontend developers should reflect these built-in backend rules in
 | Applicant / Profile CV | `cvs` | PDF, DOC, DOCX | 5 MB | Signed-in user (own) | Owner & HR / Admin (signed link) |
 | Event certificate | `certificates` | PDF | 10 MB | HR / Admin / Super Admin | Recipient & HR / Admin (signed link) |
 | Website media (covers/logos) | `site-media` | JPEG, PNG, WebP | 5 MB | Admin / Super Admin | Public |
+| Sponsor application assets | `sponsor-applications` | PNG, SVG (logo), PDF (guidelines) | 10 MB | Anyone submitting sponsor form | Admin / Super Admin (signed link) |
 

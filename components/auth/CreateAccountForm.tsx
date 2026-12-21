@@ -1,17 +1,43 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
+    AlertCircle,
     BookOpen,
     Building2,
+    CheckCircle2,
     Eye,
     EyeOff,
     Lock,
     Mail,
+    MailCheck,
+    RefreshCw,
     User,
     UserRoundPlus,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { useAuth } from "@/hooks/useAuth";
+import { resendConfirmationEmail, signUp } from "@/services/auth.service";
+
+const RESEND_COOLDOWN_SECONDS = 60;
+
+function getFriendlySignUpError(message?: string | null): string {
+    if (!message) {
+        return "Unable to create your account right now. Please try again.";
+    }
+    if (/already registered|already exists/i.test(message)) {
+        return "An account with this email already exists. Try signing in instead.";
+    }
+    if (/too many requests|rate limit|security purposes|after \d+ seconds/i.test(message)) {
+        return "Please wait a minute before requesting another email.";
+    }
+    if (/network|fetch/i.test(message)) {
+        return "Connection issue. Please check your internet connection and try again.";
+    }
+    return message;
+}
 
 type FieldName =
     | "fullName"
@@ -110,12 +136,38 @@ function validateForm(values: FormValues): FormErrors {
 }
 
 export default function CreateAccountForm() {
+    const router = useRouter();
+    const { user, isLoading: isAuthLoading } = useAuth();
     const [values, setValues] = useState<FormValues>(initialValues);
     const [touched, setTouched] = useState<Partial<Record<FieldName, boolean>>>({});
     const [submitAttempted, setSubmitAttempted] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-    const [submitMessage, setSubmitMessage] = useState("");
+    const [errorMessage, setErrorMessage] = useState("");
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const [pendingConfirmationEmail, setPendingConfirmationEmail] = useState("");
+    const [isResending, setIsResending] = useState(false);
+    const [resendCooldown, setResendCooldown] = useState(0);
+    const [resendFeedback, setResendFeedback] = useState<{
+        type: "success" | "error";
+        message: string;
+    } | null>(null);
+
+    useEffect(() => {
+        if (!isAuthLoading && user) {
+            router.replace("/");
+        }
+    }, [isAuthLoading, router, user]);
+
+    useEffect(() => {
+        if (resendCooldown <= 0) {
+            return;
+        }
+        const intervalId = window.setInterval(() => {
+            setResendCooldown((prev) => (prev <= 1 ? 0 : prev - 1));
+        }, 1000);
+        return () => window.clearInterval(intervalId);
+    }, [resendCooldown]);
 
     const validationErrors = useMemo(() => validateForm(values), [values]);
     const isFormValid = Object.keys(validationErrors).length === 0;
@@ -125,7 +177,8 @@ export default function CreateAccountForm() {
     const handleChange =
         (field: FieldName) => (event: React.ChangeEvent<HTMLInputElement>) => {
             const nextValue = event.target.value;
-            setSubmitMessage("");
+            setErrorMessage("");
+            setResendFeedback(null);
             setValues((prev) => ({
                 ...prev,
                 [field]: nextValue,
@@ -139,16 +192,185 @@ export default function CreateAccountForm() {
         }));
     };
 
-    const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    const handleUseDifferentEmail = () => {
+        setPendingConfirmationEmail("");
+        setResendCooldown(0);
+        setResendFeedback(null);
+        setErrorMessage("");
+        setSubmitAttempted(false);
+        setValues((prev) => ({
+            ...prev,
+            password: "",
+            confirmPassword: "",
+        }));
+    };
+
+    const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         setSubmitAttempted(true);
+        setErrorMessage("");
+        setResendFeedback(null);
 
-        if (!isFormValid) {
+        if (!isFormValid || isSubmitting || Boolean(user)) {
             return;
         }
 
-        setSubmitMessage("All validations passed. Ready for backend integration.");
+        const trimmedEmail = values.email.trim();
+        setIsSubmitting(true);
+
+        try {
+            const emailRedirectTo = `${window.location.origin}/auth/confirm?next=${encodeURIComponent(
+                "/?verified=1"
+            )}`;
+            const result = await signUp({
+                email: trimmedEmail,
+                password: values.password,
+                fullName: values.fullName.trim(),
+                university: values.university.trim(),
+                faculty: values.faculty.trim(),
+                emailRedirectTo,
+            });
+
+            if (result.error) {
+                setErrorMessage(getFriendlySignUpError(result.error.message));
+                return;
+            }
+
+            if (result.data.session) {
+                router.push("/");
+                router.refresh();
+                return;
+            }
+
+            setPendingConfirmationEmail(trimmedEmail);
+            setResendCooldown(RESEND_COOLDOWN_SECONDS);
+        } catch {
+            setErrorMessage("Something went wrong. Please try again.");
+        } finally {
+            setIsSubmitting(false);
+        }
     };
+
+    const handleResendConfirmation = async () => {
+        if (!pendingConfirmationEmail || isResending || resendCooldown > 0) {
+            return;
+        }
+
+        setIsResending(true);
+        setResendFeedback(null);
+
+        try {
+            const emailRedirectTo = `${window.location.origin}/auth/confirm?next=${encodeURIComponent(
+                "/?verified=1"
+            )}`;
+            const result = await resendConfirmationEmail(
+                pendingConfirmationEmail,
+                emailRedirectTo
+            );
+
+            if (result.error) {
+                setResendFeedback({
+                    type: "error",
+                    message: getFriendlySignUpError(result.error.message),
+                });
+                return;
+            }
+
+            setResendCooldown(RESEND_COOLDOWN_SECONDS);
+            setResendFeedback({
+                type: "success",
+                message:
+                    "Confirmation email resent! Please check your inbox and spam folder.",
+            });
+        } catch {
+            setResendFeedback({
+                type: "error",
+                message: "Failed to resend confirmation email. Please try again.",
+            });
+        } finally {
+            setIsResending(false);
+        }
+    };
+
+    if (pendingConfirmationEmail) {
+        return (
+            <div className="rounded-3xl border border-white/30 bg-white/5 p-6 text-center shadow-2xl backdrop-blur-xl sm:p-8">
+                <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-emerald-400/35 bg-emerald-500/15 text-emerald-300">
+                    <MailCheck className="h-7 w-7" aria-hidden="true" />
+                </div>
+
+                <h2 className="text-2xl font-bold text-white">Check Your Email</h2>
+                <p className="mt-3 text-sm leading-relaxed text-slate-300">
+                    We sent a verification link to{" "}
+                    <span className="break-all font-semibold text-white">
+                        {pendingConfirmationEmail}
+                    </span>
+                    . Open the link in your inbox (or spam folder) to activate your IEEE SVU
+                    account.
+                </p>
+
+                <button
+                    type="button"
+                    onClick={handleResendConfirmation}
+                    disabled={isResending || resendCooldown > 0}
+                    className="mt-6 cursor-pointer inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-yellow-cta px-6 text-sm font-bold text-slate-900 shadow-lg transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-65"
+                >
+                    <RefreshCw
+                        className={`h-4 w-4 ${isResending ? "animate-spin" : ""}`}
+                        aria-hidden="true"
+                    />
+                    {isResending
+                        ? "Resending confirmation..."
+                        : resendCooldown > 0
+                          ? `Resend confirmation email (${resendCooldown}s)`
+                          : "Resend confirmation email"}
+                </button>
+
+                {resendFeedback && (
+                    <div
+                        role={resendFeedback.type === "error" ? "alert" : "status"}
+                        className={`mt-4 flex items-start gap-2.5 rounded-xl border px-4 py-3 text-left text-sm leading-relaxed ${
+                            resendFeedback.type === "success"
+                                ? "border-emerald-400/35 bg-emerald-500/15 text-emerald-200"
+                                : "border-red-400/40 bg-red-500/15 text-red-200"
+                        }`}
+                    >
+                        {resendFeedback.type === "success" ? (
+                            <CheckCircle2
+                                className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300"
+                                aria-hidden="true"
+                            />
+                        ) : (
+                            <AlertCircle
+                                className="mt-0.5 h-4 w-4 shrink-0 text-red-300"
+                                aria-hidden="true"
+                            />
+                        )}
+                        <span>{resendFeedback.message}</span>
+                    </div>
+                )}
+
+                <div className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 border-t border-white/15 pt-5 text-sm">
+                    <button
+                        type="button"
+                        onClick={handleUseDifferentEmail}
+                        className="cursor-pointer font-medium text-slate-300 transition hover:text-white"
+                    >
+                        Use a different email
+                    </button>
+                    <span className="text-white/25" aria-hidden="true">
+                        •
+                    </span>
+                    <Link
+                        href="/login"
+                        className="font-semibold text-primary-yellow transition hover:underline"
+                    >
+                        Go to Sign In
+                    </Link>
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div className="rounded-3xl border border-white/30 bg-white/5 p-6 shadow-2xl backdrop-blur-xl sm:p-8">
@@ -315,15 +537,28 @@ export default function CreateAccountForm() {
 
                 <button
                     type="submit"
-                    disabled={!isFormValid}
-                    className="mt-5 inline-flex h-14 w-full items-center justify-center gap-2.5 rounded-2xl bg-gradient-yellow-cta px-6 text-lg font-bold text-slate-900 shadow-lg transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-65"
+                    disabled={!isFormValid || isSubmitting || Boolean(user)}
+                    className="mt-5 cursor-pointer inline-flex h-14 w-full items-center justify-center gap-2.5 rounded-2xl bg-gradient-yellow-cta px-6 text-lg font-bold text-slate-900 shadow-lg transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-65"
                 >
                     <UserRoundPlus className="h-5 w-5" />
-                    Create Account
+                    {user
+                        ? "Redirecting..."
+                        : isSubmitting
+                          ? "Creating Account..."
+                          : "Create Account"}
                 </button>
 
-                {submitMessage && (
-                    <p className="mt-3 text-center text-sm text-emerald-300">{submitMessage}</p>
+                {errorMessage && (
+                    <div
+                        role="alert"
+                        className="mt-3 flex items-start gap-2.5 rounded-xl border border-red-400/40 bg-red-500/15 px-4 py-3 text-sm leading-relaxed text-red-200"
+                    >
+                        <AlertCircle
+                            className="mt-0.5 h-4 w-4 shrink-0 text-red-300"
+                            aria-hidden="true"
+                        />
+                        <span>{errorMessage}</span>
+                    </div>
                 )}
             </form>
         </div>

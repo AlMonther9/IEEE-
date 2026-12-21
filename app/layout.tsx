@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
-import Footer from "@/components/layout/Footer";
-import Navbar from "@/components/layout/Navbar";
+import AuthProvider from "@/providers/authProvider";
+import ToastProvider from "@/providers/toastProvider";
 
 const jakarta = Plus_Jakarta_Sans({
   variable: "--font-jakarta",
@@ -39,11 +39,9 @@ export default function RootLayout({
         suppressHydrationWarning
         className={`${jakarta.variable} ${jakarta.className} antialiased bg-gradient-main`}
       >
-        <Navbar />
-        <main className="min-h-screen pt-24">
-          {children}
-        </main>
-        <Footer />
+        <AuthProvider>
+          <ToastProvider>{children}</ToastProvider>
+        </AuthProvider>
       </body>
     </html>
   );

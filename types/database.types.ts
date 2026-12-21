@@ -322,6 +322,108 @@ export type Database = {
           },
         ];
       };
+      event_schedules: {
+        Row: {
+          created_at: string;
+          details: string | null;
+          event_id: string;
+          id: string;
+          sort_order: number;
+          time_label: string;
+          title: string;
+          updated_at: string;
+        };
+        Insert: {
+          created_at?: string;
+          details?: string | null;
+          event_id: string;
+          id?: string;
+          sort_order?: number;
+          time_label: string;
+          title: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          details?: string | null;
+          event_id?: string;
+          id?: string;
+          sort_order?: number;
+          time_label?: string;
+          title?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "event_schedules_event_id_fkey";
+            columns: ["event_id"];
+            isOneToOne: false;
+            referencedRelation: "event_admin_stats";
+            referencedColumns: ["event_id"];
+          },
+          {
+            foreignKeyName: "event_schedules_event_id_fkey";
+            columns: ["event_id"];
+            isOneToOne: false;
+            referencedRelation: "events";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      event_speakers: {
+        Row: {
+          avatar_url: string | null;
+          bio: string | null;
+          created_at: string;
+          event_id: string;
+          id: string;
+          linkedin_url: string | null;
+          name: string;
+          role: string;
+          sort_order: number;
+          updated_at: string;
+        };
+        Insert: {
+          avatar_url?: string | null;
+          bio?: string | null;
+          created_at?: string;
+          event_id: string;
+          id?: string;
+          linkedin_url?: string | null;
+          name: string;
+          role: string;
+          sort_order?: number;
+          updated_at?: string;
+        };
+        Update: {
+          avatar_url?: string | null;
+          bio?: string | null;
+          created_at?: string;
+          event_id?: string;
+          id?: string;
+          linkedin_url?: string | null;
+          name?: string;
+          role?: string;
+          sort_order?: number;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "event_speakers_event_id_fkey";
+            columns: ["event_id"];
+            isOneToOne: false;
+            referencedRelation: "event_admin_stats";
+            referencedColumns: ["event_id"];
+          },
+          {
+            foreignKeyName: "event_speakers_event_id_fkey";
+            columns: ["event_id"];
+            isOneToOne: false;
+            referencedRelation: "events";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       events: {
         Row: {
           capacity: number | null;
@@ -333,6 +435,7 @@ export type Database = {
           ends_at: string | null;
           id: string;
           location: string | null;
+          location_map_url: string | null;
           registration_deadline: string | null;
           slug: string;
           starts_at: string;
@@ -350,6 +453,7 @@ export type Database = {
           ends_at?: string | null;
           id?: string;
           location?: string | null;
+          location_map_url?: string | null;
           registration_deadline?: string | null;
           slug: string;
           starts_at: string;
@@ -367,6 +471,7 @@ export type Database = {
           ends_at?: string | null;
           id?: string;
           location?: string | null;
+          location_map_url?: string | null;
           registration_deadline?: string | null;
           slug?: string;
           starts_at?: string;
@@ -771,6 +876,68 @@ export type Database = {
           },
         ];
       };
+      sponsor_applications: {
+        Row: {
+          brand_guidelines_path: string | null;
+          company_description: string;
+          company_name: string;
+          contact_email: string;
+          contact_phone: string;
+          created_at: string;
+          expected_benefits: string;
+          headquarters_address: string;
+          id: string;
+          logo_path: string;
+          reviewed_by: string | null;
+          sponsorship_offer: string;
+          staff_notes: string | null;
+          status: string;
+          updated_at: string;
+        };
+        Insert: {
+          brand_guidelines_path?: string | null;
+          company_description: string;
+          company_name: string;
+          contact_email: string;
+          contact_phone: string;
+          created_at?: string;
+          expected_benefits: string;
+          headquarters_address: string;
+          id?: string;
+          logo_path: string;
+          reviewed_by?: string | null;
+          sponsorship_offer: string;
+          staff_notes?: string | null;
+          status?: string;
+          updated_at?: string;
+        };
+        Update: {
+          brand_guidelines_path?: string | null;
+          company_description?: string;
+          company_name?: string;
+          contact_email?: string;
+          contact_phone?: string;
+          created_at?: string;
+          expected_benefits?: string;
+          headquarters_address?: string;
+          id?: string;
+          logo_path?: string;
+          reviewed_by?: string | null;
+          sponsorship_offer?: string;
+          staff_notes?: string | null;
+          status?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "sponsor_applications_reviewed_by_fkey";
+            columns: ["reviewed_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       sponsors: {
         Row: {
           banner_url: string | null;
@@ -1041,6 +1208,13 @@ export type RegistrationStatus = "registered" | "cancelled" | "waitlisted";
 /** CHECK-constrained values on `email_logs.status`. */
 export type EmailLogStatus = "queued" | "sent" | "failed";
 
+/** CHECK-constrained values on `sponsor_applications.status`. */
+export type SponsorApplicationStatus =
+  | "new"
+  | "in_review"
+  | "accepted"
+  | "rejected";
+
 /** Allowed values for `send_notification(p_audience => ...)`. */
 export type NotificationAudience =
   | "individual"
@@ -1055,12 +1229,15 @@ export type Committee = Tables<"committees">;
 export type Member = Tables<"members">;
 export type MembershipApplication = Tables<"membership_applications">;
 export type EventRow = Tables<"events">;
+export type EventSchedule = Tables<"event_schedules">;
+export type EventSpeaker = Tables<"event_speakers">;
 export type EventRegistration = Tables<"event_registrations">;
 export type EventAttendance = Tables<"event_attendance">;
 export type EventAdminStats = Tables<"event_admin_stats">;
 export type Certificate = Tables<"certificates">;
 export type NewsPost = Tables<"news_posts">;
 export type Sponsor = Tables<"sponsors">;
+export type SponsorApplication = Tables<"sponsor_applications">;
 export type Partner = Tables<"partners">;
 export type InternalAnnouncement = Tables<"internal_announcements">;
 export type AnnouncementRecipient = Tables<"announcement_recipients">;
@@ -1080,5 +1257,10 @@ export interface DashboardStats {
 }
 
 /** Storage bucket identifiers configured in Supabase Storage. */
-export type StorageBucket = "avatars" | "cvs" | "certificates" | "site-media";
+export type StorageBucket =
+  | "avatars"
+  | "cvs"
+  | "certificates"
+  | "site-media"
+  | "sponsor-applications";
 

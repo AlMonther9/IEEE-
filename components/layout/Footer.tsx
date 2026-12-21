@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { TextHoverEffect } from "@/components/ui/text-hover-effect";
+import { NewsletterForm } from "@/components/layout/NewsletterForm";
 import {
     Facebook,
     Instagram,
@@ -112,31 +113,7 @@ export default function Footer() {
                     </div>
                 </div>
 
-                <form aria-label="Newsletter Subscription" className="max-w-xs">
-                    <h3 className="text-xl sm:text-2xl font-semibold leading-tight mb-4 sm:mb-5">
-                        Stay Updated
-                    </h3>
-                    <p className="text-xs leading-relaxed text-white/85 mb-4">
-                        Subscribe to our newsletter for the latest news
-                        <br />
-                        and updates
-                    </p>
-                    <div className="w-full sm:max-w-sm">
-                        <input
-                            type="email"
-                            placeholder="Enter your email"
-                            aria-label="Email address for newsletter"
-                            required
-                            className="w-full h-10 sm:h-12 rounded-lg border border-primary-blue/30 bg-gradient-input px-4 sm:px-5 text-sm text-white placeholder:text-gray-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue"
-                        />
-                        <button
-                            type="submit"
-                            className="mt-3 cursor-pointer h-10 sm:h-12 w-full rounded-lg bg-gradient-blue-cta text-sm font-medium hover:opacity-90 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue focus-visible:ring-offset-2 focus-visible:ring-offset-gradient-secondary"
-                        >
-                            Subscribe
-                        </button>
-                    </div>
-                </form>
+                <NewsletterForm />
             </div>
 
             {/* TextHoverEffect – sits below content, above bottom bar */}

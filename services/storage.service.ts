@@ -192,10 +192,157 @@ export async function uploadSiteMedia(
   return ok({ path, publicUrl: data.publicUrl });
 }
 
+export interface SiteMediaFile {
+  name: string;
+  path: string;
+  publicUrl: string;
+  createdAt: string | null;
+  size: number | null;
+}
+
+/**
+ * Lists public site media files in the `site-media` bucket (optionally under a folder).
+ *
+ * @access Admin (`admin`, `super_admin`)
+ * @param folder - Optional subfolder (e.g. `"events"`, `"news"`, `"sponsors"`, or `""` for root).
+ * @param client - Optional Supabase client (defaults to browser client).
+ * @returns Array of `SiteMediaFile` objects with resolved public URLs.
+ */
+export async function listSiteMedia(
+  folder = "",
+  client?: TypedSupabaseClient
+): Promise<ServiceResult<SiteMediaFile[]>> {
+  const supabase = resolveClient(client);
+  const cleanFolder = folder.replace(/^\/+|\/+$/g, "");
+  const { data, error } = await supabase.storage
+    .from("site-media")
+    .list(cleanFolder, {
+      limit: 100,
+      sortBy: { column: "created_at", order: "desc" },
+    });
+
+  if (error) {
+    return fail(error, "Failed to list site media files.");
+  }
+
+  const files: SiteMediaFile[] = (data ?? [])
+    .filter((entry) => Boolean(entry.id))
+    .map((entry) => {
+      const path = cleanFolder ? `${cleanFolder}/${entry.name}` : entry.name;
+      const { data: urlData } = supabase.storage
+        .from("site-media")
+        .getPublicUrl(path);
+      return {
+        name: entry.name,
+        path,
+        publicUrl: urlData.publicUrl,
+        createdAt: entry.created_at ?? null,
+        size:
+          typeof entry.metadata?.size === "number" ? entry.metadata.size : null,
+      };
+    });
+
+  return ok(files);
+}
+
+/**
+ * Uploads a sponsor applicant's company logo (`logo.png` or `logo.svg`) into the
+ * private `sponsor-applications` bucket under `{applicationId}/logo.(png|svg)`.
+ *
+ * @access Public (`anon` and `authenticated`)
+ * @param applicationId - Client-generated UUID for the sponsor application.
+ * @param file - PNG or SVG logo file (max 10 MB).
+ * @param client - Optional Supabase client (defaults to browser client).
+ * @returns `{ path }` matching the table's `sponsor_app_logo_path` check constraint.
+ */
+export async function uploadSponsorApplicationLogo(
+  applicationId: string,
+  file: File,
+  client?: TypedSupabaseClient
+): Promise<ServiceResult<PrivateUploadResult>> {
+  const supabase = resolveClient(client);
+  const isSvg =
+    file.type === "image/svg+xml" || file.name.toLowerCase().endsWith(".svg");
+  const ext = isSvg ? "svg" : "png";
+  const path = `${applicationId}/logo.${ext}`;
+
+  const { error } = await supabase.storage
+    .from("sponsor-applications")
+    .upload(path, file, {
+      upsert: false,
+      contentType: file.type || (isSvg ? "image/svg+xml" : "image/png"),
+    });
+
+  if (error) {
+    return fail(error, "Failed to upload company logo.");
+  }
+
+  return ok({ path });
+}
+
+/**
+ * Uploads a sponsor applicant's optional brand guidelines PDF into the private
+ * `sponsor-applications` bucket at `{applicationId}/brand-guidelines.pdf`.
+ *
+ * @access Public (`anon` and `authenticated`)
+ * @param applicationId - Client-generated UUID for the sponsor application.
+ * @param file - PDF brand guidelines file (max 10 MB).
+ * @param client - Optional Supabase client (defaults to browser client).
+ * @returns `{ path }` matching `sponsor_app_brand_path`.
+ */
+export async function uploadSponsorApplicationGuidelines(
+  applicationId: string,
+  file: File,
+  client?: TypedSupabaseClient
+): Promise<ServiceResult<PrivateUploadResult>> {
+  const supabase = resolveClient(client);
+  const path = `${applicationId}/brand-guidelines.pdf`;
+
+  const { error } = await supabase.storage
+    .from("sponsor-applications")
+    .upload(path, file, {
+      upsert: false,
+      contentType: file.type || "application/pdf",
+    });
+
+  if (error) {
+    return fail(error, "Failed to upload brand guidelines PDF.");
+  }
+
+  return ok({ path });
+}
+
+/**
+ * Generates a temporary signed URL to view or download a private sponsor application
+ * logo or brand guidelines PDF from the `sponsor-applications` bucket.
+ *
+ * @access Admin (`admin`, `super_admin`)
+ * @param path - Storage object path (e.g. `{applicationId}/logo.png`).
+ * @param expiresInSeconds - URL validity in seconds (default 300s = 5 min).
+ * @param client - Optional Supabase client (defaults to browser client).
+ * @returns Temporary signed URL string.
+ */
+export async function getSponsorApplicationFileSignedUrl(
+  path: string,
+  expiresInSeconds = 300,
+  client?: TypedSupabaseClient
+): Promise<ServiceResult<string>> {
+  const supabase = resolveClient(client);
+  const { data, error } = await supabase.storage
+    .from("sponsor-applications")
+    .createSignedUrl(path, expiresInSeconds);
+
+  if (error || !data?.signedUrl) {
+    return fail(error, "Failed to generate sponsor asset link.");
+  }
+
+  return ok(data.signedUrl);
+}
+
 /**
  * Deletes an object from one of the configured Supabase Storage buckets.
  *
- * @access Authenticated (own files in `avatars`/`cvs`) | Staff (`certificates`) | Admin (`site-media`)
+ * @access Authenticated (own files in `avatars`/`cvs`) | Staff (`certificates`) | Admin (`site-media`, `sponsor-applications`)
  * @param bucket - Target bucket name.
  * @param path - Storage object path to remove.
  * @param client - Optional Supabase client (defaults to browser client).

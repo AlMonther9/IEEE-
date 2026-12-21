@@ -1,8 +1,15 @@
 'use client';
 
 import Image from 'next/image';
-import { useMemo, useState, type JSX } from 'react';
+import { useEffect, useMemo, useState, type JSX } from 'react';
 import { CommitteeDetailsDrawer } from '@/components/about/CommitteeDetailsDrawer';
+import {
+  getCurrentUser,
+  getMyAccessContext,
+  type MyAccessContext,
+} from '@/services/auth.service';
+import { getCommittees } from '@/services/committees.service';
+import type { Committee } from '@/types/database.types';
 import {
   committeeDetails,
   committeeOrder,
@@ -14,13 +21,108 @@ const leaderAvatarPath = '/Ellipse%2017.svg';
 const leaderName = 'Ahmed Mohammed';
 const viceRoles: string[] = ['Vice Tech', 'Vice Non-Tech', 'Secretary'];
 
+function normalizeCommitteeName(name: string): string {
+  return name.toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+function findLiveCommittee(
+  committeeCode: CommitteeCode,
+  committees: Committee[],
+): Committee | undefined {
+  const detail = committeeDetails[committeeCode];
+  const normalizedNames = new Set(
+    [
+      detail.id,
+      detail.name,
+      detail.fullName,
+      `${detail.name} committee`,
+      `${detail.fullName} committee`,
+    ].map(normalizeCommitteeName),
+  );
+
+  return committees.find((committee) =>
+    normalizedNames.has(normalizeCommitteeName(committee.name)),
+  );
+}
+
 export default function OrganizationalArchitectureSection(): JSX.Element {
   const [isDrawerOpen, setIsDrawerOpen] = useState<boolean>(false);
   const [selectedCommittee, setSelectedCommittee] = useState<CommitteeCode>('PR');
+  const [committees, setCommittees] = useState<Committee[]>([]);
+  const [access, setAccess] = useState<MyAccessContext | null>(null);
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
+  const [authStatusLoaded, setAuthStatusLoaded] = useState<boolean>(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
-  const committee: CommitteeDetail = useMemo((): CommitteeDetail => {
-    return committeeDetails[selectedCommittee];
-  }, [selectedCommittee]);
+  useEffect(() => {
+    let isMounted = true;
+
+    const loadCommitteesAndAccess = async (): Promise<void> => {
+      try {
+        const [committeeResult, userResult] = await Promise.all([
+          getCommittees(),
+          getCurrentUser(),
+        ]);
+        if (!isMounted) return;
+
+        const errors: string[] = [];
+        if (committeeResult.error) {
+          errors.push(committeeResult.error.message);
+        } else {
+          setCommittees(committeeResult.data);
+        }
+
+        if (userResult.error) {
+          errors.push(userResult.error.message);
+          setLoadError(errors.join(' '));
+          return;
+        }
+
+        const user = userResult.data;
+        setIsAuthenticated(Boolean(user));
+        if (!user) {
+          setAccess(null);
+        } else {
+          const accessResult = await getMyAccessContext();
+          if (!isMounted) return;
+
+          if (accessResult.error) {
+            errors.push(accessResult.error.message);
+          } else {
+            setAccess(accessResult.data);
+          }
+        }
+
+        if (errors.length > 0) {
+          setLoadError(errors.join(' '));
+        }
+      } catch (error) {
+        if (!isMounted) return;
+        setLoadError(
+          error instanceof Error ? error.message : 'Failed to load committee information.',
+        );
+      } finally {
+        if (isMounted) {
+          setAuthStatusLoaded(true);
+        }
+      }
+    };
+
+    void loadCommitteesAndAccess();
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  const liveCommittee = useMemo(
+    () => findLiveCommittee(selectedCommittee, committees),
+    [selectedCommittee, committees],
+  );
+  const committee: CommitteeDetail = useMemo(() => {
+    const detail = committeeDetails[selectedCommittee];
+    const description = liveCommittee?.description?.trim();
+    return description ? { ...detail, about: description } : detail;
+  }, [selectedCommittee, liveCommittee]);
 
   const handleCommitteeOpen = (committeeCode: CommitteeCode): void => {
     setSelectedCommittee(committeeCode);
@@ -166,12 +268,22 @@ export default function OrganizationalArchitectureSection(): JSX.Element {
               </ul>
             </div>
           </div>
+          {loadError && (
+            <p role="alert" className="mt-4 text-center text-sm text-red-400">
+              {loadError}
+            </p>
+          )}
         </div>
       </section>
 
       <CommitteeDetailsDrawer
         isOpen={isDrawerOpen}
         committee={committee}
+        committeeId={liveCommittee?.id ?? null}
+        acceptingMembers={liveCommittee?.accepting_members ?? true}
+        isMember={access?.isMember ?? false}
+        isAuthenticated={isAuthenticated}
+        authStatusLoaded={authStatusLoaded}
         onClose={handleDrawerClose}
       />
     </>

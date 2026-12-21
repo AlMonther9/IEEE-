@@ -1,10 +1,21 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { Eye, EyeOff, LogIn, Lock, Mail } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import {
+    AlertCircle,
+    CheckCircle2,
+    Eye,
+    EyeOff,
+    LogIn,
+    Lock,
+    Mail,
+} from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
+import { useAuth } from "@/hooks/useAuth";
+import { signIn } from "@/services/auth.service";
 
 type LoginValues = {
     email: string;
@@ -32,7 +43,100 @@ function validateLogin(values: LoginValues): LoginErrors {
     return errors;
 }
 
+function getSafeNextUrl(): string {
+    const rawNext = new URLSearchParams(window.location.search).get("next");
+    if (!rawNext || !rawNext.startsWith("/") || rawNext.startsWith("//")) {
+        return "/";
+    }
+
+    const nextUrl = new URL(rawNext, window.location.origin);
+    if (nextUrl.origin !== window.location.origin) {
+        return "/";
+    }
+
+    return `${nextUrl.pathname}${nextUrl.search}${nextUrl.hash}`;
+}
+
+function getFriendlyLoginError(message?: string | null): string {
+    if (!message) {
+        return "Unable to sign in right now. Please try again.";
+    }
+    if (/invalid login credentials/i.test(message)) {
+        return "Incorrect email or password. Please check your details and try again.";
+    }
+    if (/email not confirmed/i.test(message)) {
+        return "Your email hasn't been verified yet. Please check your inbox (and spam folder) for the confirmation link.";
+    }
+    if (/too many requests|rate limit/i.test(message)) {
+        return "Too many sign-in attempts. Please wait a minute and try again.";
+    }
+    if (/network|fetch/i.test(message)) {
+        return "Connection issue. Please check your internet connection and try again.";
+    }
+    return message;
+}
+
+function AuthStatusBanner({ hidden }: { hidden: boolean }) {
+    const searchParams = useSearchParams();
+
+    if (hidden) {
+        return null;
+    }
+
+    if (searchParams.get("error") === "confirmation_failed") {
+        return (
+            <div
+                role="alert"
+                className="mt-3 flex items-start gap-2.5 rounded-xl border border-red-400/40 bg-red-500/15 px-4 py-3 text-sm leading-relaxed text-red-200"
+            >
+                <AlertCircle
+                    className="mt-0.5 h-4 w-4 shrink-0 text-red-300"
+                    aria-hidden="true"
+                />
+                <span>
+                    That confirmation link expired or is invalid. Try signing in if your email is
+                    already verified, or sign up again to request a new link.
+                </span>
+            </div>
+        );
+    }
+
+    if (searchParams.get("verified") === "1") {
+        return (
+            <div
+                role="status"
+                className="mt-3 flex items-start gap-2.5 rounded-xl border border-emerald-400/35 bg-emerald-500/15 px-4 py-3 text-sm leading-relaxed text-emerald-200"
+            >
+                <CheckCircle2
+                    className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300"
+                    aria-hidden="true"
+                />
+                <span>Your email is verified! Sign in below to continue.</span>
+            </div>
+        );
+    }
+
+    if (searchParams.get("reset") === "1") {
+        return (
+            <div
+                role="status"
+                className="mt-3 flex items-start gap-2.5 rounded-xl border border-emerald-400/35 bg-emerald-500/15 px-4 py-3 text-sm leading-relaxed text-emerald-200"
+            >
+                <CheckCircle2
+                    className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300"
+                    aria-hidden="true"
+                />
+                <span>Your password has been updated! Sign in with your new password.</span>
+            </div>
+        );
+    }
+
+    return null;
+}
+
 export default function LoginForm() {
+    const router = useRouter();
+    const { user, isLoading: isAuthLoading } = useAuth();
     const [values, setValues] = useState<LoginValues>({
         email: "",
         password: "",
@@ -41,22 +145,54 @@ export default function LoginForm() {
     const [showPassword, setShowPassword] = useState(false);
     const [submitAttempted, setSubmitAttempted] = useState(false);
     const [touched, setTouched] = useState<Partial<Record<"email" | "password", boolean>>>({});
-    const [submitMessage, setSubmitMessage] = useState("");
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const [submitError, setSubmitError] = useState("");
+    const isSubmittingRef = useRef(false);
+
+    useEffect(() => {
+        if (!isAuthLoading && user) {
+            router.replace(getSafeNextUrl());
+        }
+    }, [isAuthLoading, router, user]);
 
     const errors = useMemo(() => validateLogin(values), [values]);
     const isValid = Object.keys(errors).length === 0;
 
     const shouldShowError = (field: "email" | "password") => touched[field] || submitAttempted;
 
-    const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         setSubmitAttempted(true);
 
-        if (!isValid) {
+        if (!isValid || isSubmittingRef.current || Boolean(user)) {
             return;
         }
 
-        setSubmitMessage("Credentials are valid. Ready for backend login integration.");
+        isSubmittingRef.current = true;
+        setIsSubmitting(true);
+        setSubmitError("");
+
+        try {
+            const { error } = await signIn({
+                email: values.email,
+                password: values.password,
+            });
+
+            if (error) {
+                setSubmitError(getFriendlyLoginError(error.message));
+                return;
+            }
+
+            router.push(getSafeNextUrl());
+            router.refresh();
+        } catch (error) {
+            setSubmitError(
+                getFriendlyLoginError(error instanceof Error ? error.message : null),
+            );
+        } finally {
+            isSubmittingRef.current = false;
+            setIsSubmitting(false);
+        }
     };
 
     return (
@@ -72,7 +208,7 @@ export default function LoginForm() {
                         type="email"
                         value={values.email}
                         onChange={(event) => {
-                            setSubmitMessage("");
+                            setSubmitError("");
                             setValues((prev) => ({ ...prev, email: event.target.value }));
                         }}
                         onBlur={() => setTouched((prev) => ({ ...prev, email: true }))}
@@ -97,7 +233,7 @@ export default function LoginForm() {
                         type={showPassword ? "text" : "password"}
                         value={values.password}
                         onChange={(event) => {
-                            setSubmitMessage("");
+                            setSubmitError("");
                             setValues((prev) => ({ ...prev, password: event.target.value }));
                         }}
                         onBlur={() => setTouched((prev) => ({ ...prev, password: true }))}
@@ -154,15 +290,28 @@ export default function LoginForm() {
 
                 <button
                     type="submit"
-                    disabled={!isValid}
+                    disabled={!isValid || isSubmitting || Boolean(user)}
                     className="mt-5 cursor-pointer inline-flex h-14 w-full items-center justify-center gap-2.5 rounded-2xl bg-gradient-yellow-cta px-6 text-lg font-bold text-slate-900 shadow-lg transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-65"
                 >
                     <LogIn className="h-5 w-5" />
-                    Sign In
+                    {user ? "Redirecting..." : isSubmitting ? "Signing in..." : "Sign In"}
                 </button>
 
-                {submitMessage && (
-                    <p className="mt-3 text-center text-sm text-emerald-300">{submitMessage}</p>
+                <Suspense fallback={null}>
+                    <AuthStatusBanner hidden={Boolean(submitError)} />
+                </Suspense>
+
+                {submitError && (
+                    <div
+                        role="alert"
+                        className="mt-3 flex items-start gap-2.5 rounded-xl border border-red-400/40 bg-red-500/15 px-4 py-3 text-sm leading-relaxed text-red-200"
+                    >
+                        <AlertCircle
+                            className="mt-0.5 h-4 w-4 shrink-0 text-red-300"
+                            aria-hidden="true"
+                        />
+                        <span>{submitError}</span>
+                    </div>
                 )}
             </form>
         </div>

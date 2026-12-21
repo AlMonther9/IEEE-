@@ -12,6 +12,8 @@ import type {
   EventCategory,
   EventRegistration,
   EventRow,
+  EventSchedule,
+  EventSpeaker,
   EventStatus,
   Profile,
   RegistrationStatus,
@@ -45,6 +47,31 @@ export type UpdateEventPayload = Omit<
   category?: EventCategory;
   status?: EventStatus;
 };
+
+export interface EventDetails extends EventRow {
+  event_schedules: EventSchedule[];
+  event_speakers: EventSpeaker[];
+}
+
+export type CreateEventSchedulePayload = Omit<
+  TablesInsert<"event_schedules">,
+  "id" | "created_at" | "updated_at"
+>;
+
+export type UpdateEventSchedulePayload = Omit<
+  TablesUpdate<"event_schedules">,
+  "id" | "event_id" | "created_at" | "updated_at"
+>;
+
+export type CreateEventSpeakerPayload = Omit<
+  TablesInsert<"event_speakers">,
+  "id" | "created_at" | "updated_at"
+>;
+
+export type UpdateEventSpeakerPayload = Omit<
+  TablesUpdate<"event_speakers">,
+  "id" | "event_id" | "created_at" | "updated_at"
+>;
 
 export interface MyEventRegistrationItem extends EventRegistration {
   events: EventRow | null;
@@ -151,6 +178,276 @@ export async function getEventById(
   }
 
   return ok(data);
+}
+
+/**
+ * Fetches a single event by its unique URL slug along with its ordered
+ * schedule items and speakers in a single query.
+ *
+ * @access Public (`status = 'published'`) | Staff (all statuses)
+ * @param slug - Unique event slug.
+ * @param client - Optional Supabase client (defaults to browser client).
+ * @returns Matching `EventDetails` with `event_schedules` and `event_speakers`.
+ */
+export async function getEventDetailsBySlug(
+  slug: string,
+  client?: TypedSupabaseClient
+): Promise<ServiceResult<EventDetails>> {
+  const supabase = resolveClient(client);
+  const { data, error } = await supabase
+    .from("events")
+    .select("*, event_schedules(*), event_speakers(*)")
+    .eq("slug", slug)
+    .order("sort_order", { referencedTable: "event_schedules", ascending: true })
+    .order("sort_order", { referencedTable: "event_speakers", ascending: true })
+    .single();
+
+  if (error) {
+    return fail(error, "Event not found.");
+  }
+
+  return ok(data as unknown as EventDetails);
+}
+
+/**
+ * Fetches a single event by UUID along with its ordered schedule items and
+ * speakers in a single query.
+ *
+ * @access Public (`status = 'published'`) | Staff (all statuses)
+ * @param eventId - Event UUID.
+ * @param client - Optional Supabase client (defaults to browser client).
+ * @returns Matching `EventDetails` with `event_schedules` and `event_speakers`.
+ */
+export async function getEventDetailsById(
+  eventId: string,
+  client?: TypedSupabaseClient
+): Promise<ServiceResult<EventDetails>> {
+  const supabase = resolveClient(client);
+  const { data, error } = await supabase
+    .from("events")
+    .select("*, event_schedules(*), event_speakers(*)")
+    .eq("id", eventId)
+    .order("sort_order", { referencedTable: "event_schedules", ascending: true })
+    .order("sort_order", { referencedTable: "event_speakers", ascending: true })
+    .single();
+
+  if (error) {
+    return fail(error, "Event not found.");
+  }
+
+  return ok(data as unknown as EventDetails);
+}
+
+/**
+ * Lists ordered schedule items for an event.
+ *
+ * @access Public (for published events) | Staff (all events)
+ * @param eventId - Event UUID.
+ * @param client - Optional Supabase client (defaults to browser client).
+ * @returns Array of `EventSchedule`.
+ */
+export async function getEventSchedules(
+  eventId: string,
+  client?: TypedSupabaseClient
+): Promise<ServiceResult<EventSchedule[]>> {
+  const supabase = resolveClient(client);
+  const { data, error } = await supabase
+    .from("event_schedules")
+    .select("*")
+    .eq("event_id", eventId)
+    .order("sort_order", { ascending: true });
+
+  if (error) {
+    return fail(error, "Failed to load event schedule.");
+  }
+
+  return ok(data ?? []);
+}
+
+/**
+ * Creates a schedule item for an event.
+ *
+ * @access Admin (`admin`, `super_admin`)
+ * @param payload - Schedule fields (`event_id`, `time_label`, `title` required).
+ * @param client - Optional Supabase client (defaults to browser client).
+ * @returns Created `EventSchedule`.
+ */
+export async function createEventSchedule(
+  payload: CreateEventSchedulePayload,
+  client?: TypedSupabaseClient
+): Promise<ServiceResult<EventSchedule>> {
+  const supabase = resolveClient(client);
+  const { data, error } = await supabase
+    .from("event_schedules")
+    .insert(payload)
+    .select()
+    .single();
+
+  if (error) {
+    return fail(error, "Failed to create schedule item.");
+  }
+
+  return ok(data);
+}
+
+/**
+ * Updates an event schedule item.
+ *
+ * @access Admin (`admin`, `super_admin`)
+ * @param scheduleId - Schedule item UUID.
+ * @param updates - Partial schedule fields to update.
+ * @param client - Optional Supabase client (defaults to browser client).
+ * @returns Updated `EventSchedule`.
+ */
+export async function updateEventSchedule(
+  scheduleId: string,
+  updates: UpdateEventSchedulePayload,
+  client?: TypedSupabaseClient
+): Promise<ServiceResult<EventSchedule>> {
+  const supabase = resolveClient(client);
+  const { data, error } = await supabase
+    .from("event_schedules")
+    .update(updates)
+    .eq("id", scheduleId)
+    .select()
+    .single();
+
+  if (error) {
+    return fail(error, "Failed to update schedule item.");
+  }
+
+  return ok(data);
+}
+
+/**
+ * Deletes an event schedule item.
+ *
+ * @access Admin (`admin`, `super_admin`)
+ * @param scheduleId - Schedule item UUID.
+ * @param client - Optional Supabase client (defaults to browser client).
+ * @returns `true` on success.
+ */
+export async function deleteEventSchedule(
+  scheduleId: string,
+  client?: TypedSupabaseClient
+): Promise<ServiceResult<true>> {
+  const supabase = resolveClient(client);
+  const { error } = await supabase
+    .from("event_schedules")
+    .delete()
+    .eq("id", scheduleId);
+
+  if (error) {
+    return fail(error, "Failed to delete schedule item.");
+  }
+
+  return ok(true);
+}
+
+/**
+ * Lists ordered speakers for an event.
+ *
+ * @access Public (for published events) | Staff (all events)
+ * @param eventId - Event UUID.
+ * @param client - Optional Supabase client (defaults to browser client).
+ * @returns Array of `EventSpeaker`.
+ */
+export async function getEventSpeakers(
+  eventId: string,
+  client?: TypedSupabaseClient
+): Promise<ServiceResult<EventSpeaker[]>> {
+  const supabase = resolveClient(client);
+  const { data, error } = await supabase
+    .from("event_speakers")
+    .select("*")
+    .eq("event_id", eventId)
+    .order("sort_order", { ascending: true });
+
+  if (error) {
+    return fail(error, "Failed to load event speakers.");
+  }
+
+  return ok(data ?? []);
+}
+
+/**
+ * Adds a speaker to an event.
+ *
+ * @access Admin (`admin`, `super_admin`)
+ * @param payload - Speaker fields (`event_id`, `name`, `role` required).
+ * @param client - Optional Supabase client (defaults to browser client).
+ * @returns Created `EventSpeaker`.
+ */
+export async function createEventSpeaker(
+  payload: CreateEventSpeakerPayload,
+  client?: TypedSupabaseClient
+): Promise<ServiceResult<EventSpeaker>> {
+  const supabase = resolveClient(client);
+  const { data, error } = await supabase
+    .from("event_speakers")
+    .insert(payload)
+    .select()
+    .single();
+
+  if (error) {
+    return fail(error, "Failed to add event speaker.");
+  }
+
+  return ok(data);
+}
+
+/**
+ * Updates an event speaker.
+ *
+ * @access Admin (`admin`, `super_admin`)
+ * @param speakerId - Speaker UUID.
+ * @param updates - Partial speaker fields to update.
+ * @param client - Optional Supabase client (defaults to browser client).
+ * @returns Updated `EventSpeaker`.
+ */
+export async function updateEventSpeaker(
+  speakerId: string,
+  updates: UpdateEventSpeakerPayload,
+  client?: TypedSupabaseClient
+): Promise<ServiceResult<EventSpeaker>> {
+  const supabase = resolveClient(client);
+  const { data, error } = await supabase
+    .from("event_speakers")
+    .update(updates)
+    .eq("id", speakerId)
+    .select()
+    .single();
+
+  if (error) {
+    return fail(error, "Failed to update event speaker.");
+  }
+
+  return ok(data);
+}
+
+/**
+ * Removes a speaker from an event.
+ *
+ * @access Admin (`admin`, `super_admin`)
+ * @param speakerId - Speaker UUID.
+ * @param client - Optional Supabase client (defaults to browser client).
+ * @returns `true` on success.
+ */
+export async function deleteEventSpeaker(
+  speakerId: string,
+  client?: TypedSupabaseClient
+): Promise<ServiceResult<true>> {
+  const supabase = resolveClient(client);
+  const { error } = await supabase
+    .from("event_speakers")
+    .delete()
+    .eq("id", speakerId);
+
+  if (error) {
+    return fail(error, "Failed to delete event speaker.");
+  }
+
+  return ok(true);
 }
 
 /**

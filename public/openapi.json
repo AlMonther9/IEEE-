@@ -282,6 +282,11 @@
             "description": "Venue or online link",
             "nullable": true
           },
+          "location_map_url": {
+            "type": "string",
+            "description": "Google Maps URL (`https://...`)",
+            "nullable": true
+          },
           "starts_at": {
             "type": "string",
             "format": "date-time",
@@ -363,6 +368,11 @@
             "description": "Location",
             "nullable": true
           },
+          "location_map_url": {
+            "type": "string",
+            "description": "Optional Google Maps URL (`https://...`)",
+            "nullable": true
+          },
           "starts_at": {
             "type": "string",
             "format": "date-time",
@@ -421,6 +431,11 @@
             "description": "Location",
             "nullable": true
           },
+          "location_map_url": {
+            "type": "string",
+            "description": "Optional Google Maps URL (`https://...`)",
+            "nullable": true
+          },
           "starts_at": {
             "type": "string",
             "format": "date-time",
@@ -447,6 +462,248 @@
           },
           "status": {
             "$ref": "#/components/schemas/EventStatus"
+          }
+        }
+      },
+      "EventSchedule": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": false,
+            "description": "Schedule item UUID"
+          },
+          "event_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": false,
+            "description": "Parent event UUID"
+          },
+          "time_label": {
+            "type": "string",
+            "description": "Display time label (e.g. `10:00 AM` or `Day 1 • 10:00 AM`)"
+          },
+          "title": {
+            "type": "string",
+            "description": "Session title"
+          },
+          "details": {
+            "type": "string",
+            "description": "Optional session details",
+            "nullable": true
+          },
+          "sort_order": {
+            "type": "integer",
+            "description": "Display order (>= 0)",
+            "default": 0,
+            "minimum": 0
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": false,
+            "description": "Created timestamp"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": false,
+            "description": "Updated timestamp"
+          }
+        }
+      },
+      "EventScheduleInsert": {
+        "type": "object",
+        "required": [
+          "event_id",
+          "time_label",
+          "title"
+        ],
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": false,
+            "description": "Parent event UUID"
+          },
+          "time_label": {
+            "type": "string",
+            "description": "Display time label"
+          },
+          "title": {
+            "type": "string",
+            "description": "Session title"
+          },
+          "details": {
+            "type": "string",
+            "description": "Optional details",
+            "nullable": true
+          },
+          "sort_order": {
+            "type": "integer",
+            "description": "Display order (>= 0)",
+            "default": 0,
+            "minimum": 0
+          }
+        }
+      },
+      "EventScheduleUpdate": {
+        "type": "object",
+        "properties": {
+          "time_label": {
+            "type": "string",
+            "description": "Display time label"
+          },
+          "title": {
+            "type": "string",
+            "description": "Session title"
+          },
+          "details": {
+            "type": "string",
+            "description": "Optional details",
+            "nullable": true
+          },
+          "sort_order": {
+            "type": "integer",
+            "description": "Display order (>= 0)",
+            "minimum": 0
+          }
+        }
+      },
+      "EventSpeaker": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": false,
+            "description": "Speaker UUID"
+          },
+          "event_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": false,
+            "description": "Parent event UUID"
+          },
+          "name": {
+            "type": "string",
+            "description": "Speaker full name"
+          },
+          "role": {
+            "type": "string",
+            "description": "Speaker title/role"
+          },
+          "bio": {
+            "type": "string",
+            "description": "Optional short bio",
+            "nullable": true
+          },
+          "avatar_url": {
+            "type": "string",
+            "description": "Speaker image URL",
+            "nullable": true
+          },
+          "linkedin_url": {
+            "type": "string",
+            "description": "Optional LinkedIn URL (`https://...`)",
+            "nullable": true
+          },
+          "sort_order": {
+            "type": "integer",
+            "description": "Display order (>= 0)",
+            "default": 0,
+            "minimum": 0
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": false,
+            "description": "Created timestamp"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": false,
+            "description": "Updated timestamp"
+          }
+        }
+      },
+      "EventSpeakerInsert": {
+        "type": "object",
+        "required": [
+          "event_id",
+          "name",
+          "role"
+        ],
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": false,
+            "description": "Parent event UUID"
+          },
+          "name": {
+            "type": "string",
+            "description": "Speaker name"
+          },
+          "role": {
+            "type": "string",
+            "description": "Speaker role"
+          },
+          "bio": {
+            "type": "string",
+            "description": "Optional bio",
+            "nullable": true
+          },
+          "avatar_url": {
+            "type": "string",
+            "description": "Avatar image URL",
+            "nullable": true
+          },
+          "linkedin_url": {
+            "type": "string",
+            "description": "Optional LinkedIn URL (`https://...`)",
+            "nullable": true
+          },
+          "sort_order": {
+            "type": "integer",
+            "description": "Display order (>= 0)",
+            "default": 0,
+            "minimum": 0
+          }
+        }
+      },
+      "EventSpeakerUpdate": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Speaker name"
+          },
+          "role": {
+            "type": "string",
+            "description": "Speaker role"
+          },
+          "bio": {
+            "type": "string",
+            "description": "Optional bio",
+            "nullable": true
+          },
+          "avatar_url": {
+            "type": "string",
+            "description": "Avatar image URL",
+            "nullable": true
+          },
+          "linkedin_url": {
+            "type": "string",
+            "description": "Optional LinkedIn URL (`https://...`)",
+            "nullable": true
+          },
+          "sort_order": {
+            "type": "integer",
+            "description": "Display order (>= 0)",
+            "minimum": 0
           }
         }
       },
@@ -2259,6 +2516,606 @@
           "Events"
         ],
         "summary": "Delete event",
+        "description": "**Access**: Admin (`admin`, `super_admin`). Pass `id=eq.<uuid>`.",
+        "security": [
+          {
+            "ApiKeyAuth": [],
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "required": false,
+            "description": "PostgREST filter on `id` (e.g. `eq.<uuid>`). Target row UUID filter.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted successfully"
+          },
+          "400": {
+            "description": "Bad Request / Constraint violation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostgrestError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (missing/invalid apikey or JWT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostgrestError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (blocked by Row Level Security or column grants)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostgrestError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rest/v1/event_schedules": {
+      "get": {
+        "tags": [
+          "Events"
+        ],
+        "summary": "List event schedule items",
+        "description": "**Access**: Public (for published events only); Staff (all events).",
+        "security": [
+          {
+            "ApiKeyAuth": []
+          },
+          {
+            "ApiKeyAuth": [],
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/select"
+          },
+          {
+            "$ref": "#/components/parameters/order"
+          },
+          {
+            "$ref": "#/components/parameters/limit"
+          },
+          {
+            "$ref": "#/components/parameters/offset"
+          },
+          {
+            "name": "event_id",
+            "in": "query",
+            "required": false,
+            "description": "PostgREST filter on `event_id` (e.g. `eq.<event-uuid>`). Filter by event UUID.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of `event_schedules` rows",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EventSchedule"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request / Constraint violation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostgrestError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (missing/invalid apikey or JWT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostgrestError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (blocked by Row Level Security or column grants)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostgrestError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Events"
+        ],
+        "summary": "Create event schedule item",
+        "description": "**Access**: Admin (`admin`, `super_admin`).",
+        "security": [
+          {
+            "ApiKeyAuth": [],
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/preferReturn"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EventScheduleInsert"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created `event_schedules` row(s)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EventSchedule"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request / Constraint violation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostgrestError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (missing/invalid apikey or JWT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostgrestError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (blocked by Row Level Security or column grants)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostgrestError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Events"
+        ],
+        "summary": "Update event schedule item",
+        "description": "**Access**: Admin (`admin`, `super_admin`). Pass `id=eq.<uuid>`.",
+        "security": [
+          {
+            "ApiKeyAuth": [],
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "required": false,
+            "description": "PostgREST filter on `id` (e.g. `eq.<uuid>`). Target row UUID filter.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/preferReturn"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EventScheduleUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated `event_schedules` row(s)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EventSchedule"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request / Constraint violation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostgrestError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (missing/invalid apikey or JWT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostgrestError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (blocked by Row Level Security or column grants)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostgrestError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Events"
+        ],
+        "summary": "Delete event schedule item",
+        "description": "**Access**: Admin (`admin`, `super_admin`). Pass `id=eq.<uuid>`.",
+        "security": [
+          {
+            "ApiKeyAuth": [],
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "required": false,
+            "description": "PostgREST filter on `id` (e.g. `eq.<uuid>`). Target row UUID filter.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted successfully"
+          },
+          "400": {
+            "description": "Bad Request / Constraint violation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostgrestError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (missing/invalid apikey or JWT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostgrestError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (blocked by Row Level Security or column grants)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostgrestError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rest/v1/event_speakers": {
+      "get": {
+        "tags": [
+          "Events"
+        ],
+        "summary": "List event speakers",
+        "description": "**Access**: Public (for published events only); Staff (all events).",
+        "security": [
+          {
+            "ApiKeyAuth": []
+          },
+          {
+            "ApiKeyAuth": [],
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/select"
+          },
+          {
+            "$ref": "#/components/parameters/order"
+          },
+          {
+            "$ref": "#/components/parameters/limit"
+          },
+          {
+            "$ref": "#/components/parameters/offset"
+          },
+          {
+            "name": "event_id",
+            "in": "query",
+            "required": false,
+            "description": "PostgREST filter on `event_id` (e.g. `eq.<event-uuid>`). Filter by event UUID.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of `event_speakers` rows",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EventSpeaker"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request / Constraint violation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostgrestError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (missing/invalid apikey or JWT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostgrestError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (blocked by Row Level Security or column grants)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostgrestError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Events"
+        ],
+        "summary": "Add event speaker",
+        "description": "**Access**: Admin (`admin`, `super_admin`).",
+        "security": [
+          {
+            "ApiKeyAuth": [],
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/preferReturn"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EventSpeakerInsert"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created `event_speakers` row(s)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EventSpeaker"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request / Constraint violation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostgrestError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (missing/invalid apikey or JWT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostgrestError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (blocked by Row Level Security or column grants)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostgrestError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Events"
+        ],
+        "summary": "Update event speaker",
+        "description": "**Access**: Admin (`admin`, `super_admin`). Pass `id=eq.<uuid>`.",
+        "security": [
+          {
+            "ApiKeyAuth": [],
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "required": false,
+            "description": "PostgREST filter on `id` (e.g. `eq.<uuid>`). Target row UUID filter.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/preferReturn"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EventSpeakerUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated `event_speakers` row(s)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EventSpeaker"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request / Constraint violation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostgrestError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (missing/invalid apikey or JWT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostgrestError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (blocked by Row Level Security or column grants)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostgrestError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Events"
+        ],
+        "summary": "Delete event speaker",
         "description": "**Access**: Admin (`admin`, `super_admin`). Pass `id=eq.<uuid>`.",
         "security": [
           {
