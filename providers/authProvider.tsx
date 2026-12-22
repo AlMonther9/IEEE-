@@ -258,6 +258,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return;
       }
 
+      if (event === "PASSWORD_RECOVERY" && typeof window !== "undefined") {
+        const isAlreadyOnReset =
+          window.location.pathname === "/reset-password" &&
+          new URLSearchParams(window.location.search).get("recovery") === "1";
+        if (!isAlreadyOnReset) {
+          window.location.replace("/reset-password?recovery=1");
+          return;
+        }
+      }
+
       if (event === "SIGNED_OUT" || !session?.user) {
         invalidatePendingWork();
         refreshPromiseRef.current = null;
