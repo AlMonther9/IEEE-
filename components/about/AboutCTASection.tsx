@@ -44,7 +44,7 @@ export default function AboutUsCtaSection({
 
   return (
     <section className="mx-auto w-full max-w-[1800px] px-5 pb-16 md:px-7 max-sm:px-3.5 max-sm:pb-12">
-      <div className="relative mx-auto h-[520px] w-full max-w-[1440px] overflow-hidden rounded-[20px] border border-[#1A3B82]/60 bg-[#020F2F] sm:h-[620px] lg:h-[781px]">
+      <div className="relative mx-auto min-h-[380px] w-full max-w-6xl overflow-hidden rounded-[20px] border border-[#1A3B82]/60 bg-[#020F2F] sm:min-h-[520px] lg:min-h-[600px]">
         <Image
           src={bgUrl}
           alt="CTA Background"

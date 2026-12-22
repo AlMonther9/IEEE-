@@ -124,3 +124,4 @@ All 3 active Supabase Auth templates are version-controlled in [`supabase/email-
 - **Verification link opens `localhost:3000`:** Check **Supabase → Authentication → URL Configuration → Site URL** and ensure it is set to `https://ieee-svu-sb.org`.
 - **Hit the 100/day limit:** Wait for the daily UTC reset or upgrade Resend to Pro for the recruitment month.
 - **Want to receive emails at `contact@ieee-svu-sb.org` for free?** Enable **Namecheap Email Forwarding** (free with the domain) to forward incoming mail to `svu.ieee.sb@gmail.com`.
+

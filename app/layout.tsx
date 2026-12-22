@@ -45,7 +45,7 @@ const organizationJsonLd = {
         url: "https://ieee.org.eg/",
       },
       sameAs: [
-        "https://www.facebook.com/IEEESVUSB",
+        "https://www.facebook.com/IEEEQUSB",
         "https://x.com/IEEESVUSB",
         "https://www.instagram.com/ieeesvusb/",
         "https://www.linkedin.com/company/ieeesvusb/",

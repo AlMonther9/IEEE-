@@ -1,7 +1,10 @@
 import { connection } from "next/server";
 import Image from "next/image";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { getActivePartners, getActiveSponsors } from "@/services/sponsors.service";
+import {
+  getActivePartners,
+  getActiveSponsors,
+} from "@/services/sponsors.service";
 
 type MarqueeItem = {
   id: string;
@@ -53,7 +56,6 @@ export default async function Sponsors() {
 
   return (
     <section className="relative bg-gradient-main py-20 overflow-hidden">
-
       <div className="text-center mb-14 px-4">
         <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-6">
           Our Sponsors &{" "}
@@ -63,7 +65,8 @@ export default async function Sponsors() {
         </h2>
 
         <p className="text-foreground/70 text-sm md:text-base">
-          Backed by industry leaders who believe in the next generation of engineers.
+          Backed by industry leaders who believe in the next generation of
+          engineers.
         </p>
       </div>
 
@@ -82,16 +85,15 @@ export default async function Sponsors() {
                     {sponsor.logoUrl && (
                       <Image
                         src={sponsor.logoUrl}
-                        alt=""
-                        aria-hidden="true"
+                        alt={sponsor.name}
                         width={128}
                         height={64}
                         className="h-12 w-24 object-contain"
                       />
                     )}
-                    <span className="text-foreground/50 text-lg sm:text-xl md:text-2xl lg:text-3xl font-semibold tracking-widest uppercase">
+                    {/* <span className="text-foreground/50 text-lg sm:text-xl md:text-2xl lg:text-3xl font-semibold tracking-widest uppercase">
                       {sponsor.name}
-                    </span>
+                    </span> */}
                   </>
                 );
 
@@ -107,7 +109,9 @@ export default async function Sponsors() {
                         {content}
                       </a>
                     ) : (
-                      <div className="inline-flex items-center gap-3">{content}</div>
+                      <div className="inline-flex items-center gap-3">
+                        {content}
+                      </div>
                     )}
                   </div>
                 );
