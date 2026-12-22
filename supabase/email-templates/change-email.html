@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light" />
+  <meta name="supported-color-schemes" content="light" />
+  <title>Confirm your new email address</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f1f5f9;font-family:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;">
+  <!-- Hidden inbox preheader -->
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;">
+    Confirm the email address update for your IEEE SVU SB account.
+  </div>
+
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f1f5f9;padding:32px 16px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:580px;background-color:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e2e8f0;box-shadow:0 8px 30px rgba(2,6,18,0.06);">
+          <!-- Top accent bar -->
+          <tr>
+            <td style="height:4px;background:linear-gradient(90deg,#1c4ed8 0%,#012dc5 65%,#fbbf24 100%);font-size:0;line-height:0;">&nbsp;</td>
+          </tr>
+
+          <!-- Deep-navy brand header -->
+          <tr>
+            <td style="background-color:#030b22;padding:28px 32px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                <tr>
+                  <td width="56" valign="middle">
+                    <img
+                      src="https://ieee-svu-sb.org/images/og-emblem.jpg"
+                      alt="IEEE SVU SB"
+                      width="48"
+                      height="48"
+                      style="display:block;width:48px;height:48px;border-radius:12px;border:1px solid rgba(147,197,253,0.28);object-fit:cover;"
+                    />
+                  </td>
+                  <td valign="middle" style="padding-left:14px;">
+                    <div style="font-size:20px;font-weight:700;color:#ffffff;letter-spacing:-0.01em;line-height:1.2;">
+                      IEEE SVU SB
+                    </div>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Main body -->
+          <tr>
+            <td style="padding:36px 32px 28px 32px;">
+              <div style="font-size:11px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#1c4ed8;margin-bottom:10px;">
+                Account Security
+              </div>
+
+              <h1 style="margin:0 0 14px 0;font-size:24px;font-weight:700;line-height:1.3;color:#0f172a;">
+                Confirm your new email address
+              </h1>
+
+              <p style="margin:0 0 18px 0;font-size:15px;line-height:1.65;color:#475569;">
+                Please confirm that you want to update your IEEE SVU SB account email to <strong style="color:#0f172a;">{{ .NewEmail }}</strong>.
+              </p>
+
+              <!-- Primary CTA button -->
+              <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:28px 0;">
+                <tr>
+                  <td align="center" bgcolor="#1c4ed8" style="border-radius:10px;background:linear-gradient(90deg,#1c4ed8 0%,#012dc5 100%);">
+                    <a
+                      href="{{ .ConfirmationURL }}"
+                      target="_blank"
+                      style="display:inline-block;padding:14px 28px;font-size:15px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:10px;"
+                    >
+                      Confirm Email Change
+                    </a>
+                  </td>
+                </tr>
+              </table>
+
+              <p style="margin:0 0 14px 0;font-size:13px;line-height:1.6;color:#64748b;">
+                If the button above doesn't work, copy and paste this link into your browser:
+              </p>
+
+              <div style="background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:12px 14px;word-break:break-all;font-size:12px;line-height:1.5;color:#334155;">
+                <a href="{{ .ConfirmationURL }}" style="color:#1c4ed8;text-decoration:none;">{{ .ConfirmationURL }}</a>
+              </div>
+
+              <p style="margin:24px 0 0 0;font-size:12px;line-height:1.6;color:#94a3b8;">
+                If you didn't request this email change, ignore this message or contact us at <a href="mailto:svu.ieee.sb@gmail.com" style="color:#64748b;text-decoration:underline;">svu.ieee.sb@gmail.com</a>.
+              </p>
+            </td>
+          </tr>
+
+          <!-- Footer -->
+          <tr>
+            <td style="background-color:#f8fafc;border-top:1px solid #e2e8f0;padding:20px 32px;text-align:center;">
+              <div style="font-size:12px;font-weight:600;color:#0f172a;">
+                IEEE SVU SB
+              </div>
+              <div style="font-size:12px;color:#64748b;margin-top:4px;">
+                Qena, Egypt &middot; IEEE Egypt Section
+              </div>
+              <div style="font-size:12px;margin-top:10px;">
+                <a href="https://ieee-svu-sb.org" style="color:#1c4ed8;text-decoration:none;">ieee-svu-sb.org</a>
+                <span style="color:#cbd5e1;padding:0 8px;">|</span>
+                <a href="mailto:svu.ieee.sb@gmail.com" style="color:#64748b;text-decoration:none;">svu.ieee.sb@gmail.com</a>
+              </div>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
+
