@@ -152,9 +152,9 @@ const EventHero = ({
   };
 
   return (
-    <div className="-mt-24 min-h-screen pb-20 bg-gradient-main text-white">
+    <div className="-mt-24 min-h-screen bg-gradient-to-b from-[#030B22] via-[#020818] to-[#02040A] pb-16 text-white sm:pb-20">
       <div className="mx-auto w-full">
-        <section className="relative overflow-hidden border border-primary-blue/30 bg-black/20">
+        <section className="relative overflow-hidden border-b border-white/10 bg-[#020818]">
           <Image
             src={coverSrc}
             alt={event.title + ' cover'}
@@ -165,16 +165,16 @@ const EventHero = ({
             sizes="100vw"
             className="object-cover"
           />
-          <div className="absolute inset-0 bg-linear-to-b from-primary-blue/20 via-black/45 to-black/90" />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#030B22]/75 via-[#020818]/60 to-[#030B22]" />
 
-          <div className="relative z-10 min-h-95 px-5 pb-14 pt-6 sm:px-8 lg:px-28">
-            <div className="flex items-center justify-between pt-2">
+          <div className="relative z-10 mx-auto flex min-h-[300px] max-w-6xl flex-col justify-between px-4 pb-10 pt-24 sm:min-h-[380px] sm:px-8 sm:pb-14 sm:pt-28 lg:px-12">
+            <div className="flex items-center justify-between gap-3">
               <button
                 type="button"
                 onClick={() => router.back()}
-                className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-white/40 bg-white/10 px-3 py-1.5 text-xs font-medium text-white/90 backdrop-blur-sm transition hover:bg-white/20"
+                className="inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-full border border-white/25 bg-[#060f28]/60 px-3.5 py-2 text-xs font-medium text-white/90 backdrop-blur-md transition hover:border-white/40 hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue"
               >
-                <ArrowLeft className="h-4 w-4" />
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                 Back
               </button>
 
@@ -183,49 +183,57 @@ const EventHero = ({
                   type="button"
                   aria-label="Share event"
                   onClick={handleShare}
-                  className="inline-flex cursor-pointer items-center justify-center rounded-full border border-white/20 bg-white/10 p-2 text-white/90 backdrop-blur-sm transition hover:bg-white/20"
+                  className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-[#060f28]/60 text-white/90 backdrop-blur-md transition hover:border-white/40 hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue"
                 >
-                  <Share2 className="h-4 w-4" />
+                  <Share2 className="h-4 w-4" aria-hidden="true" />
                 </button>
-                <span role="status" className="absolute right-0 top-full mt-1 whitespace-nowrap text-xs text-white">
-                  {shareMessage}
-                </span>
+                {shareMessage && (
+                  <span
+                    role="status"
+                    className="absolute right-0 top-full mt-1.5 whitespace-nowrap rounded-lg border border-white/15 bg-[#060f28]/90 px-2.5 py-1 text-xs text-white shadow-lg backdrop-blur-md"
+                  >
+                    {shareMessage}
+                  </span>
+                )}
               </div>
             </div>
 
-            <div className="mt-20 max-w-2xl">
-              <p className="inline-flex mb-6 rounded-full bg-primary-blue px-4 py-2 font-semibold text-xs tracking-wide text-white">
+            <div className="mt-10 max-w-3xl sm:mt-16">
+              <p className="mb-3 inline-flex items-center gap-2.5 text-xs font-semibold uppercase tracking-[0.16em] text-primary-yellow">
+                <span className="h-px w-6 bg-primary-yellow" aria-hidden="true" />
                 {event.category.charAt(0).toUpperCase() + event.category.slice(1)}
               </p>
-              <h1 className=" text-5xl font-bold ">
+              <h1 className="text-2xl font-bold leading-tight tracking-tight text-white sm:text-4xl lg:text-5xl">
                 {event.title}
               </h1>
             </div>
           </div>
         </section>
 
-        <div className="relative z-20 px-24 -mt-10 grid gap-8 lg:grid-cols-[1.4fr_0.8fr] lg:gap-10">
-          <div className="space-y-8">
+        <div className="relative z-20 mx-auto -mt-4 grid max-w-6xl gap-6 px-4 sm:-mt-8 sm:gap-8 sm:px-8 lg:grid-cols-[1.45fr_0.85fr] lg:gap-10 lg:px-12">
+          <div className="min-w-0 space-y-6 sm:space-y-8">
             {/*  Event Details   */}
-            <article className="rounded-2xl border border-primary-blue/30 bg-white/5 p-6 backdrop-blur-md sm:p-7">
-              <h2 className="text-lg font-semibold">About Event</h2>
-              <p className="mt-3 text-sm leading-relaxed text-white/75 max-w-2xl sm:text-base">
+            <article className="rounded-2xl border border-white/12 bg-white/[0.04] p-5 backdrop-blur-md sm:p-7">
+              <h2 className="border-l-2 border-primary-blue pl-3 text-base font-semibold text-white sm:text-lg">
+                About Event
+              </h2>
+              <p className="mt-3 text-sm leading-relaxed text-white/75 sm:text-base">
                 {event.description || 'No description available.'}
               </p>
             </article>
             {/*  Schedule */}
             {schedules.length > 0 && (
-              <section>
-                <h2 className="border-l-2 border-primary-yellow pl-3 text-xl font-semibold">
+              <section className="rounded-2xl border border-white/10 bg-white/[0.02] p-5 sm:border-0 sm:bg-transparent sm:p-0">
+                <h2 className="border-l-2 border-primary-yellow pl-3 text-lg font-semibold sm:text-xl">
                   Event Schedule
                 </h2>
-                <div className="mt-6 space-y-4">
+                <div className="mt-5 space-y-3 sm:mt-6 sm:space-y-4">
                   {schedules.map((item, index) => {
                     const isFirst = index === 0;
                     return (
                       <article
                         key={item.id}
-                        className="group relative rounded-lg p-2 transition hover:bg-white/5"
+                        className="group relative rounded-xl p-2 transition hover:bg-white/5"
                       >
                         {index !== schedules.length - 1 && (
                           <span
@@ -235,10 +243,10 @@ const EventHero = ({
                               }`}
                           />
                         )}
-                        <div className="flex items-start gap-4 pl-10 pb-4">
+                        <div className="flex items-start gap-3 pl-9 pb-3 sm:gap-4 sm:pl-10 sm:pb-4">
                           <span
-                            className={`absolute left-2 top-1 inline-flex h-6 w-6 items-center justify-center rounded-full border transition ${isFirst
-                              ? 'border-primary-yellow bg-primary-yellow/10 animate-pulse'
+                            className={`absolute left-2 top-1.5 inline-flex h-6 w-6 items-center justify-center rounded-full border transition ${isFirst
+                              ? 'border-primary-yellow bg-primary-yellow/10 animate-pulse motion-reduce:animate-none'
                               : 'border-primary-blue/60 bg-gradient-secondary group-hover:border-primary-blue/80'
                               }`}
                           >
@@ -249,22 +257,22 @@ const EventHero = ({
                                 }`}
                             />
                           </span>
-                          <div className="flex-1">
+                          <div className="min-w-0 flex-1">
                             <p
                               className={`inline-flex items-center gap-1.5 text-xs font-semibold tracking-wide transition ${isFirst
                                 ? 'text-primary-yellow'
-                                : 'text-primary-blue/95 group-hover:text-primary-blue'
+                                : 'text-blue-300 group-hover:text-blue-200'
                                 }`}
                             >
-                              <Clock3 className="h-3.5 w-3.5" />
+                              <Clock3 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                               {item.time_label}
                             </p>
                             <div>
-                              <h3 className="mt-2 font-semibold text-white transition">
+                              <h3 className="mt-1.5 text-sm font-semibold text-white sm:mt-2 sm:text-base">
                                 {item.title}
                               </h3>
                               {item.details && (
-                                <p className="mt-1 text-sm leading-relaxed text-white/55 group-hover:text-white/70 transition">
+                                <p className="mt-1 text-xs leading-relaxed text-white/60 transition group-hover:text-white/75 sm:text-sm">
                                   {item.details}
                                 </p>
                               )}
@@ -280,10 +288,10 @@ const EventHero = ({
             {/* Speakers */}
             {speakers.length > 0 && (
               <section>
-                <h2 className="border-l-2 border-primary-yellow pl-3 text-xl font-semibold">
+                <h2 className="border-l-2 border-primary-yellow pl-3 text-lg font-semibold sm:text-xl">
                   Speakers
                 </h2>
-                <div className="mt-5 grid gap-4 sm:grid-cols-2">
+                <div className="mt-4 grid gap-3.5 sm:mt-5 sm:grid-cols-2 sm:gap-4">
                   {speakers.map((speaker) => {
                     const avatarSrc =
                       isSafeImageSrc(speaker.avatar_url) && !failedAvatars[speaker.id]
@@ -291,8 +299,8 @@ const EventHero = ({
                         : null;
                     const linkedinUrl = getSafeHttpUrl(speaker.linkedin_url);
                     const cardContent = (
-                      <>
-                        <div className="mx-auto flex h-14 w-14 items-center justify-center overflow-hidden rounded-full bg-primary-blue/20 text-sm font-bold text-white">
+                      <div className="flex items-center gap-4 text-left sm:flex-col sm:text-center">
+                        <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary-blue/20 text-sm font-bold text-white sm:mx-auto">
                           {avatarSrc ? (
                             <Image
                               src={avatarSrc}
@@ -303,30 +311,32 @@ const EventHero = ({
                               onError={() =>
                                 setFailedAvatars((prev) => ({ ...prev, [speaker.id]: true }))
                               }
-                              className="h-full w-full object-cover object-center transition group-hover:scale-110"
+                              className="h-full w-full object-cover object-center transition group-hover:scale-105"
                             />
                           ) : (
                             <span>{getInitials(speaker.name)}</span>
                           )}
                         </div>
-                        <h3 className="mt-4 text-sm font-semibold sm:text-base">
-                          {speaker.name}
-                        </h3>
-                        <p className="mt-1 text-xs text-white/60 transition group-hover:text-white/80 sm:text-sm">
-                          {speaker.role}
-                        </p>
-                        {speaker.bio && (
-                          <p className="mt-2 text-xs leading-relaxed text-white/50 line-clamp-2">
-                            {speaker.bio}
+                        <div className="min-w-0 flex-1">
+                          <h3 className="text-sm font-semibold text-white sm:mt-3 sm:text-base">
+                            {speaker.name}
+                          </h3>
+                          <p className="mt-0.5 text-xs text-white/65 transition group-hover:text-white/80 sm:mt-1 sm:text-sm">
+                            {speaker.role}
                           </p>
-                        )}
-                      </>
+                          {speaker.bio && (
+                            <p className="mt-1.5 text-xs leading-relaxed text-white/50 line-clamp-2 sm:mt-2">
+                              {speaker.bio}
+                            </p>
+                          )}
+                        </div>
+                      </div>
                     );
 
                     return (
                       <article
                         key={speaker.id}
-                        className="group rounded-2xl border border-primary-blue/25 bg-white/5 px-4 py-6 text-center backdrop-blur-md transition hover:border-primary-blue/50 hover:bg-white/10"
+                        className="group rounded-2xl border border-white/12 bg-white/[0.04] p-4 backdrop-blur-md transition hover:border-primary-blue/50 hover:bg-white/[0.07] sm:px-5 sm:py-6"
                       >
                         {linkedinUrl ? (
                           <a
@@ -347,38 +357,40 @@ const EventHero = ({
               </section>
             )}
           </div>
-          {/* // Sidebar //  */}
-          <aside className="h-fit sticky top-20 rounded-2xl border border-primary-blue/20 bg-gradient-secondary/85 p-6 backdrop-blur-md lg:mt-16">
-            <div className="space-y-7">
-              <div className="flex items-start gap-4">
-                <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-white/5">
-                  <CalendarDays className="h-6 w-6 text-primary-blue" />
+          {/* // Sidebar — shown first on mobile so Date/Time/Location + Register CTA are immediately accessible // */}
+          <aside className="order-first h-fit rounded-2xl border border-white/12 bg-[#060f28]/90 p-5 shadow-xl backdrop-blur-md sm:p-6 lg:sticky lg:top-28 lg:order-last">
+            <div className="space-y-4 sm:space-y-6">
+              <div className="flex items-center gap-3.5 sm:items-start sm:gap-4">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.05] sm:h-12 sm:w-12">
+                  <CalendarDays className="h-5 w-5 text-blue-400" aria-hidden="true" />
                 </div>
-                <div>
-                  <p className="text-white/55">Date</p>
-                  <p className="font-medium leading-tight">{DATE_FORMAT.format(start)}</p>
+                <div className="min-w-0">
+                  <p className="text-xs text-white/55 sm:text-sm">Date</p>
+                  <p className="mt-0.5 text-sm font-medium leading-snug text-white sm:text-base">
+                    {DATE_FORMAT.format(start)}
+                  </p>
                 </div>
               </div>
 
-              <div className="flex items-start gap-4">
-                <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-white/5">
-                  <Clock3 className="h-6 w-6 text-primary-blue" />
+              <div className="flex items-center gap-3.5 sm:items-start sm:gap-4">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.05] sm:h-12 sm:w-12">
+                  <Clock3 className="h-5 w-5 text-blue-400" aria-hidden="true" />
                 </div>
-                <div>
-                  <p className="text-white/55">Time</p>
-                  <p className="font-medium leading-tight">
+                <div className="min-w-0">
+                  <p className="text-xs text-white/55 sm:text-sm">Time</p>
+                  <p className="mt-0.5 text-sm font-medium leading-snug text-white sm:text-base">
                     {TIME_FORMAT.format(start)}{end && ' – ' + TIME_FORMAT.format(end)}
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-start gap-4">
-                <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-white/5">
-                  <MapPin className="h-6 w-6 text-primary-blue" />
+              <div className="flex items-center gap-3.5 sm:items-start sm:gap-4">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.05] sm:h-12 sm:w-12">
+                  <MapPin className="h-5 w-5 text-blue-400" aria-hidden="true" />
                 </div>
-                <div>
-                  <p className="text-white/55">Location</p>
-                  <p className="font-medium leading-tight">
+                <div className="min-w-0">
+                  <p className="text-xs text-white/55 sm:text-sm">Location</p>
+                  <p className="mt-0.5 text-sm font-medium leading-snug text-white sm:text-base">
                     {event.location || 'To be announced'}
                   </p>
                 </div>
@@ -386,35 +398,35 @@ const EventHero = ({
             </div>
 
             {mapUrl && (
-              <div className="mt-7 flex h-36 items-center justify-center rounded-2xl bg-white/5">
+              <div className="mt-5 flex items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] p-4 sm:mt-6 sm:h-28">
                 <a
                   href={mapUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 rounded-full bg-black/60 px-6 py-2 text-sm font-medium text-white transition hover:bg-black/75"
+                  className="inline-flex min-h-[40px] items-center gap-2 rounded-full border border-white/15 bg-black/50 px-5 py-2 text-sm font-medium text-white transition hover:bg-black/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue"
                 >
-                  <MapPin className="h-4 w-4 text-primary-blue" />
-                  View Map
-                  <ExternalLink className="h-3.5 w-3.5 text-white/70" />
+                  <MapPin className="h-4 w-4 text-blue-400" aria-hidden="true" />
+                  View on Google Maps
+                  <ExternalLink className="h-3.5 w-3.5 text-white/70" aria-hidden="true" />
                 </a>
               </div>
             )}
 
-            <div className="mt-6 border-t border-primary-blue/20 pt-5">
-              <div className="flex items-end justify-between">
-                <p className="text-white/65">Registration</p>
-                <p className=" font-bold text-white">Free</p>
+            <div className="mt-5 border-t border-white/10 pt-5 sm:mt-6">
+              <div className="flex items-baseline justify-between">
+                <p className="text-sm text-white/65">Registration</p>
+                <p className="text-base font-bold text-white">Free</p>
               </div>
 
               <div className="relative mt-4">
                 {activeRegistration && !isAttended && (
-                  <p role="status" className="mb-2 text-center text-sm text-white/80">
+                  <p role="status" className="mb-2.5 text-center text-sm font-medium text-emerald-300">
                     {activeRegistration.status === 'registered' ? 'Registered ✓'
                       : activeRegistration.status === 'waitlisted' ? 'Waitlisted' : 'Registration ' + activeRegistration.status}
                   </p>
                 )}
                 {isAttended ? (
-                  <p role="status" className="w-full rounded-xl bg-white/10 px-4 py-3 text-center font-semibold">
+                  <p role="status" className="w-full rounded-xl bg-white/10 px-4 py-3 text-center text-sm font-semibold sm:text-base">
                     Attended ✓
                   </p>
                 ) : (
@@ -423,13 +435,13 @@ const EventHero = ({
                     onClick={handleRegistration}
                     disabled={isPending || !!registrationError || (activeRegistration ? !canCancel : isClosed)}
                     aria-busy={isPending}
-                    className="w-full rounded-xl bg-gradient-yellow-cta px-4 py-3 font-semibold text-black transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="min-h-[48px] w-full cursor-pointer rounded-xl bg-gradient-yellow-cta px-4 py-3 text-sm font-semibold text-black transition hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-yellow disabled:cursor-not-allowed disabled:opacity-50 sm:text-base"
                   >
                     {buttonLabel}
                   </button>
                 )}
                 {(registrationError || actionError) && (
-                  <p role="alert" className="mt-2 text-sm text-red-300">
+                  <p role="alert" className="mt-2.5 text-sm text-red-300">
                     {registrationError || actionError}
                   </p>
                 )}
@@ -438,7 +450,7 @@ const EventHero = ({
                 )}
               </div>
 
-              <p className="mt-5 text-center text-white/40">
+              <p className="mt-4 text-center text-xs text-white/45 sm:mt-5 sm:text-sm">
                 {event.capacity === null ? 'Unlimited spots' : `Capacity: ${event.capacity} spots`}
               </p>
             </div>
