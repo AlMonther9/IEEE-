@@ -152,6 +152,7 @@ export default function CreateAccountForm({
     const [showPassword, setShowPassword] = useState(false);
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
     const [errorMessage, setErrorMessage] = useState("");
+    const [emailAlreadyExists, setEmailAlreadyExists] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [pendingConfirmationEmail, setPendingConfirmationEmail] = useState("");
     const [isResending, setIsResending] = useState(false);
@@ -186,6 +187,7 @@ export default function CreateAccountForm({
         (field: FieldName) => (event: React.ChangeEvent<HTMLInputElement>) => {
             const nextValue = event.target.value;
             setErrorMessage("");
+            setEmailAlreadyExists(false);
             setResendFeedback(null);
             setValues((prev) => ({
                 ...prev,
@@ -217,6 +219,7 @@ export default function CreateAccountForm({
         event.preventDefault();
         setSubmitAttempted(true);
         setErrorMessage("");
+        setEmailAlreadyExists(false);
         setResendFeedback(null);
 
         if (!isFormValid || isSubmitting || Boolean(user)) {
@@ -242,7 +245,18 @@ export default function CreateAccountForm({
             });
 
             if (result.error) {
-                setErrorMessage(getFriendlySignUpError(result.error.message));
+                const rawLower = result.error.message.toLowerCase();
+                const isExistingEmail =
+                    result.error.code === "user_already_exists" ||
+                    rawLower.includes("already registered") ||
+                    rawLower.includes("already exists") ||
+                    rawLower.includes("already been registered");
+                setEmailAlreadyExists(isExistingEmail);
+                setErrorMessage(
+                    isExistingEmail
+                        ? "This email is already registered. Please sign in or reset your password."
+                        : getFriendlySignUpError(result.error.message)
+                );
                 return;
             }
 
@@ -569,7 +583,29 @@ export default function CreateAccountForm({
                             className="mt-0.5 h-4 w-4 shrink-0 text-red-300"
                             aria-hidden="true"
                         />
-                        <span>{errorMessage}</span>
+                        <div className="space-y-1.5">
+                            <p>{errorMessage}</p>
+                            {emailAlreadyExists && (
+                                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+                                    <Link
+                                        href={
+                                            postAuthPath !== "/"
+                                                ? `/login?next=${encodeURIComponent(postAuthPath)}`
+                                                : "/login"
+                                        }
+                                        className="font-semibold text-primary-yellow underline-offset-2 hover:underline"
+                                    >
+                                        Sign In instead →
+                                    </Link>
+                                    <Link
+                                        href="/reset-password"
+                                        className="font-medium text-white/80 underline-offset-2 hover:text-white hover:underline"
+                                    >
+                                        Forgot password?
+                                    </Link>
+                                </div>
+                            )}
+                        </div>
                     </div>
                 )}
             </form>

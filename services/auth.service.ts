@@ -69,6 +69,22 @@ export async function signUp(
     return fail(error, "Failed to create account.");
   }
 
+  // When email confirmation is enabled, Supabase returns a fake user with an
+  // empty `identities` array instead of an error for already-registered emails.
+  if (
+    data.user &&
+    Array.isArray(data.user.identities) &&
+    data.user.identities.length === 0
+  ) {
+    return fail(
+      {
+        code: "user_already_exists",
+        message: "This email is already registered. Please sign in instead.",
+      },
+      "This email is already registered. Please sign in instead."
+    );
+  }
+
   return ok({ user: data.user, session: data.session });
 }
 
