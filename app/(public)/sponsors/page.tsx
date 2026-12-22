@@ -11,6 +11,7 @@ import {
     Handshake,
 } from "lucide-react";
 import { benefits } from "@/data/sponsorsData";
+import HeroBackdrop from "@/components/ui/HeroBackdrop";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
@@ -176,27 +177,7 @@ export default async function SponsorsPage() {
         <div className="bg-gradient-main -mt-24">
             {/* ── Hero Section ── */}
             <section className="relative pt-32 pb-20 md:pt-40 md:pb-28 text-center overflow-hidden">
-                {/* Auth-style background decorations */}
-                <div className="pointer-events-none absolute inset-0">
-                    <div className="absolute left-8 top-8 h-72 w-72 rounded-full bg-primary-blue/20 blur-3xl" />
-                    <div className="absolute bottom-8 right-8 h-72 w-72 rounded-full bg-primary-yellow/10 blur-3xl" />
-                    <Image
-                        src="/Frame.svg"
-                        alt=""
-                        aria-hidden="true"
-                        width={173}
-                        height={173}
-                        className="absolute left-10 top-24 hidden opacity-75 lg:block"
-                    />
-                    <Image
-                        src="/Frame%20(1).svg"
-                        alt=""
-                        aria-hidden="true"
-                        width={162}
-                        height={162}
-                        className="absolute bottom-20 right-10 hidden opacity-80 lg:block"
-                    />
-                </div>
+                <HeroBackdrop fadeTo="#030b22" />
 
                 <div className="relative z-10 max-w-3xl mx-auto px-6">
                     {/* Badge */}

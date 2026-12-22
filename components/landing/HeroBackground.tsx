@@ -21,15 +21,15 @@ export default function HeroBackground() {
   const particlesRef = useRef<Particle[]>([]);
   const animFrameRef = useRef<number>(0);
 
-  const PARTICLE_COUNT = 120;
   const CONNECTION_DISTANCE = 180;
   const MOUSE_INFLUENCE = 150;
   const DEPTH = 400;
 
   const createParticles = useCallback(
     (width: number, height: number): Particle[] => {
+      const count = width < 768 ? 55 : 120;
       const particles: Particle[] = [];
-      for (let i = 0; i < PARTICLE_COUNT; i++) {
+      for (let i = 0; i < count; i++) {
         particles.push({
           x: Math.random() * width,
           y: Math.random() * height,
@@ -54,6 +54,10 @@ export default function HeroBackground() {
 
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
+
+    const reducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
 
     const handleResize = () => {
       const parent = canvas.parentElement;
@@ -196,7 +200,9 @@ export default function HeroBackground() {
         ctx.fill();
       }
 
-      animFrameRef.current = requestAnimationFrame(animate);
+      if (!reducedMotion) {
+        animFrameRef.current = requestAnimationFrame(animate);
+      }
     };
 
     animate();

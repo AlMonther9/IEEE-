@@ -2,12 +2,8 @@
 
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import dynamic from "next/dynamic";
+import HeroBackdrop from "@/components/ui/HeroBackdrop";
 import { useAuth } from "@/hooks/useAuth";
-
-const HeroBackground = dynamic(() => import("./HeroBackground"), {
-  ssr: false,
-});
 
 export default function Hero() {
   const { user } = useAuth();
@@ -17,31 +13,7 @@ export default function Hero() {
       id="hero"
       className="relative w-full min-h-[90vh] flex items-center justify-center overflow-hidden -mt-24"
     >
-      {/* Deep space gradient base */}
-      <div className="absolute inset-0 bg-gradient-to-b from-[#020818] via-[#030d2e] to-[#030b22]" />
-
-      {/* Radial glow at center */}
-      <div
-        className="absolute inset-0"
-        style={{
-          background:
-            "radial-gradient(ellipse 70% 50% at 50% 50%, rgba(28, 78, 216, 0.15) 0%, transparent 70%)",
-        }}
-      />
-
-      {/* 3D particle canvas */}
-      <div className="absolute inset-0 z-[1]">
-        <HeroBackground />
-      </div>
-
-      {/* Subtle vignette */}
-      <div
-        className="absolute inset-0 z-[2] pointer-events-none"
-        style={{
-          background:
-            "radial-gradient(ellipse at center, transparent 50%, rgba(2, 4, 10, 0.6) 100%)",
-        }}
-      />
+      <HeroBackdrop fadeTo="#030b22" />
 
       {/* Content */}
       <div className="relative z-10 text-center px-6 max-w-4xl mx-auto pt-24">
@@ -77,9 +49,6 @@ export default function Hero() {
           </Link>
         </div>
       </div>
-
-      {/* Bottom gradient fade into next section */}
-      <div className="absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-[#030b22] to-transparent z-[3] pointer-events-none" />
     </section>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import EventCard from '@/components/events/EventCard';
+import HeroBackdrop from '@/components/ui/HeroBackdrop';
 import FilterBar, {
     type CategoryFilter,
     type CommitteeFilter,
@@ -151,22 +152,23 @@ export default function EventsPage() {
     };
 
     return (
-        <div
-            className="-mt-24 px-4 sm:px-6 lg:px-8md:px-12 min-h-screen bg-gradient-main"
-        >
+        <div className="-mt-24 min-h-screen bg-gradient-main">
             {/* Hero Section */}
-            <section className="flex flex-col items-center text-center h-[70vh] justify-center px-4">
-                <h1 className="text-4xl sm:text-5xl  md:text-6xl font-bold leading-tight bg-gradient-events-title bg-clip-text text-transparent">
-                    Events &amp; Activities
-                </h1>
-                <p className="mt-4 max-w-[650px] text-base leading-7 text-white/60">
-                    Join our workshops, competitions, and technical sessions to level up
-                    your skills and connect with the community.
-                </p>
+            <section className="relative flex min-h-[60vh] flex-col items-center justify-center overflow-hidden px-4 pt-24 pb-16 text-center sm:min-h-[68vh]">
+                <HeroBackdrop fadeTo="#030b22" />
+                <div className="relative z-10 mx-auto max-w-3xl">
+                    <h1 className="text-4xl sm:text-5xl md:text-6xl font-bold leading-tight bg-gradient-events-title bg-clip-text text-transparent">
+                        Events &amp; Activities
+                    </h1>
+                    <p className="mt-4 max-w-[650px] text-base leading-7 text-white/60">
+                        Join our workshops, competitions, and technical sessions to level up
+                        your skills and connect with the community.
+                    </p>
+                </div>
             </section>
 
             {/* Content Section */}
-            <section className="max-w-500 -mt-16 mx-auto px-4 sm:px-6 lg:px-8">
+            <section className="relative z-10 max-w-500 -mt-10 mx-auto px-4 sm:px-6 lg:px-8">
                 {/* Filter Bar */}
                 <FilterBar
                     activeCategory={activeCategory}

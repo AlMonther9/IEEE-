@@ -1,8 +1,9 @@
 import Image from "next/image";
+import HeroBackdrop from "@/components/ui/HeroBackdrop";
 import type { AboutPageContent } from "@/types/database.types";
 
 const contentClass =
-  "relative mx-auto flex w-full max-w-6xl flex-col px-5 pb-14 pt-32 sm:px-8 sm:pt-36 md:pb-20 lg:px-0";
+  "relative z-10 mx-auto flex w-full max-w-6xl flex-col px-5 pb-14 pt-32 sm:px-8 sm:pt-36 md:pb-20 lg:px-0";
 const cardClass =
   "mx-auto h-auto min-h-72 w-full max-w-xl rounded-xl border border-[#8690F8]/20 bg-white/[0.03] px-8 pb-8 pt-10 shadow-[0_20px_50px_rgba(2,4,10,0.45)] backdrop-blur-md transition-colors duration-300 hover:border-[#8690F8]/40 lg:h-80";
 
@@ -23,7 +24,8 @@ export default function Hero({ content }: { content: AboutPageContent }) {
   ];
 
   return (
-    <section className="relative w-full text-white">
+    <section className="relative w-full overflow-hidden text-white">
+      <HeroBackdrop fadeTo="#03091d" />
       <div className={contentClass}>
         {content.hero_badge && (
           <div className="mx-auto flex items-center justify-center gap-3.5 sm:gap-4">
