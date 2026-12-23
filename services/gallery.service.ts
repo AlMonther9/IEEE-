@@ -327,3 +327,31 @@ export async function deleteGalleryItem(
   return ok(true);
 }
 
+/**
+ * Persists a new sequential display order (`sort_order = 1..N`) for gallery items.
+ */
+export async function reorderGalleryItems(
+  orderedIds: string[],
+  client?: TypedSupabaseClient
+): Promise<ServiceResult<true>> {
+  if (orderedIds.length === 0) return ok(true);
+  const supabase = resolveClient(client);
+  const nowIso = new Date().toISOString();
+
+  const results = await Promise.all(
+    orderedIds.map((id, index) =>
+      supabase
+        .from("gallery_items")
+        .update({ sort_order: index + 1, updated_at: nowIso })
+        .eq("id", id)
+    )
+  );
+
+  const firstError = results.find((res) => res.error)?.error;
+  if (firstError) {
+    return fail(firstError, "Failed to save gallery order.");
+  }
+
+  return ok(true);
+}
+

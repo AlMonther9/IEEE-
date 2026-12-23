@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import {
   ChevronLeft,
   ChevronRight,
@@ -29,11 +29,32 @@ function getSafeUrl(url: string | null | undefined): string | null {
   return /^(https?:\/\/|\/(?!\/))/i.test(trimmed) ? trimmed : null;
 }
 
+function subscribeColumnCount(callback: () => void) {
+  window.addEventListener("resize", callback);
+  return () => window.removeEventListener("resize", callback);
+}
+
+function getColumnCountSnapshot(): number {
+  const w = window.innerWidth;
+  if (w >= 1024) return 4;
+  if (w >= 640) return 3;
+  return 2;
+}
+
+function getColumnCountServerSnapshot(): number {
+  return 4;
+}
+
 export default function GalleryGrid({ items }: GalleryGridProps) {
   const [activeCategory, setActiveCategory] = useState<string>("All");
   const [mediaFilter, setMediaFilter] = useState<MediaFilter>("all");
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const [shareToast, setShareToast] = useState("");
+  const columnCount = useSyncExternalStore(
+    subscribeColumnCount,
+    getColumnCountSnapshot,
+    getColumnCountServerSnapshot
+  );
 
   // Combine default categories with any custom categories saved in the DB.
   const categories = useMemo(() => {
@@ -63,6 +84,17 @@ export default function GalleryGrid({ items }: GalleryGridProps) {
       return true;
     });
   }, [items, activeCategory, mediaFilter]);
+
+  const masonryColumns = useMemo(() => {
+    const cols: Array<Array<{ item: GalleryItem; index: number }>> = Array.from(
+      { length: columnCount },
+      () => []
+    );
+    filteredItems.forEach((item, index) => {
+      cols[index % columnCount].push({ item, index });
+    });
+    return cols;
+  }, [filteredItems, columnCount]);
 
   const activeItem =
     activeIndex !== null && activeIndex >= 0 && activeIndex < filteredItems.length
@@ -196,80 +228,89 @@ export default function GalleryGrid({ items }: GalleryGridProps) {
           </p>
         </div>
       ) : (
-        <div className="columns-2 gap-3 space-y-3 sm:columns-3 sm:gap-4 sm:space-y-4 lg:columns-4">
-          {filteredItems.map((item, idx) => {
-            const isVideo = item.media_type === "video";
-            const videoInfo = isVideo ? parseVideoUrl(item.media_url) : null;
-            const previewUrl =
-              getSafeUrl(item.thumbnail_url) ||
-              (isVideo ? videoInfo?.thumbnailUrl : getSafeUrl(item.media_url));
+        <div
+          className="grid items-start gap-3 sm:gap-4"
+          style={{
+            gridTemplateColumns: `repeat(${columnCount}, minmax(0, 1fr))`,
+          }}
+        >
+          {masonryColumns.map((col, colIdx) => (
+            <div key={colIdx} className="flex min-w-0 flex-col gap-3 sm:gap-4">
+              {col.map(({ item, index: idx }) => {
+                const isVideo = item.media_type === "video";
+                const videoInfo = isVideo ? parseVideoUrl(item.media_url) : null;
+                const previewUrl =
+                  getSafeUrl(item.thumbnail_url) ||
+                  (isVideo ? videoInfo?.thumbnailUrl : getSafeUrl(item.media_url));
 
-            return (
-              <article
-                key={item.id}
-                className="group relative break-inside-avoid overflow-hidden rounded-2xl border border-white/10 bg-[#060f28]/80 shadow-lg transition hover:border-primary-blue/55"
-              >
-                <button
-                  type="button"
-                  onClick={() => setActiveIndex(idx)}
-                  className="block w-full cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue"
-                >
-                  <div className="relative w-full overflow-hidden bg-[#030b22]">
-                    {previewUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={previewUrl}
-                        alt={item.title}
-                        loading="lazy"
-                        decoding="async"
-                        className="block h-auto w-full object-cover transition duration-500 group-hover:scale-[1.03] motion-reduce:transition-none"
-                      />
-                    ) : (
-                      <div
-                        className={`flex w-full flex-col items-center justify-center bg-gradient-to-br from-[#07163e] via-[#040d28] to-[#020612] px-4 text-center ${
-                          videoInfo?.isVertical ? "aspect-[9/14]" : "aspect-video"
-                        }`}
-                      >
-                        <div className="flex h-12 w-12 items-center justify-center rounded-full border border-white/20 bg-primary-blue/25 text-white">
-                          <Play
-                            className="ml-0.5 h-5 w-5 fill-current"
-                            aria-hidden="true"
+                return (
+                  <article
+                    key={item.id}
+                    className="group relative overflow-hidden rounded-2xl border border-white/10 bg-[#060f28]/80 shadow-lg transition hover:border-primary-blue/55"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setActiveIndex(idx)}
+                      className="block w-full cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue"
+                    >
+                      <div className="relative w-full overflow-hidden bg-[#030b22]">
+                        {previewUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={previewUrl}
+                            alt={item.title}
+                            loading="lazy"
+                            decoding="async"
+                            className="block h-auto w-full object-cover transition duration-500 group-hover:scale-[1.03] motion-reduce:transition-none"
                           />
+                        ) : (
+                          <div
+                            className={`flex w-full flex-col items-center justify-center bg-gradient-to-br from-[#07163e] via-[#040d28] to-[#020612] px-4 text-center ${
+                              videoInfo?.isVertical ? "aspect-[9/14]" : "aspect-video"
+                            }`}
+                          >
+                            <div className="flex h-12 w-12 items-center justify-center rounded-full border border-white/20 bg-primary-blue/25 text-white">
+                              <Play
+                                className="ml-0.5 h-5 w-5 fill-current"
+                                aria-hidden="true"
+                              />
+                            </div>
+                            <span className="mt-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-blue-300">
+                              {videoInfo?.provider === "tiktok"
+                                ? "TikTok Video"
+                                : videoInfo?.provider === "instagram"
+                                  ? "Instagram Reel"
+                                  : "Video Clip"}
+                            </span>
+                          </div>
+                        )}
+
+                        {/* Video play badge overlay */}
+                        {isVideo && previewUrl && (
+                          <div className="absolute inset-0 flex items-center justify-center bg-black/25 transition group-hover:bg-black/35">
+                            <span className="flex h-12 w-12 items-center justify-center rounded-full border border-white/30 bg-[#030b22]/80 text-white shadow-xl backdrop-blur-md transition group-hover:scale-105">
+                              <Play
+                                className="ml-0.5 h-5 w-5 fill-current"
+                                aria-hidden="true"
+                              />
+                            </span>
+                          </div>
+                        )}
+
+                        {/* Subtle category hint on hover (no filename clutter) */}
+                        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#020612]/75 to-transparent opacity-0 transition-opacity duration-200 group-hover:opacity-100" />
+                        <div className="pointer-events-none absolute inset-x-0 bottom-0 p-3 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+                          <p className="border-l-2 border-primary-yellow pl-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-primary-yellow/95">
+                            {item.category}
+                          </p>
                         </div>
-                        <span className="mt-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-blue-300">
-                          {videoInfo?.provider === "tiktok"
-                            ? "TikTok Video"
-                            : videoInfo?.provider === "instagram"
-                              ? "Instagram Reel"
-                              : "Video Clip"}
-                        </span>
                       </div>
-                    )}
-
-                    {/* Video play badge overlay */}
-                    {isVideo && previewUrl && (
-                      <div className="absolute inset-0 flex items-center justify-center bg-black/25 transition group-hover:bg-black/35">
-                        <span className="flex h-12 w-12 items-center justify-center rounded-full border border-white/30 bg-[#030b22]/80 text-white shadow-xl backdrop-blur-md transition group-hover:scale-105">
-                          <Play
-                            className="ml-0.5 h-5 w-5 fill-current"
-                            aria-hidden="true"
-                          />
-                        </span>
-                      </div>
-                    )}
-
-                    {/* Subtle category hint on hover (no filename clutter) */}
-                    <div className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#020612]/75 to-transparent opacity-0 transition-opacity duration-200 group-hover:opacity-100" />
-                    <div className="pointer-events-none absolute inset-x-0 bottom-0 p-3 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
-                      <p className="border-l-2 border-primary-yellow pl-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-primary-yellow/95">
-                        {item.category}
-                      </p>
-                    </div>
-                  </div>
-                </button>
-              </article>
-            );
-          })}
+                    </button>
+                  </article>
+                );
+              })}
+            </div>
+          ))}
         </div>
       )}
 

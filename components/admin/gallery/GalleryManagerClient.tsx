@@ -1,12 +1,19 @@
 "use client";
 
 import { useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
 import {
+  ArrowUpToLine,
+  Check,
+  ChevronLeft,
+  ChevronRight,
   Eye,
   EyeOff,
   Film,
+  GripVertical,
   ImagePlus,
   Play,
+  RotateCcw,
   Search,
   Trash2,
   Upload,
@@ -26,6 +33,7 @@ import {
   createGalleryItem,
   deleteGalleryItem,
   parseVideoUrl,
+  reorderGalleryItems,
   updateGalleryItem,
   uploadGalleryImage,
   type GalleryItem,
@@ -46,11 +54,19 @@ export function GalleryManagerClient({
   initialItems,
   role,
 }: GalleryManagerClientProps) {
+  const router = useRouter();
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const videoThumbInputRef = useRef<HTMLInputElement>(null);
 
   const [items, setItems] = useState<GalleryItem[]>(initialItems);
+  const [savedOrderIds, setSavedOrderIds] = useState<string[]>(() =>
+    initialItems.map((i) => i.id)
+  );
+  const [draggedId, setDraggedId] = useState<string | null>(null);
+  const [dragOverId, setDragOverId] = useState<string | null>(null);
+  const [isSavingOrder, setIsSavingOrder] = useState(false);
+
   const [addMode, setAddMode] = useState<"photo" | "video">("photo");
   const [search, setSearch] = useState("");
   const [filterCategory, setFilterCategory] = useState("All");
@@ -68,6 +84,78 @@ export function GalleryManagerClient({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<GalleryItem | null>(null);
+
+  const isFiltered = Boolean(search.trim()) || filterCategory !== "All";
+
+  const hasOrderChanges = useMemo(() => {
+    if (items.length !== savedOrderIds.length) return false;
+    return items.some((item, index) => item.id !== savedOrderIds[index]);
+  }, [items, savedOrderIds]);
+
+  const moveItemByIds = (sourceId: string, targetId: string) => {
+    if (sourceId === targetId) return;
+    setItems((prev) => {
+      const fromIndex = prev.findIndex((i) => i.id === sourceId);
+      const toIndex = prev.findIndex((i) => i.id === targetId);
+      if (fromIndex === -1 || toIndex === -1) return prev;
+      const next = [...prev];
+      const [moved] = next.splice(fromIndex, 1);
+      next.splice(toIndex, 0, moved);
+      return next;
+    });
+  };
+
+  const moveItemToIndex = (id: string, targetIndex: number) => {
+    setItems((prev) => {
+      const fromIndex = prev.findIndex((i) => i.id === id);
+      if (fromIndex === -1) return prev;
+      const clamped = Math.max(0, Math.min(prev.length - 1, targetIndex));
+      if (fromIndex === clamped) return prev;
+      const next = [...prev];
+      const [moved] = next.splice(fromIndex, 1);
+      next.splice(clamped, 0, moved);
+      return next;
+    });
+  };
+
+  const handleSaveOrder = async () => {
+    if (isSavingOrder || !hasOrderChanges) return;
+    setIsSavingOrder(true);
+    try {
+      const orderedIds = items.map((i) => i.id);
+      const res = await reorderGalleryItems(orderedIds);
+      if (res.error) {
+        toast({
+          variant: "error",
+          title: "Couldn't save order",
+          description: res.error.message,
+        });
+        return;
+      }
+      setSavedOrderIds(orderedIds);
+      setItems((prev) =>
+        prev.map((item, idx) => ({ ...item, sort_order: idx + 1 }))
+      );
+      toast({
+        variant: "success",
+        title: "Gallery order saved",
+        description: "The public /gallery page now reflects your new order.",
+      });
+      router.refresh();
+    } finally {
+      setIsSavingOrder(false);
+    }
+  };
+
+  const handleResetOrder = () => {
+    const byId = new Map(items.map((item) => [item.id, item]));
+    const restored = savedOrderIds
+      .map((id) => byId.get(id))
+      .filter((item): item is GalleryItem => Boolean(item));
+    if (restored.length === items.length) {
+      setItems(restored);
+    }
+  };
 
   const filteredItems = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -154,7 +242,11 @@ export function GalleryManagerClient({
         }
 
         if (created.length > 0) {
-          setItems((prev) => [...created, ...prev]);
+          setItems((prev) => {
+            const next = [...created, ...prev];
+            setSavedOrderIds(next.map((item) => item.id));
+            return next;
+          });
           setTitle("");
           setCaption("");
           setSelectedFiles([]);
@@ -222,7 +314,11 @@ export function GalleryManagerClient({
         return;
       }
 
-      setItems((prev) => [insertRes.data, ...prev]);
+      setItems((prev) => {
+        const next = [insertRes.data, ...prev];
+        setSavedOrderIds(next.map((item) => item.id));
+        return next;
+      });
       setTitle("");
       setCaption("");
       setVideoUrl("");
@@ -271,7 +367,11 @@ export function GalleryManagerClient({
         });
         return;
       }
-      setItems((prev) => prev.filter((it) => it.id !== pendingDelete.id));
+      setItems((prev) => {
+        const next = prev.filter((it) => it.id !== pendingDelete.id);
+        setSavedOrderIds(next.map((item) => item.id));
+        return next;
+      });
       toast({ variant: "success", title: "Media item deleted" });
       setPendingDelete(null);
     } finally {
@@ -438,7 +538,7 @@ export function GalleryManagerClient({
 
       {/* Existing Media Grid */}
       <AdminCard className="p-5 sm:p-6">
-        <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="relative w-full sm:max-w-xs">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#94a3b8]" />
             <input
@@ -450,14 +550,48 @@ export function GalleryManagerClient({
             />
           </div>
 
-          <AdminSelect
-            value={filterCategory}
-            onValueChange={setFilterCategory}
-            options={FILTER_CATEGORY_OPTIONS}
-            ariaLabel="Filter gallery by category"
-            className="w-full sm:w-48"
-          />
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="text-xs text-[#64748b]">
+              {isFiltered
+                ? "Clear search/category filter to drag & reorder"
+                : "Drag cards or use arrows to reorder (#1–#4 appear on the top row)"}
+            </span>
+            <AdminSelect
+              value={filterCategory}
+              onValueChange={setFilterCategory}
+              options={FILTER_CATEGORY_OPTIONS}
+              ariaLabel="Filter gallery by category"
+              className="w-full sm:w-48"
+            />
+          </div>
         </div>
+
+        {/* Sticky Save Order banner when order changed */}
+        {hasOrderChanges && (
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#0917a9]/25 bg-[#eef0ff] px-4 py-3">
+            <p className="text-xs font-semibold text-[#071079] sm:text-sm">
+              You have unsaved order changes — click Save Order to update the public gallery.
+            </p>
+            <div className="flex items-center gap-2">
+              <AdminButton
+                variant="secondary"
+                disabled={isSavingOrder}
+                onClick={handleResetOrder}
+              >
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                Reset
+              </AdminButton>
+              <AdminButton
+                variant="primary"
+                disabled={isSavingOrder}
+                onClick={() => void handleSaveOrder()}
+              >
+                <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                {isSavingOrder ? "Saving Order..." : "Save Order"}
+              </AdminButton>
+            </div>
+          </div>
+        )}
 
         {filteredItems.length === 0 ? (
           <p className="py-12 text-center text-sm text-[#64748b]">
@@ -466,7 +600,13 @@ export function GalleryManagerClient({
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {filteredItems.map((item) => {
+              const globalIndex = items.findIndex((i) => i.id === item.id);
+              const isFirst = globalIndex === 0;
+              const isLast = globalIndex === items.length - 1;
               const isVideo = item.media_type === "video";
+              const isDragging = draggedId === item.id;
+              const isDragTarget =
+                dragOverId === item.id && draggedId !== null && draggedId !== item.id;
               const previewUrl =
                 item.thumbnail_url ||
                 (isVideo ? parseVideoUrl(item.media_url).thumbnailUrl : item.media_url);
@@ -474,7 +614,40 @@ export function GalleryManagerClient({
               return (
                 <div
                   key={item.id}
-                  className="flex flex-col overflow-hidden rounded-xl border border-[#e2e8f0] bg-white"
+                  draggable={!isFiltered}
+                  onDragStart={() => {
+                    if (isFiltered) return;
+                    setDraggedId(item.id);
+                  }}
+                  onDragOver={(e) => {
+                    if (isFiltered) return;
+                    e.preventDefault();
+                    if (dragOverId !== item.id) setDragOverId(item.id);
+                  }}
+                  onDragLeave={() => {
+                    if (dragOverId === item.id) setDragOverId(null);
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    if (!isFiltered && draggedId) {
+                      moveItemByIds(draggedId, item.id);
+                    }
+                    setDraggedId(null);
+                    setDragOverId(null);
+                  }}
+                  onDragEnd={() => {
+                    setDraggedId(null);
+                    setDragOverId(null);
+                  }}
+                  className={`flex flex-col overflow-hidden rounded-xl border bg-white transition ${
+                    !isFiltered ? "cursor-grab active:cursor-grabbing" : ""
+                  } ${
+                    isDragging
+                      ? "opacity-45 border-[#0917a9]"
+                      : isDragTarget
+                        ? "border-[#0917a9] ring-2 ring-[#0917a9]/35"
+                        : "border-[#e2e8f0]"
+                  }`}
                 >
                   <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#030b22]">
                     {previewUrl ? (
@@ -482,6 +655,7 @@ export function GalleryManagerClient({
                       <img
                         src={previewUrl}
                         alt={item.title}
+                        draggable={false}
                         className="h-full w-full object-cover"
                       />
                     ) : (
@@ -489,6 +663,15 @@ export function GalleryManagerClient({
                         <Play className="h-8 w-8" />
                       </div>
                     )}
+
+                    {/* Position badge & drag handle */}
+                    <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-md bg-[#010318]/85 px-2 py-0.5 text-[11px] font-bold text-white backdrop-blur-sm">
+                      {!isFiltered && (
+                        <GripVertical className="h-3 w-3 text-white/70" aria-hidden="true" />
+                      )}
+                      #{globalIndex + 1}
+                    </span>
+
                     {isVideo && (
                       <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded bg-black/75 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white">
                         <Film className="h-3 w-3" /> Video
@@ -506,13 +689,46 @@ export function GalleryManagerClient({
                       </AdminBadge>
                     </div>
 
-                    <p className="mt-1.5 line-clamp-1 text-sm font-semibold text-[#010318]">
-                      {item.title}
-                    </p>
                     {item.caption && (
-                      <p className="mt-0.5 line-clamp-2 text-xs text-[#64748b]">
+                      <p className="mt-1.5 line-clamp-2 text-xs text-[#64748b]">
                         {item.caption}
                       </p>
+                    )}
+
+                    {/* Quick Reorder Row (Pin to Top + Move Left / Right) */}
+                    {!isFiltered && items.length > 1 && (
+                      <div className="mt-3 flex items-center gap-1.5 border-t border-[#f1f5f9] pt-2.5">
+                        <button
+                          type="button"
+                          disabled={isFirst}
+                          onClick={() => moveItemToIndex(item.id, 0)}
+                          title="Move to top (#1)"
+                          className="inline-flex h-7 flex-1 cursor-pointer items-center justify-center gap-1 rounded-md border border-[#e2e8f0] bg-[#f8fafc] px-2 text-[11px] font-semibold text-[#0917a9] transition hover:bg-[#e7e9fe] disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                          <ArrowUpToLine className="h-3 w-3" aria-hidden="true" />
+                          Top
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isFirst}
+                          onClick={() => moveItemToIndex(item.id, globalIndex - 1)}
+                          aria-label="Move earlier"
+                          title="Move earlier"
+                          className="inline-flex h-7 w-8 cursor-pointer items-center justify-center rounded-md border border-[#e2e8f0] bg-white text-[#334155] transition hover:bg-[#f8fafc] disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                          <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isLast}
+                          onClick={() => moveItemToIndex(item.id, globalIndex + 1)}
+                          aria-label="Move later"
+                          title="Move later"
+                          className="inline-flex h-7 w-8 cursor-pointer items-center justify-center rounded-md border border-[#e2e8f0] bg-white text-[#334155] transition hover:bg-[#f8fafc] disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                          <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                      </div>
                     )}
 
                     <div className="mt-auto flex items-center justify-between gap-2 pt-3">
