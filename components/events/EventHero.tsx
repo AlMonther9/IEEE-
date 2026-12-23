@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import Link from 'next/link';
 import { ArrowLeft, CalendarDays, Clock3, ExternalLink, MapPin, Share2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, useTransition } from 'react';
@@ -237,14 +238,13 @@ const EventHero = ({
 
           <div className="relative z-10 mx-auto flex min-h-[300px] max-w-6xl flex-col justify-between px-4 pb-10 pt-24 sm:min-h-[380px] sm:px-8 sm:pb-14 sm:pt-28 lg:px-12">
             <div className="flex items-center justify-between gap-3">
-              <button
-                type="button"
-                onClick={() => router.back()}
+              <Link
+                href="/events"
                 className="inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-full border border-white/25 bg-[#060f28]/60 px-3.5 py-2 text-xs font-medium text-white/90 backdrop-blur-md transition hover:border-white/40 hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue"
               >
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                Back
-              </button>
+                Back to Events
+              </Link>
 
               <div className="relative">
                 <button
