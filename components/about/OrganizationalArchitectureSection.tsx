@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type JSX } from "react";
+import { useEffect, useState, type JSX } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
@@ -11,6 +11,7 @@ import {
   Linkedin,
   Trophy,
   Users,
+  X,
 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { getCommitteeIcon } from "@/lib/committee-icons";
@@ -113,6 +114,14 @@ function PersonAvatar({
   );
 }
 
+interface LightboxPerson {
+  name: string;
+  roleTitle: string;
+  subtitle?: string | null;
+  avatarUrl: string;
+  linkedinUrl?: string | null;
+}
+
 function OrgPersonCard({
   name,
   roleTitle,
@@ -121,6 +130,7 @@ function OrgPersonCard({
   linkedinUrl,
   featured = false,
   isPlaceholder = false,
+  onOpenPhoto,
 }: {
   name: string;
   roleTitle: string;
@@ -129,8 +139,10 @@ function OrgPersonCard({
   linkedinUrl?: string | null;
   featured?: boolean;
   isPlaceholder?: boolean;
+  onOpenPhoto?: (person: LightboxPerson) => void;
 }) {
   const safeLinkedin = getSafeExternalUrl(linkedinUrl);
+  const trimmedAvatar = avatarUrl?.trim() || null;
 
   return (
     <article
@@ -149,20 +161,53 @@ function OrgPersonCard({
       )}
 
       <div className="flex items-center gap-4">
-        <PersonAvatar
-          avatarUrl={avatarUrl}
-          name={name}
-          sizeClass={
-            featured
-              ? "h-20 w-20 text-lg sm:h-24 sm:w-24 sm:text-xl"
-              : "h-16 w-16 text-sm sm:h-[72px] sm:w-[72px] sm:text-base"
-          }
-          ringClass={
-            featured
-              ? "ring-2 ring-primary-blue/80"
-              : "ring-1 ring-white/20 group-hover:ring-primary-blue/60"
-          }
-        />
+        {trimmedAvatar && onOpenPhoto ? (
+          <button
+            type="button"
+            onClick={() =>
+              onOpenPhoto({
+                name,
+                roleTitle,
+                subtitle,
+                avatarUrl: trimmedAvatar,
+                linkedinUrl: safeLinkedin,
+              })
+            }
+            aria-label={`View ${name}'s photo`}
+            title="Click to enlarge photo"
+            className="cursor-zoom-in rounded-full transition-transform duration-200 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue focus-visible:ring-offset-2 focus-visible:ring-offset-[#060f28]"
+          >
+            <PersonAvatar
+              avatarUrl={trimmedAvatar}
+              name={name}
+              sizeClass={
+                featured
+                  ? "h-20 w-20 text-lg sm:h-24 sm:w-24 sm:text-xl"
+                  : "h-16 w-16 text-sm sm:h-[72px] sm:w-[72px] sm:text-base"
+              }
+              ringClass={
+                featured
+                  ? "ring-2 ring-primary-blue/80 hover:ring-primary-yellow/80"
+                  : "ring-1 ring-white/20 group-hover:ring-primary-blue/70"
+              }
+            />
+          </button>
+        ) : (
+          <PersonAvatar
+            avatarUrl={trimmedAvatar}
+            name={name}
+            sizeClass={
+              featured
+                ? "h-20 w-20 text-lg sm:h-24 sm:w-24 sm:text-xl"
+                : "h-16 w-16 text-sm sm:h-[72px] sm:w-[72px] sm:text-base"
+            }
+            ringClass={
+              featured
+                ? "ring-2 ring-primary-blue/80"
+                : "ring-1 ring-white/20 group-hover:ring-primary-blue/60"
+            }
+          />
+        )}
 
         <div className="min-w-0 flex-1 text-left">
           <div className="flex items-center justify-between gap-2">
@@ -221,6 +266,18 @@ export default function OrganizationalArchitectureSection({
   const [selectedCommitteeId, setSelectedCommitteeId] = useState<string | null>(
     null
   );
+  const [lightboxPerson, setLightboxPerson] = useState<LightboxPerson | null>(
+    null
+  );
+
+  useEffect(() => {
+    if (!lightboxPerson) return;
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setLightboxPerson(null);
+    };
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [lightboxPerson]);
 
   const selectedCommittee =
     committees.find((c) => c.id === selectedCommitteeId) ?? null;
@@ -458,6 +515,7 @@ export default function OrganizationalArchitectureSection({
                       avatarUrl={selectedCommittee.head_avatar_url}
                       linkedinUrl={selectedCommittee.head_linkedin_url}
                       isPlaceholder={!selectedCommittee.head_name?.trim()}
+                      onOpenPhoto={setLightboxPerson}
                     />
 
                     {/* Orthogonal Vertical Connector */}
@@ -485,6 +543,7 @@ export default function OrganizationalArchitectureSection({
                         avatarUrl={selectedCommittee.vice_avatar_url}
                         linkedinUrl={selectedCommittee.vice_linkedin_url}
                         isPlaceholder={!selectedCommittee.vice_name?.trim()}
+                        onOpenPhoto={setLightboxPerson}
                       />
                     </div>
                   </div>
@@ -612,6 +671,7 @@ export default function OrganizationalArchitectureSection({
                         avatarUrl={chairmanLeader?.avatar_url}
                         linkedinUrl={chairmanLeader?.linkedin_url}
                         isPlaceholder={!chairmanLeader}
+                        onOpenPhoto={setLightboxPerson}
                       />
 
                       {/* Crisp Orthogonal Connector Stem -> Bus */}
@@ -644,6 +704,7 @@ export default function OrganizationalArchitectureSection({
                             avatarUrl={leader?.avatar_url}
                             linkedinUrl={leader?.linkedin_url}
                             isPlaceholder={!leader}
+                            onOpenPhoto={setLightboxPerson}
                           />
                         ))}
                         {extraExecutives.map((leader) => (
@@ -654,6 +715,7 @@ export default function OrganizationalArchitectureSection({
                             subtitle="Executive Board"
                             avatarUrl={leader.avatar_url}
                             linkedinUrl={leader.linkedin_url}
+                            onOpenPhoto={setLightboxPerson}
                           />
                         ))}
                       </div>
@@ -671,6 +733,80 @@ export default function OrganizationalArchitectureSection({
           </div>
         </div>
       </div>
+
+      {/* Board / Leadership Portrait Lightbox */}
+      <AnimatePresence>
+        {lightboxPerson && (
+          <motion.div
+            key="org-portrait-lightbox"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`${lightboxPerson.name} — ${lightboxPerson.roleTitle}`}
+            initial={reducedMotion ? { opacity: 1 } : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={reducedMotion ? { opacity: 0 } : { opacity: 0 }}
+            transition={{ duration: reducedMotion ? 0 : 0.18 }}
+            onClick={() => setLightboxPerson(null)}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-md"
+          >
+            <motion.div
+              initial={reducedMotion ? { scale: 1 } : { scale: 0.94, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={reducedMotion ? { scale: 1 } : { scale: 0.96, opacity: 0 }}
+              transition={{ duration: reducedMotion ? 0 : 0.2 }}
+              onClick={(e) => e.stopPropagation()}
+              className="relative w-full max-w-md overflow-hidden rounded-2xl border border-white/15 bg-[#060f28]/95 shadow-[0_28px_80px_rgba(2,4,10,0.85)]"
+            >
+              <button
+                type="button"
+                onClick={() => setLightboxPerson(null)}
+                aria-label="Close photo preview"
+                className="absolute right-3 top-3 z-10 inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-black/55 text-white backdrop-blur-md transition hover:bg-black/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+
+              <div className="flex items-center justify-center bg-[#020612]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={lightboxPerson.avatarUrl}
+                  alt={lightboxPerson.name}
+                  className="max-h-[65vh] w-full object-contain"
+                />
+              </div>
+
+              <div className="flex items-center justify-between gap-3 border-t border-white/10 px-5 py-4">
+                <div className="min-w-0">
+                  <p className="border-l-2 border-primary-yellow pl-2.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-primary-yellow">
+                    {lightboxPerson.roleTitle}
+                  </p>
+                  <h3 className="mt-1 truncate text-lg font-bold text-white">
+                    {lightboxPerson.name}
+                  </h3>
+                  {lightboxPerson.subtitle && (
+                    <p className="mt-0.5 truncate text-xs text-white/55">
+                      {lightboxPerson.subtitle}
+                    </p>
+                  )}
+                </div>
+
+                {lightboxPerson.linkedinUrl && (
+                  <a
+                    href={lightboxPerson.linkedinUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`${lightboxPerson.name} LinkedIn`}
+                    className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border border-primary-blue/50 bg-primary-blue/15 px-3.5 text-xs font-semibold text-blue-200 transition hover:bg-primary-blue/25 hover:text-white"
+                  >
+                    <Linkedin className="h-4 w-4" aria-hidden="true" />
+                    LinkedIn
+                  </a>
+                )}
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </section>
   );
 }
