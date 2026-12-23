@@ -4,7 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { Images, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import type { MyAccessContext } from "@/services/auth.service";
 import { signOut } from "@/services/auth.service";
 
@@ -15,6 +15,7 @@ interface SidebarNavItem {
   iconWidth: number;
   iconHeight: number;
   isOverview?: boolean;
+  isGallery?: boolean;
   exact?: boolean;
   minRole: "staff" | "admin" | "super_admin";
 }
@@ -101,6 +102,14 @@ const SIDEBAR_ITEMS: SidebarNavItem[] = [
     iconSrc: "/admin/icons/events.svg",
     iconWidth: 20,
     iconHeight: 21,
+    minRole: "staff",
+  },
+  {
+    label: "Gallery",
+    href: "/admin/gallery",
+    iconWidth: 20,
+    iconHeight: 20,
+    isGallery: true,
     minRole: "staff",
   },
   {
@@ -251,6 +260,13 @@ export function AdminSidebar({
               <span className="flex size-6 shrink-0 items-center justify-center">
                 {item.isOverview ? (
                   <OverviewIcon active={isActive} />
+                ) : item.isGallery ? (
+                  <Images
+                    className={`h-5 w-5 shrink-0 text-white transition-opacity ${
+                      isActive ? "opacity-100" : "opacity-75"
+                    }`}
+                    aria-hidden="true"
+                  />
                 ) : (
                   <Image
                     src={item.iconSrc!}

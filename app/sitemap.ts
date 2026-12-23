@@ -13,6 +13,7 @@ const STATIC_ROUTES: Array<{
   { path: "", changeFrequency: "weekly", priority: 1.0 },
   { path: "/about", changeFrequency: "monthly", priority: 0.8 },
   { path: "/events", changeFrequency: "daily", priority: 0.9 },
+  { path: "/gallery", changeFrequency: "weekly", priority: 0.8 },
   { path: "/sponsors", changeFrequency: "monthly", priority: 0.7 },
   { path: "/sponsors/apply", changeFrequency: "monthly", priority: 0.6 },
   { path: "/join", changeFrequency: "monthly", priority: 0.8 },

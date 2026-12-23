@@ -49,6 +49,7 @@ const quickLinks: LinkItem[] = [
   { label: "About Us", href: "/about" },
   // { label: "News & Updates", href: "/news" }, // TODO: i'll make this link to the news section in hero section when it's done, or else we don't need it.
   { label: "Competitions & Events", href: "/events" },
+  { label: "Gallery", href: "/gallery" },
   { label: "Sponsors and Partners", href: "/sponsors" },
   { label: "Join Us", href: "/join" },
   { label: "Contact Us", href: "/contact" },

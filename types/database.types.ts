@@ -678,6 +678,72 @@ export type Database = {
           },
         ];
       };
+      gallery_items: {
+        Row: {
+          aspect_ratio: string | null;
+          caption: string | null;
+          category: string;
+          created_at: string;
+          created_by: string | null;
+          event_id: string | null;
+          id: string;
+          is_published: boolean;
+          media_type: string;
+          media_url: string;
+          sort_order: number;
+          thumbnail_url: string | null;
+          title: string;
+          updated_at: string;
+        };
+        Insert: {
+          aspect_ratio?: string | null;
+          caption?: string | null;
+          category?: string;
+          created_at?: string;
+          created_by?: string | null;
+          event_id?: string | null;
+          id?: string;
+          is_published?: boolean;
+          media_type?: string;
+          media_url: string;
+          sort_order?: number;
+          thumbnail_url?: string | null;
+          title: string;
+          updated_at?: string;
+        };
+        Update: {
+          aspect_ratio?: string | null;
+          caption?: string | null;
+          category?: string;
+          created_at?: string;
+          created_by?: string | null;
+          event_id?: string | null;
+          id?: string;
+          is_published?: boolean;
+          media_type?: string;
+          media_url?: string;
+          sort_order?: number;
+          thumbnail_url?: string | null;
+          title?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "gallery_items_event_id_fkey";
+            columns: ["event_id"];
+            isOneToOne: false;
+            referencedRelation: "events";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "gallery_items_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       events: {
         Row: {
           capacity: number | null;
