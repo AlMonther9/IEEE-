@@ -91,13 +91,6 @@ export function GalleryManagerClient({
     const list = Array.from(event.target.files ?? []);
     if (list.length === 0) return;
     setSelectedFiles(list);
-    if (!title.trim() && list.length === 1) {
-      const cleanName = list[0].name
-        .replace(/\.[^.]+$/, "")
-        .replace(/[-_]+/g, " ")
-        .trim();
-      setTitle(cleanName);
-    }
   };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -132,16 +125,12 @@ export function GalleryManagerClient({
           }
 
           totalKb += uploadRes.data.compressedSizeKb;
-          const fallbackTitle = file.name
-            .replace(/\.[^.]+$/, "")
-            .replace(/[-_]+/g, " ")
-            .trim();
           const itemTitle =
             selectedFiles.length === 1
-              ? title.trim() || fallbackTitle || "IEEE SVU SB Photo"
+              ? title.trim() || `${category} — IEEE SVU SB`
               : title.trim()
                 ? `${title.trim()} (${i + 1})`
-                : fallbackTitle || `IEEE SVU SB Photo ${i + 1}`;
+                : `${category} — IEEE SVU SB`;
 
           const insertRes = await createGalleryItem({
             title: itemTitle,

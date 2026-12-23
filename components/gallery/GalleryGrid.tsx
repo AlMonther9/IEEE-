@@ -258,15 +258,12 @@ export default function GalleryGrid({ items }: GalleryGridProps) {
                       </div>
                     )}
 
-                    {/* Subtle gradient scrim for title */}
-                    <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#020612]/90 via-[#020612]/40 to-transparent" />
-                    <div className="absolute inset-x-0 bottom-0 p-3 sm:p-3.5">
+                    {/* Subtle category hint on hover (no filename clutter) */}
+                    <div className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#020612]/75 to-transparent opacity-0 transition-opacity duration-200 group-hover:opacity-100" />
+                    <div className="pointer-events-none absolute inset-x-0 bottom-0 p-3 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
                       <p className="border-l-2 border-primary-yellow pl-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-primary-yellow/95">
                         {item.category}
                       </p>
-                      <h3 className="mt-1 line-clamp-2 text-xs font-semibold leading-snug text-white sm:text-sm">
-                        {item.title}
-                      </h3>
                     </div>
                   </div>
                 </button>
@@ -420,15 +417,12 @@ export default function GalleryGrid({ items }: GalleryGridProps) {
               )}
             </div>
 
-            <div className="border-t border-white/10 px-5 py-4 sm:px-6">
+            <div className="border-t border-white/10 px-5 py-3.5 sm:px-6">
               <p className="border-l-2 border-primary-yellow pl-2.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-primary-yellow">
                 {activeItem.category}
               </p>
-              <h2 className="mt-1.5 text-base font-bold text-white sm:text-lg">
-                {activeItem.title}
-              </h2>
               {activeItem.caption && (
-                <p className="mt-1 text-xs leading-relaxed text-white/70 sm:text-sm">
+                <p className="mt-1.5 text-xs leading-relaxed text-white/80 sm:text-sm">
                   {activeItem.caption}
                 </p>
               )}
