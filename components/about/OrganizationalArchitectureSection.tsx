@@ -499,10 +499,9 @@ export default function OrganizationalArchitectureSection({
                     </button>
                   </div>
 
-                  {/* Committee Mini Org Chart: Head -> Vice Head */}
-                  <div className="mt-8 flex flex-col items-center">
+                  {/* Committee Leadership: Head & Vice Head side-by-side */}
+                  <div className="mt-7 grid w-full grid-cols-1 gap-4 sm:grid-cols-2">
                     <OrgPersonCard
-                      featured
                       name={
                         selectedCommittee.head_name?.trim() ||
                         `${selectedCommittee.name} Committee Head`
@@ -519,34 +518,22 @@ export default function OrganizationalArchitectureSection({
                       onOpenPhoto={setLightboxPerson}
                     />
 
-                    {/* Orthogonal Vertical Connector */}
-                    <div
-                      aria-hidden="true"
-                      className="flex flex-col items-center"
-                    >
-                      <span className="h-2 w-2 -mt-1 rounded-full border border-primary-blue bg-[#040a1d]" />
-                      <span className="h-9 w-px bg-gradient-to-b from-primary-blue to-white/25" />
-                      <span className="h-2 w-2 -mb-1 rounded-full border border-white/40 bg-[#040a1d]" />
-                    </div>
-
-                    <div className="w-full max-w-[380px]">
-                      <OrgPersonCard
-                        name={
-                          selectedCommittee.vice_name?.trim() ||
-                          `${selectedCommittee.name} Vice Head`
-                        }
-                        roleTitle={`Vice Head of ${selectedCommittee.name}`}
-                        subtitle={
-                          selectedCommittee.vice_name?.trim()
-                            ? "Committee Operations"
-                            : "Profile photo & name editable in Admin Settings"
-                        }
-                        avatarUrl={selectedCommittee.vice_avatar_url}
-                        linkedinUrl={selectedCommittee.vice_linkedin_url}
-                        isPlaceholder={!selectedCommittee.vice_name?.trim()}
-                        onOpenPhoto={setLightboxPerson}
-                      />
-                    </div>
+                    <OrgPersonCard
+                      name={
+                        selectedCommittee.vice_name?.trim() ||
+                        `${selectedCommittee.name} Vice Head`
+                      }
+                      roleTitle={`Vice Head of ${selectedCommittee.name}`}
+                      subtitle={
+                        selectedCommittee.vice_name?.trim()
+                          ? "Committee Operations"
+                          : "Profile photo & name editable in Admin Settings"
+                      }
+                      avatarUrl={selectedCommittee.vice_avatar_url}
+                      linkedinUrl={selectedCommittee.vice_linkedin_url}
+                      isPlaceholder={!selectedCommittee.vice_name?.trim()}
+                      onOpenPhoto={setLightboxPerson}
+                    />
                   </div>
 
                   {/* Committee Details, Stats & Responsibilities */}
