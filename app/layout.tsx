@@ -49,6 +49,7 @@ const organizationJsonLd = {
         "https://x.com/IEEESVUSB",
         "https://www.instagram.com/ieeesvusb/",
         "https://www.linkedin.com/company/ieeesvusb/",
+        "https://www.tiktok.com/@ieee.svu.sb",
       ],
     },
     {
