@@ -7,10 +7,14 @@ import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   ArrowUpRight,
+  BookOpen,
+  Briefcase,
   CheckCircle2,
   ChevronRight,
+  Compass,
   Linkedin,
-  Trophy,
+  Sparkles,
+  UserCheck,
   Users,
   X,
 } from "lucide-react";
@@ -310,14 +314,27 @@ export default function OrganizationalArchitectureSection({
 
   const totalOfficers = executiveSlotEntries.length + extraExecutives.length;
 
-  const selectedTasks =
-    selectedCommittee && Array.isArray(selectedCommittee.tasks)
-      ? selectedCommittee.tasks.filter((t) => t.trim().length > 0)
+  const selectedWhatWeDo = selectedCommittee
+    ? (Array.isArray(selectedCommittee.what_we_do) &&
+      selectedCommittee.what_we_do.length > 0
+        ? selectedCommittee.what_we_do
+        : Array.isArray(selectedCommittee.tasks)
+          ? selectedCommittee.tasks
+          : []
+      ).filter((t) => t.trim().length > 0)
+    : [];
+  const selectedWhoCanJoin = selectedCommittee?.who_can_join?.trim() || "";
+  const selectedWhatYouLearn =
+    selectedCommittee && Array.isArray(selectedCommittee.what_you_learn)
+      ? selectedCommittee.what_you_learn.filter((t) => t.trim().length > 0)
       : [];
-  const selectedAchievements =
-    selectedCommittee && Array.isArray(selectedCommittee.achievements)
-      ? selectedCommittee.achievements.filter((a) => a.trim().length > 0)
+  const selectedActivities =
+    selectedCommittee && Array.isArray(selectedCommittee.activities_experience)
+      ? selectedCommittee.activities_experience.filter(
+          (t) => t.trim().length > 0
+        )
       : [];
+  const selectedCareerGrowth = selectedCommittee?.career_growth?.trim() || "";
   const canJoinSelected =
     Boolean(selectedCommittee?.accepting_members) && !isMember;
 
@@ -574,50 +591,112 @@ export default function OrganizationalArchitectureSection({
                       )}
                     </div>
 
-                    {(selectedTasks.length > 0 ||
-                      selectedAchievements.length > 0) && (
-                      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-                        {selectedTasks.length > 0 && (
+                    {/* Structured 5-Section Committee Breakdown */}
+                    {(selectedWhatWeDo.length > 0 ||
+                      selectedWhoCanJoin ||
+                      selectedWhatYouLearn.length > 0 ||
+                      selectedActivities.length > 0 ||
+                      selectedCareerGrowth) && (
+                      <div className="space-y-6">
+                        {(selectedWhatWeDo.length > 0 ||
+                          selectedWhatYouLearn.length > 0) && (
+                          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+                            {selectedWhatWeDo.length > 0 && (
+                              <div>
+                                <p className="flex items-center gap-2 border-b border-white/10 pb-2 text-[11px] font-semibold tracking-[0.14em] text-blue-300/90 uppercase">
+                                  <Compass className="h-3.5 w-3.5 text-primary-blue" aria-hidden="true" />
+                                  What We Do
+                                </p>
+                                <ul className="mt-3 space-y-2">
+                                  {selectedWhatWeDo.map((point) => (
+                                    <li
+                                      key={point}
+                                      className="flex items-start gap-2.5 text-xs leading-relaxed text-white/80"
+                                    >
+                                      <CheckCircle2
+                                        className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary-blue"
+                                        aria-hidden="true"
+                                      />
+                                      <span>{point}</span>
+                                    </li>
+                                  ))}
+                                </ul>
+                              </div>
+                            )}
+
+                            {selectedWhatYouLearn.length > 0 && (
+                              <div>
+                                <p className="flex items-center gap-2 border-b border-white/10 pb-2 text-[11px] font-semibold tracking-[0.14em] text-primary-yellow/95 uppercase">
+                                  <BookOpen className="h-3.5 w-3.5 text-primary-yellow" aria-hidden="true" />
+                                  What You Will Learn
+                                </p>
+                                <ul className="mt-3 space-y-2">
+                                  {selectedWhatYouLearn.map((skill) => (
+                                    <li
+                                      key={skill}
+                                      className="flex items-start gap-2.5 text-xs leading-relaxed text-white/80"
+                                    >
+                                      <Sparkles
+                                        className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary-yellow"
+                                        aria-hidden="true"
+                                      />
+                                      <span>{skill}</span>
+                                    </li>
+                                  ))}
+                                </ul>
+                              </div>
+                            )}
+                          </div>
+                        )}
+
+                        {selectedActivities.length > 0 && (
                           <div>
-                            <p className="border-b border-white/10 pb-2 text-[11px] font-semibold tracking-[0.14em] text-blue-300/85 uppercase">
-                              Main Tasks
+                            <p className="flex items-center gap-2 border-b border-white/10 pb-2 text-[11px] font-semibold tracking-[0.14em] text-blue-300/90 uppercase">
+                              <Sparkles className="h-3.5 w-3.5 text-blue-400" aria-hidden="true" />
+                              Activities &amp; Experience
                             </p>
-                            <ul className="mt-3 space-y-2">
-                              {selectedTasks.map((task) => (
+                            <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                              {selectedActivities.map((activity) => (
                                 <li
-                                  key={task}
+                                  key={activity}
                                   className="flex items-start gap-2.5 text-xs leading-relaxed text-white/80"
                                 >
-                                  <CheckCircle2
-                                    className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary-blue"
+                                  <span
                                     aria-hidden="true"
+                                    className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-primary-blue"
                                   />
-                                  <span>{task}</span>
+                                  <span>{activity}</span>
                                 </li>
                               ))}
                             </ul>
                           </div>
                         )}
 
-                        {selectedAchievements.length > 0 && (
-                          <div>
-                            <p className="border-b border-white/10 pb-2 text-[11px] font-semibold tracking-[0.14em] text-primary-yellow/90 uppercase">
-                              Achievements
-                            </p>
-                            <ul className="mt-3 space-y-2">
-                              {selectedAchievements.map((item) => (
-                                <li
-                                  key={item}
-                                  className="flex items-start gap-2.5 text-xs leading-relaxed text-white/80"
-                                >
-                                  <Trophy
-                                    className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary-yellow"
-                                    aria-hidden="true"
-                                  />
-                                  <span>{item}</span>
-                                </li>
-                              ))}
-                            </ul>
+                        {(selectedWhoCanJoin || selectedCareerGrowth) && (
+                          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                            {selectedWhoCanJoin && (
+                              <div className="border-l-2 border-primary-blue/80 bg-white/[0.025] py-3 pl-4 pr-3">
+                                <p className="flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.14em] text-blue-300 uppercase">
+                                  <UserCheck className="h-3.5 w-3.5 text-primary-blue" aria-hidden="true" />
+                                  Who Can Join?
+                                </p>
+                                <p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-white/75">
+                                  {selectedWhoCanJoin}
+                                </p>
+                              </div>
+                            )}
+
+                            {selectedCareerGrowth && (
+                              <div className="border-l-2 border-primary-yellow/80 bg-white/[0.025] py-3 pl-4 pr-3">
+                                <p className="flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.14em] text-primary-yellow uppercase">
+                                  <Briefcase className="h-3.5 w-3.5 text-primary-yellow" aria-hidden="true" />
+                                  Opportunities &amp; Career Growth
+                                </p>
+                                <p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-white/75">
+                                  {selectedCareerGrowth}
+                                </p>
+                              </div>
+                            )}
                           </div>
                         )}
                       </div>

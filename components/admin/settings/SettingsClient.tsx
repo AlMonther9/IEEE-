@@ -172,8 +172,11 @@ export function SettingsClient({
   const [commMemberCount, setCommMemberCount] = useState("0");
   const [commStatLabel, setCommStatLabel] = useState("");
   const [commStatValue, setCommStatValue] = useState("");
-  const [commTasksText, setCommTasksText] = useState("");
-  const [commAchievementsText, setCommAchievementsText] = useState("");
+  const [commWhatWeDoText, setCommWhatWeDoText] = useState("");
+  const [commWhoCanJoin, setCommWhoCanJoin] = useState("");
+  const [commWhatYouLearnText, setCommWhatYouLearnText] = useState("");
+  const [commActivitiesText, setCommActivitiesText] = useState("");
+  const [commCareerGrowth, setCommCareerGrowth] = useState("");
   const [commSortOrder, setCommSortOrder] = useState("0");
   const [commAccepting, setCommAccepting] = useState(true);
   const [commHeadName, setCommHeadName] = useState("");
@@ -506,8 +509,11 @@ export function SettingsClient({
     setCommMemberCount("0");
     setCommStatLabel("");
     setCommStatValue("");
-    setCommTasksText("");
-    setCommAchievementsText("");
+    setCommWhatWeDoText("");
+    setCommWhoCanJoin("");
+    setCommWhatYouLearnText("");
+    setCommActivitiesText("");
+    setCommCareerGrowth("");
     setCommSortOrder(String(committees.length + 1));
     setCommAccepting(true);
     setCommHeadName("");
@@ -528,10 +534,23 @@ export function SettingsClient({
     setCommMemberCount(String(c.member_count ?? 0));
     setCommStatLabel(c.stat_label ?? "");
     setCommStatValue(c.stat_value ?? "");
-    setCommTasksText(Array.isArray(c.tasks) ? c.tasks.join("\n") : "");
-    setCommAchievementsText(
-      Array.isArray(c.achievements) ? c.achievements.join("\n") : ""
+    const existingWhatWeDo =
+      Array.isArray(c.what_we_do) && c.what_we_do.length > 0
+        ? c.what_we_do
+        : Array.isArray(c.tasks)
+          ? c.tasks
+          : [];
+    setCommWhatWeDoText(existingWhatWeDo.join("\n"));
+    setCommWhoCanJoin(c.who_can_join ?? "");
+    setCommWhatYouLearnText(
+      Array.isArray(c.what_you_learn) ? c.what_you_learn.join("\n") : ""
     );
+    setCommActivitiesText(
+      Array.isArray(c.activities_experience)
+        ? c.activities_experience.join("\n")
+        : ""
+    );
+    setCommCareerGrowth(c.career_growth ?? "");
     setCommSortOrder(String(c.sort_order ?? 0));
     setCommAccepting(c.accepting_members);
     setCommHeadName(c.head_name ?? "");
@@ -648,14 +667,14 @@ export function SettingsClient({
     if (!commName.trim() || isSavingComm) return;
     setIsSavingComm(true);
     try {
-      const parsedTasks = commTasksText
-        .split(/\r?\n/)
-        .map((line) => line.trim())
-        .filter(Boolean);
-      const parsedAchievements = commAchievementsText
-        .split(/\r?\n/)
-        .map((line) => line.trim())
-        .filter(Boolean);
+      const parseLines = (raw: string) =>
+        raw
+          .split(/\r?\n/)
+          .map((line) => line.trim())
+          .filter(Boolean);
+      const parsedWhatWeDo = parseLines(commWhatWeDoText);
+      const parsedWhatYouLearn = parseLines(commWhatYouLearnText);
+      const parsedActivities = parseLines(commActivitiesText);
       const parsedMembers = Math.max(
         0,
         Number.parseInt(commMemberCount, 10) || 0
@@ -674,8 +693,12 @@ export function SettingsClient({
         member_count: parsedMembers,
         stat_label: commStatLabel.trim() || null,
         stat_value: commStatValue.trim() || null,
-        tasks: parsedTasks,
-        achievements: parsedAchievements,
+        tasks: parsedWhatWeDo,
+        what_we_do: parsedWhatWeDo,
+        who_can_join: commWhoCanJoin.trim() || null,
+        what_you_learn: parsedWhatYouLearn,
+        activities_experience: parsedActivities,
+        career_growth: commCareerGrowth.trim() || null,
         sort_order: parsedOrder,
         head_name: commHeadName.trim() || null,
         head_avatar_url: commHeadAvatar.trim() || null,
@@ -1788,13 +1811,13 @@ export function SettingsClient({
 
           <div>
             <label className="block text-[13px] font-semibold text-[#010318]">
-              Description
+              Brief Overview (Role in IEEE)
             </label>
             <textarea
               rows={3}
               value={commDesc}
               onChange={(e) => setCommDesc(e.target.value)}
-              placeholder="Describe what this committee builds and does..."
+              placeholder="A brief intro explaining the committee's core role inside IEEE SVU SB..."
               className="mt-1 w-full rounded-[8px] border border-[#e2e8f0] px-3 py-2 text-[13px] text-[#010318]"
             />
           </div>
@@ -1976,32 +1999,82 @@ export function SettingsClient({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {/* Structured Committee Sections */}
+          <div className="space-y-3 rounded-[10px] border border-[#e2e8f0] bg-[#f8fafc] p-3.5">
+            <p className="text-[12px] font-bold tracking-wide text-[#0917a9] uppercase">
+              Committee Details (Public About Us View)
+            </p>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label className="block text-[13px] font-semibold text-[#010318]">
+                  What We Do{" "}
+                  <span className="font-normal text-[#595959]">(1 point per line)</span>
+                </label>
+                <textarea
+                  rows={4}
+                  value={commWhatWeDoText}
+                  onChange={(e) => setCommWhatWeDoText(e.target.value)}
+                  placeholder="Responsibilities, projects, and value added to the Student Branch..."
+                  className="mt-1 w-full rounded-[8px] border border-[#e2e8f0] bg-white px-3 py-2 text-[13px] text-[#010318]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[13px] font-semibold text-[#010318]">
+                  What You Will Learn{" "}
+                  <span className="font-normal text-[#595959]">(1 skill per line)</span>
+                </label>
+                <textarea
+                  rows={4}
+                  value={commWhatYouLearnText}
+                  onChange={(e) => setCommWhatYouLearnText(e.target.value)}
+                  placeholder="Technical and soft skills members gain..."
+                  className="mt-1 w-full rounded-[8px] border border-[#e2e8f0] bg-white px-3 py-2 text-[13px] text-[#010318]"
+                />
+              </div>
+            </div>
+
             <div>
               <label className="block text-[13px] font-semibold text-[#010318]">
-                Main tasks{" "}
-                <span className="font-normal text-[#595959]">(1 per line)</span>
+                Activities &amp; Experience{" "}
+                <span className="font-normal text-[#595959]">(1 example per line)</span>
               </label>
               <textarea
-                rows={4}
-                value={commTasksText}
-                onChange={(e) => setCommTasksText(e.target.value)}
-                placeholder="One task per line..."
-                className="mt-1 w-full rounded-[8px] border border-[#e2e8f0] px-3 py-2 text-[13px] text-[#010318]"
+                rows={3}
+                value={commActivitiesText}
+                onChange={(e) => setCommActivitiesText(e.target.value)}
+                placeholder="Practical workshops, projects, sessions, and hands-on experiences..."
+                className="mt-1 w-full rounded-[8px] border border-[#e2e8f0] bg-white px-3 py-2 text-[13px] text-[#010318]"
               />
             </div>
-            <div>
-              <label className="block text-[13px] font-semibold text-[#010318]">
-                Achievements{" "}
-                <span className="font-normal text-[#595959]">(1 per line)</span>
-              </label>
-              <textarea
-                rows={4}
-                value={commAchievementsText}
-                onChange={(e) => setCommAchievementsText(e.target.value)}
-                placeholder="One achievement per line..."
-                className="mt-1 w-full rounded-[8px] border border-[#e2e8f0] px-3 py-2 text-[13px] text-[#010318]"
-              />
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label className="block text-[13px] font-semibold text-[#010318]">
+                  Who Can Join?
+                </label>
+                <textarea
+                  rows={3}
+                  value={commWhoCanJoin}
+                  onChange={(e) => setCommWhoCanJoin(e.target.value)}
+                  placeholder="Target students, suitable majors/faculties..."
+                  className="mt-1 w-full rounded-[8px] border border-[#e2e8f0] bg-white px-3 py-2 text-[13px] text-[#010318]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[13px] font-semibold text-[#010318]">
+                  Opportunities &amp; Career Growth
+                </label>
+                <textarea
+                  rows={3}
+                  value={commCareerGrowth}
+                  onChange={(e) => setCommCareerGrowth(e.target.value)}
+                  placeholder="How this experience helps students build a portfolio and grow professionally..."
+                  className="mt-1 w-full rounded-[8px] border border-[#e2e8f0] bg-white px-3 py-2 text-[13px] text-[#010318]"
+                />
+              </div>
             </div>
           </div>
 

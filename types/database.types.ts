@@ -293,6 +293,8 @@ export type Database = {
         Row: {
           accepting_members: boolean;
           achievements: string[];
+          activities_experience: string[];
+          career_growth: string | null;
           created_at: string;
           description: string | null;
           full_name: string | null;
@@ -311,10 +313,15 @@ export type Database = {
           vice_avatar_url: string | null;
           vice_linkedin_url: string | null;
           vice_name: string | null;
+          what_we_do: string[];
+          what_you_learn: string[];
+          who_can_join: string | null;
         };
         Insert: {
           accepting_members?: boolean;
           achievements?: string[];
+          activities_experience?: string[];
+          career_growth?: string | null;
           created_at?: string;
           description?: string | null;
           full_name?: string | null;
@@ -333,10 +340,15 @@ export type Database = {
           vice_avatar_url?: string | null;
           vice_linkedin_url?: string | null;
           vice_name?: string | null;
+          what_we_do?: string[];
+          what_you_learn?: string[];
+          who_can_join?: string | null;
         };
         Update: {
           accepting_members?: boolean;
           achievements?: string[];
+          activities_experience?: string[];
+          career_growth?: string | null;
           created_at?: string;
           description?: string | null;
           full_name?: string | null;
@@ -355,6 +367,9 @@ export type Database = {
           vice_avatar_url?: string | null;
           vice_linkedin_url?: string | null;
           vice_name?: string | null;
+          what_we_do?: string[];
+          what_you_learn?: string[];
+          who_can_join?: string | null;
         };
         Relationships: [
           {
