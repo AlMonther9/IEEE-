@@ -24,6 +24,7 @@ import { useToast } from "@/hooks/useToast";
 import type {
   AnnouncementAudience,
   AppRole,
+  BoardLeader,
   Committee,
   EventRow,
   MemberStatus,
@@ -42,9 +43,10 @@ import {
   AdminTabBar,
   AdminTableContainer,
 } from "@/components/admin/ui/AdminPrimitives";
+import { ExecutiveBoardPanel } from "@/components/admin/team/ExecutiveBoardPanel";
 import { formatAdminDate } from "@/components/admin/recruitment/RecruitmentClient";
 
-type TeamTab = "members" | "announcements" | "notifications";
+type TeamTab = "members" | "officers" | "announcements" | "notifications";
 
 const POSITION_OPTIONS = [
   "Committee Member",
@@ -69,8 +71,10 @@ function getAudienceLabel(
 
 export function TeamCommsClient({
   role,
+  isAdmin = false,
   initialTab = "members",
   initialMembers,
+  initialLeaders = [],
   initialAnnouncements,
   initialNotifications,
   committees,
@@ -78,8 +82,10 @@ export function TeamCommsClient({
   profiles,
 }: {
   role: AppRole | null;
+  isAdmin?: boolean;
   initialTab?: TeamTab;
   initialMembers: MemberWithCommittee[];
+  initialLeaders?: BoardLeader[];
   initialAnnouncements: AnnouncementWithMeta[];
   initialNotifications: NotificationRow[];
   committees: Committee[];
@@ -90,6 +96,8 @@ export function TeamCommsClient({
   const { toast } = useToast();
 
   const [activeTab, setActiveTab] = useState<TeamTab>(initialTab);
+  const [boardLeaders, setBoardLeaders] =
+    useState<BoardLeader[]>(initialLeaders);
 
   // ── Members state ────────────────────────────────────────────────────────
   const [members, setMembers] = useState<MemberWithCommittee[]>(initialMembers);
@@ -896,6 +904,11 @@ export function TeamCommsClient({
       title: "Team & Comms",
       subtitle: "Manage member records and communicate with the branch.",
     },
+    officers: {
+      title: "Executive Officers",
+      subtitle:
+        "Manage the Branch Chairman and Executive Board officers shown on the About Us Org Chart.",
+    },
     announcements: {
       title: "Internal announcements",
       subtitle:
@@ -926,6 +939,11 @@ export function TeamCommsClient({
         tabs={[
           { id: "members", label: "Members", count: members.length },
           {
+            id: "officers",
+            label: "Executive Officers",
+            count: boardLeaders.length,
+          },
+          {
             id: "announcements",
             label: "Announcements",
             count: announcements.length,
@@ -933,6 +951,15 @@ export function TeamCommsClient({
           { id: "notifications", label: "Notifications" },
         ]}
       />
+
+      {/* ── TAB: EXECUTIVE OFFICERS (CHAIRMAN & BOARD) ── */}
+      {activeTab === "officers" && (
+        <ExecutiveBoardPanel
+          initialLeaders={boardLeaders}
+          canEdit={isAdmin}
+          onLeadersChange={setBoardLeaders}
+        />
+      )}
 
       {/* ── TAB 1: MEMBERS DIRECTORY ── */}
       {activeTab === "members" && (

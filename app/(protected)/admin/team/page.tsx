@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getMyAccessContext } from "@/services/auth.service";
+import { getAllBoardLeaders } from "@/services/about.service";
 import { getInternalAnnouncements } from "@/services/announcements.service";
 import { getCommittees } from "@/services/committees.service";
 import { getAllEvents } from "@/services/events.service";
@@ -27,6 +28,7 @@ export default async function AdminTeamPage({
   const [
     accessRes,
     membersRes,
+    leadersRes,
     announcementsRes,
     notificationsRes,
     committeesRes,
@@ -35,6 +37,7 @@ export default async function AdminTeamPage({
   ] = await Promise.all([
     getMyAccessContext(supabase),
     getMembers({}, supabase),
+    getAllBoardLeaders(supabase),
     getInternalAnnouncements(supabase),
     getAllNotifications(20, supabase),
     getCommittees(undefined, supabase),
@@ -47,15 +50,19 @@ export default async function AdminTeamPage({
   }
 
   const initialTab =
-    query.tab === "announcements" || query.tab === "notifications"
+    query.tab === "officers" ||
+    query.tab === "announcements" ||
+    query.tab === "notifications"
       ? query.tab
       : "members";
 
   return (
     <TeamCommsClient
       role={accessRes.data.role}
+      isAdmin={accessRes.data.isAdmin}
       initialTab={initialTab}
       initialMembers={membersRes.error ? [] : membersRes.data}
+      initialLeaders={leadersRes.error ? [] : leadersRes.data}
       initialAnnouncements={
         announcementsRes.error ? [] : announcementsRes.data
       }

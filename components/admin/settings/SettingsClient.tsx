@@ -1181,6 +1181,12 @@ export function SettingsClient({
                   }
                 />
               </label>
+              <AdminButton
+                variant="secondary"
+                onClick={() => router.push("/admin/team?tab=officers")}
+              >
+                Executive Officers ({initialBoardLeaders.length})
+              </AdminButton>
               <AdminButton variant="secondary" onClick={openNewCommittee}>
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                 New committee
