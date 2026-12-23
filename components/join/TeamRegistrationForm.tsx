@@ -4,6 +4,12 @@ import { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
+  EGYPT_PHONE_ERROR_MESSAGE,
+  isValidEgyptPhone,
+  normalizeEgyptPhone,
+  sanitizeEgyptPhoneAfterCountryCode,
+} from "@/lib/validation/phone";
+import {
   AlertCircle,
   ArrowLeft,
   ArrowRight,
@@ -531,12 +537,12 @@ export function TeamRegistrationForm({
       setStepError("Please enter a valid email address.");
       return;
     }
-    if (phone.replace(/\D/g, "").length < 8) {
-      setStepError("Please enter a valid phone number.");
+    if (!isValidEgyptPhone(phone)) {
+      setStepError(EGYPT_PHONE_ERROR_MESSAGE);
       return;
     }
-    if (whatsapp.replace(/\D/g, "").length < 8) {
-      setStepError("Please enter a valid WhatsApp number.");
+    if (!isValidEgyptPhone(whatsapp)) {
+      setStepError("Please enter a valid Egyptian WhatsApp number (010, 011, 012, or 015).");
       return;
     }
     if (!governorate) {
@@ -630,12 +636,8 @@ export function TeamRegistrationForm({
 
     setIsSubmitting(true);
     try {
-      const normalizedPhone = phone.trim().startsWith("+")
-        ? phone.trim()
-        : `+20 ${phone.trim()}`;
-      const normalizedWhatsapp = whatsapp.trim().startsWith("+")
-        ? whatsapp.trim()
-        : `+20 ${whatsapp.trim()}`;
+      const normalizedPhone = normalizeEgyptPhone(phone);
+      const normalizedWhatsapp = normalizeEgyptPhone(whatsapp);
 
       // Keep user's profile synced with latest contact & academic details
       await updateMyProfile({
@@ -874,9 +876,15 @@ export function TeamRegistrationForm({
                         <input
                           id="join-phone"
                           type="tel"
+                          inputMode="numeric"
+                          maxLength={11}
                           value={phone}
-                          onChange={(e) => setPhone(e.target.value)}
-                          placeholder="1XX XXX XXXX"
+                          onChange={(e) =>
+                            setPhone(
+                              sanitizeEgyptPhoneAfterCountryCode(e.target.value)
+                            )
+                          }
+                          placeholder="1012345678"
                           className="h-full w-full bg-transparent text-[13px] text-white placeholder:text-[#bcc9e2]/70 focus:outline-none"
                         />
                       </div>
@@ -897,9 +905,15 @@ export function TeamRegistrationForm({
                         <input
                           id="join-whatsapp"
                           type="tel"
+                          inputMode="numeric"
+                          maxLength={11}
                           value={whatsapp}
-                          onChange={(e) => setWhatsapp(e.target.value)}
-                          placeholder="1XX XXX XXXX"
+                          onChange={(e) =>
+                            setWhatsapp(
+                              sanitizeEgyptPhoneAfterCountryCode(e.target.value)
+                            )
+                          }
+                          placeholder="1012345678"
                           className="h-full w-full bg-transparent text-[13px] text-white placeholder:text-[#bcc9e2]/70 focus:outline-none"
                         />
                       </div>

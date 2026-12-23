@@ -2,6 +2,12 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { AlertCircle, Award, CreditCard, Phone, X } from "lucide-react";
+import {
+  EGYPT_PHONE_ERROR_MESSAGE,
+  isValidEgyptPhone,
+  normalizeEgyptPhone,
+  sanitizeEgyptPhoneInput,
+} from "@/lib/validation/phone";
 
 export interface EventRegistrationFormValues {
   phone: string;
@@ -20,7 +26,6 @@ interface EventRegistrationModalProps {
   onSubmit: (values: EventRegistrationFormValues) => void;
 }
 
-const PHONE_REGEX = /^[+]?[\d\s()-]{10,16}$/;
 const NATIONAL_ID_REGEX = /^\d{14}$/;
 
 export default function EventRegistrationModal({
@@ -33,9 +38,11 @@ export default function EventRegistrationModal({
   onClose,
   onSubmit,
 }: EventRegistrationModalProps) {
-  const needsPhone = !existingPhone?.trim();
+  const needsPhone = !existingPhone?.trim() || !isValidEgyptPhone(existingPhone);
 
-  const [phone, setPhone] = useState(existingPhone?.trim() ?? "");
+  const [phone, setPhone] = useState(
+    existingPhone ? sanitizeEgyptPhoneInput(existingPhone) : ""
+  );
   const [nationalId, setNationalId] = useState("");
   const [certificateName, setCertificateName] = useState(
     defaultCertificateName.trim()
@@ -63,7 +70,8 @@ export default function EventRegistrationModal({
     event.preventDefault();
     if (isSubmitting) return;
 
-    const cleanPhone = (needsPhone ? phone : existingPhone ?? "").trim();
+    const rawPhone = needsPhone ? phone : existingPhone ?? "";
+    const cleanPhone = normalizeEgyptPhone(rawPhone);
     const cleanNationalId = nationalId.replace(/[\s-]+/g, "").trim();
     const cleanCertName = certificateName.trim();
 
@@ -76,8 +84,8 @@ export default function EventRegistrationModal({
     if (needsPhone) {
       if (!cleanPhone) {
         nextErrors.phone = "Phone number is required.";
-      } else if (!PHONE_REGEX.test(cleanPhone)) {
-        nextErrors.phone = "Please enter a valid phone number (e.g. 01012345678).";
+      } else if (!isValidEgyptPhone(cleanPhone)) {
+        nextErrors.phone = EGYPT_PHONE_ERROR_MESSAGE;
       }
     }
 
@@ -172,17 +180,18 @@ export default function EventRegistrationModal({
                   id="reg-phone"
                   name="phone"
                   type="tel"
-                  inputMode="tel"
+                  inputMode="numeric"
+                  maxLength={11}
                   autoComplete="tel"
                   value={phone}
                   onChange={(e) => {
-                    setPhone(e.target.value);
+                    setPhone(sanitizeEgyptPhoneInput(e.target.value));
                     setFieldErrors((prev) => ({ ...prev, phone: undefined }));
                   }}
-                  placeholder="e.g. 01012345678"
+                  placeholder="01012345678"
                   disabled={isSubmitting}
                   aria-invalid={Boolean(fieldErrors.phone)}
-                  className="h-12 w-full rounded-xl border border-white/15 bg-white/[0.05] pl-10 pr-4 text-sm text-white placeholder:text-white/35 outline-none transition focus:border-primary-blue focus:ring-2 focus:ring-primary-blue/35 disabled:opacity-60"
+                  className="h-12 w-full rounded-xl border border-white/15 bg-white/[0.05] pl-10 pr-4 text-sm tracking-wide text-white placeholder:tracking-normal placeholder:text-white/35 outline-none transition focus:border-primary-blue focus:ring-2 focus:ring-primary-blue/35 disabled:opacity-60"
                 />
               </div>
               {fieldErrors.phone ? (

@@ -56,6 +56,12 @@ import {
   uploadMyCv,
 } from "@/services/storage.service";
 import { useToast } from "@/hooks/useToast";
+import {
+  EGYPT_PHONE_ERROR_MESSAGE,
+  isValidEgyptPhone,
+  normalizeEgyptPhone,
+  sanitizeEgyptPhoneInput,
+} from "@/lib/validation/phone";
 import type { AppRole, Certificate } from "@/types/database.types";
 
 export type ProfileTab =
@@ -604,11 +610,20 @@ export function ProfileClient({
       return;
     }
 
+    if (phone.trim() && !isValidEgyptPhone(phone)) {
+      toast({
+        variant: "error",
+        title: "Invalid phone number",
+        description: EGYPT_PHONE_ERROR_MESSAGE,
+      });
+      return;
+    }
+
     setSavingProfile(true);
     try {
       const res = await updateMyProfile({
         full_name: fullName.trim(),
-        phone: phone.trim() || null,
+        phone: phone.trim() ? normalizeEgyptPhone(phone) : null,
         university: university.trim() || null,
         faculty: faculty.trim() || null,
         university_id: universityId.trim() || null,
@@ -1550,9 +1565,11 @@ export function ProfileClient({
                   <input
                     id="profile-phone"
                     type="tel"
+                    inputMode="numeric"
+                    maxLength={11}
                     value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="+20 100 000 0000"
+                    onChange={(e) => setPhone(sanitizeEgyptPhoneInput(e.target.value))}
+                    placeholder="01012345678"
                     className="h-11 w-full rounded-xl border border-white/15 bg-white/[0.03] px-4 text-sm text-white placeholder:text-white/40 focus:border-primary-blue focus:outline-none focus:ring-2 focus:ring-primary-blue/30"
                   />
                 </div>

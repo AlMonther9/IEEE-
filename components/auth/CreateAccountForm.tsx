@@ -20,6 +20,12 @@ import {
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/hooks/useAuth";
+import {
+  EGYPT_PHONE_ERROR_MESSAGE,
+  isValidEgyptPhone,
+  normalizeEgyptPhone,
+  sanitizeEgyptPhoneInput,
+} from "@/lib/validation/phone";
 import { resendConfirmationEmail, signUp } from "@/services/auth.service";
 
 const RESEND_COOLDOWN_SECONDS = 60;
@@ -67,7 +73,6 @@ const initialValues: FormValues = {
 };
 
 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const phoneRegex = /^[+]?[\d\s()-]{10,16}$/;
 const strongPasswordRegex = /^(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/;
 
 function validateField(
@@ -94,8 +99,8 @@ function validateField(
       }
       return undefined;
     case "phone":
-      if (value && !phoneRegex.test(value)) {
-        return "Please enter a valid phone number (e.g. 01012345678).";
+      if (value && !isValidEgyptPhone(value)) {
+        return EGYPT_PHONE_ERROR_MESSAGE;
       }
       return undefined;
     case "university":
@@ -205,7 +210,10 @@ export default function CreateAccountForm({
 
   const handleChange =
     (field: FieldName) => (event: React.ChangeEvent<HTMLInputElement>) => {
-      const nextValue = event.target.value;
+      const nextValue =
+        field === "phone"
+          ? sanitizeEgyptPhoneInput(event.target.value)
+          : event.target.value;
       setErrorMessage("");
       setEmailAlreadyExists(false);
       setResendFeedback(null);
@@ -258,7 +266,7 @@ export default function CreateAccountForm({
         email: trimmedEmail,
         password: values.password,
         fullName: values.fullName.trim(),
-        phone: values.phone.trim() || undefined,
+        phone: values.phone.trim() ? normalizeEgyptPhone(values.phone) : undefined,
         university: values.university.trim(),
         faculty: values.faculty.trim(),
         emailRedirectTo,
@@ -480,11 +488,12 @@ export default function CreateAccountForm({
             id="phone"
             name="phone"
             type="tel"
-            inputMode="tel"
+            inputMode="numeric"
+            maxLength={11}
             value={values.phone}
             onChange={handleChange("phone")}
             onBlur={handleBlur("phone")}
-            placeholder="Phone number (optional)"
+            placeholder="Phone number (optional, e.g. 01012345678)"
             autoComplete="tel"
             aria-invalid={Boolean(
               shouldShowError("phone") && validationErrors.phone,
