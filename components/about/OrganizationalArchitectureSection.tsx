@@ -97,7 +97,7 @@ function PersonAvatar({
           fill
           sizes="80px"
           unoptimized
-          className="object-cover"
+          className="object-cover object-top"
         />
       </span>
     );
@@ -136,8 +136,8 @@ function OrgPersonCard({
     <article
       className={`group relative flex flex-col justify-between rounded-xl border transition-colors duration-200 ${
         featured
-          ? "w-full max-w-[320px] border-primary-blue/55 bg-[#07122f]/90 p-4 shadow-[0_16px_40px_rgba(2,4,10,0.55),inset_0_1px_0_rgba(255,255,255,0.14)] backdrop-blur-md"
-          : "w-full border-white/12 bg-[#060f28]/80 p-3.5 shadow-[0_10px_28px_rgba(2,4,10,0.4),inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-md hover:border-primary-blue/45 hover:bg-[#081434]/90"
+          ? "w-full max-w-[380px] border-primary-blue/55 bg-[#07122f]/90 p-5 shadow-[0_16px_40px_rgba(2,4,10,0.55),inset_0_1px_0_rgba(255,255,255,0.14)] backdrop-blur-md"
+          : "w-full border-white/12 bg-[#060f28]/80 p-4 shadow-[0_10px_28px_rgba(2,4,10,0.4),inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-md hover:border-primary-blue/45 hover:bg-[#081434]/90"
       }`}
     >
       {/* Top hairline accent for featured root node */}
@@ -148,11 +148,15 @@ function OrgPersonCard({
         />
       )}
 
-      <div className="flex items-center gap-3.5">
+      <div className="flex items-center gap-4">
         <PersonAvatar
           avatarUrl={avatarUrl}
           name={name}
-          sizeClass={featured ? "h-14 w-14 text-base" : "h-11 w-11 text-xs"}
+          sizeClass={
+            featured
+              ? "h-20 w-20 text-lg sm:h-24 sm:w-24 sm:text-xl"
+              : "h-16 w-16 text-sm sm:h-[72px] sm:w-[72px] sm:text-base"
+          }
           ringClass={
             featured
               ? "ring-2 ring-primary-blue/80"
@@ -280,25 +284,9 @@ export default function OrganizationalArchitectureSection({
 
         {/* Split Org-Chart Workbench (Dribbble Org-Chart inspired) */}
         <div className="mt-10 grid grid-cols-1 overflow-hidden rounded-2xl border border-white/12 bg-[#040a1d]/80 shadow-[0_24px_60px_rgba(2,4,10,0.55)] backdrop-blur-xl lg:grid-cols-[300px_minmax(0,1fr)]">
-          {/* ── LEFT PANEL: Executive Board shortcut + Committees Directory ── */}
+          {/* ── LEFT PANEL: Committees Directory ── */}
           <aside className="flex flex-col border-b border-white/10 bg-[#030818]/90 lg:border-r lg:border-b-0">
-            <div className="border-b border-white/10 p-4">
-              <button
-                type="button"
-                onClick={() => setSelectedCommitteeId(null)}
-                aria-pressed={selectedCommittee === null}
-                className={`flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-semibold tracking-wide transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue ${
-                  selectedCommittee === null
-                    ? "border-primary-blue/70 bg-primary-blue/20 text-white shadow-[0_0_20px_-6px_rgba(28,78,216,0.6)]"
-                    : "border-white/15 bg-white/[0.04] text-white/75 hover:border-white/30 hover:bg-white/[0.08] hover:text-white"
-                }`}
-              >
-                <Users className="h-4 w-4 text-blue-300" aria-hidden="true" />
-                <span>Executive Officers</span>
-              </button>
-            </div>
-
-            <div className="border-b border-white/10 px-5 py-3.5">
+            <div className="border-b border-white/10 px-5 py-4">
               <p className="text-[11px] font-semibold tracking-[0.16em] text-blue-300/85 uppercase">
                 Committees
               </p>
@@ -482,7 +470,7 @@ export default function OrganizationalArchitectureSection({
                       <span className="h-2 w-2 -mb-1 rounded-full border border-white/40 bg-[#040a1d]" />
                     </div>
 
-                    <div className="w-full max-w-[320px]">
+                    <div className="w-full max-w-[380px]">
                       <OrgPersonCard
                         name={
                           selectedCommittee.vice_name?.trim() ||
@@ -638,7 +626,7 @@ export default function OrganizationalArchitectureSection({
                       {/* Horizontal Branch Bus (sm+) */}
                       <div
                         aria-hidden="true"
-                        className="relative hidden h-6 w-full max-w-[680px] sm:block"
+                        className="relative hidden h-6 w-full max-w-[760px] sm:block"
                       >
                         <span className="absolute left-1/4 right-1/4 top-0 h-px bg-white/20" />
                         <span className="absolute left-1/4 top-0 h-6 w-px bg-white/20" />
@@ -646,7 +634,7 @@ export default function OrganizationalArchitectureSection({
                       </div>
 
                       {/* Tier 2: Executive Officers Grid */}
-                      <div className="grid w-full max-w-[680px] grid-cols-1 gap-4 sm:grid-cols-2">
+                      <div className="grid w-full max-w-[760px] grid-cols-1 gap-4 sm:grid-cols-2">
                         {executiveSlotEntries.map(({ slot, leader }) => (
                           <OrgPersonCard
                             key={slot.slotKey}
