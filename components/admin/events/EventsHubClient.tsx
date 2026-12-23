@@ -264,7 +264,8 @@ export function EventsHubClient({
       if (attendanceFilter === "checked_in" && !checkedIn) return false;
       if (attendanceFilter === "not_checked_in" && checkedIn) return false;
       if (q) {
-        const hay = `${reg.profiles?.full_name ?? ""} ${reg.profiles?.email ?? ""}`.toLowerCase();
+        const hay =
+          `${reg.profiles?.full_name ?? ""} ${reg.profiles?.email ?? ""} ${reg.certificate_name ?? ""} ${reg.phone ?? ""} ${reg.national_id ?? ""}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -814,18 +815,21 @@ export function EventsHubClient({
               />
             ) : (
               <AdminTableContainer ariaLabel="Event attendees list">
-                <table className="w-full min-w-[680px] border-collapse text-left text-[13px]">
+                <table className="w-full min-w-[820px] border-collapse text-left text-[13px]">
                   <thead>
                     <tr className="h-[36px] bg-[#f8fafc] text-[#595959]">
                       <th className="px-4 font-medium">Attendee</th>
-                      <th className="w-36 px-3 font-medium">Registration</th>
-                      <th className="w-40 px-3 font-medium">Attendance</th>
+                      <th className="px-3 font-medium">Certificate Name</th>
+                      <th className="px-3 font-medium">Phone &amp; National ID</th>
+                      <th className="w-32 px-3 font-medium">Registration</th>
+                      <th className="w-36 px-3 font-medium">Attendance</th>
                       <th className="w-48 px-4 font-medium">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#e2e8f0]">
                     {filteredRegistrations.map((reg) => {
                       const checkedIn = isRegistrationCheckedIn(reg);
+                      const attendeePhone = reg.phone || reg.profiles?.phone || "—";
                       return (
                         <tr key={reg.id} className="bg-white">
                           <td className="px-4 py-3">
@@ -834,6 +838,17 @@ export function EventsHubClient({
                             </p>
                             <p className="mt-0.5 text-[12px] font-medium text-[#595959]">
                               {reg.profiles?.email ?? "—"}
+                            </p>
+                          </td>
+                          <td className="px-3 py-3 text-[#010318]">
+                            {reg.certificate_name || reg.profiles?.full_name || "—"}
+                          </td>
+                          <td className="px-3 py-3">
+                            <p className="font-medium text-[#010318]">
+                              {attendeePhone}
+                            </p>
+                            <p className="mt-0.5 font-mono text-[11px] text-[#595959]">
+                              {reg.national_id ? `ID: ${reg.national_id}` : "No National ID"}
                             </p>
                           </td>
                           <td className="px-3 font-medium capitalize text-[#010318]">

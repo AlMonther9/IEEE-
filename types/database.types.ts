@@ -523,22 +523,31 @@ export type Database = {
       };
       event_registrations: {
         Row: {
+          certificate_name: string | null;
           event_id: string;
           id: string;
+          national_id: string | null;
+          phone: string | null;
           registered_at: string;
           status: string;
           user_id: string;
         };
         Insert: {
+          certificate_name?: string | null;
           event_id: string;
           id?: string;
+          national_id?: string | null;
+          phone?: string | null;
           registered_at?: string;
           status?: string;
           user_id: string;
         };
         Update: {
+          certificate_name?: string | null;
           event_id?: string;
           id?: string;
+          national_id?: string | null;
+          phone?: string | null;
           registered_at?: string;
           status?: string;
           user_id?: string;

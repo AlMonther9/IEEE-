@@ -578,18 +578,27 @@ export async function deleteEvent(
   return ok(true);
 }
 
+export interface RegisterForEventDetails {
+  phone?: string | null;
+  nationalId?: string | null;
+  certificateName?: string | null;
+}
+
 /**
  * Registers the signed-in user for a published, open event.
- * Enforces column-level INSERT grants (`event_id`, `user_id`, `status`) and
- * triggers capacity validation, attendance row seeding, and a confirmation notification.
+ * Enforces column-level INSERT grants (`event_id`, `user_id`, `status`,
+ * `phone`, `national_id`, `certificate_name`) and triggers capacity validation,
+ * attendance row seeding, and a confirmation notification.
  *
  * @access Authenticated
  * @param eventId - Target published event UUID.
+ * @param details - Optional attendee registration details (phone, national ID, certificate name).
  * @param client - Optional Supabase client (defaults to browser client).
  * @returns Created `EventRegistration`.
  */
 export async function registerForEvent(
   eventId: string,
+  details?: RegisterForEventDetails,
   client?: TypedSupabaseClient
 ): Promise<ServiceResult<EventRegistration>> {
   const supabase = resolveClient(client);
@@ -602,6 +611,13 @@ export async function registerForEvent(
       event_id: eventId,
       user_id: authRes.data,
       status: "registered",
+      ...(details?.phone?.trim() ? { phone: details.phone.trim() } : {}),
+      ...(details?.nationalId?.trim()
+        ? { national_id: details.nationalId.trim() }
+        : {}),
+      ...(details?.certificateName?.trim()
+        ? { certificate_name: details.certificateName.trim() }
+        : {}),
     })
     .select()
     .single();

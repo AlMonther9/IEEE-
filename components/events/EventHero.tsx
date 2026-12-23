@@ -4,7 +4,12 @@ import Image from 'next/image';
 import { ArrowLeft, CalendarDays, Clock3, ExternalLink, MapPin, Share2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, useTransition } from 'react';
+import EventRegistrationModal, {
+  type EventRegistrationFormValues,
+} from '@/components/events/EventRegistrationModal';
+import { useToast } from '@/hooks/useToast';
 import { getCurrentUser } from '@/services/auth.service';
+import { updateMyProfile } from '@/services/profiles.service';
 import {
   cancelMyEventRegistration,
   getMyEventRegistrations,
@@ -16,6 +21,7 @@ type EventHeroProps = {
   event: EventDetails;
   routeId: string;
   userId: string | null;
+  userProfile: { fullName: string; phone: string | null } | null;
   registration: { id: string; status: string; attended: boolean | null } | null;
   registrationError: string | null;
   closesAt: number;
@@ -46,12 +52,15 @@ function getInitials(name: string): string {
 }
 
 const EventHero = ({
-  event, routeId, userId, registration, registrationError, closesAt, isRegistrationClosed,
+  event, routeId, userId, userProfile, registration, registrationError, closesAt, isRegistrationClosed,
 }: EventHeroProps) => {
   const router = useRouter();
+  const { toast } = useToast();
   const [isPending, startTransition] = useTransition();
   const actionLock = useRef(false);
   const [actionError, setActionError] = useState('');
+  const [modalOpen, setModalOpen] = useState(false);
+  const [modalError, setModalError] = useState('');
   const [shareMessage, setShareMessage] = useState('');
   const [failedCover, setFailedCover] = useState<string | null>(null);
   const [failedAvatars, setFailedAvatars] = useState<Record<string, boolean>>({});
@@ -120,6 +129,14 @@ const EventHero = ({
       router.push('/login?next=' + encodeURIComponent('/events/' + encodeURIComponent(routeId)));
       return;
     }
+
+    if (!activeRegistration) {
+      setActionError('');
+      setModalError('');
+      setModalOpen(true);
+      return;
+    }
+
     actionLock.current = true;
     setActionError('');
     startTransition(async () => {
@@ -127,7 +144,7 @@ const EventHero = ({
         const auth = await getCurrentUser();
         if (auth.error || auth.data?.id !== userId) {
           setActionError('Your session changed. Please try again.');
-        } else if (activeRegistration) {
+        } else {
           const result = await cancelMyEventRegistration(activeRegistration.id);
           if (result.error) setActionError(result.error.message);
           else {
@@ -136,16 +153,67 @@ const EventHero = ({
             if (latest.error) setActionError('Unable to confirm cancellation. Please refresh.');
             else if (latest.data.some((item) => item.id === activeRegistration.id)) {
               setActionError('Registration could not be cancelled.');
+            } else {
+              toast({
+                variant: 'info',
+                title: 'Registration cancelled',
+                description: `You are no longer registered for ${event.title}.`,
+              });
             }
           }
-        } else if (closesAt >= Date.now()) {
-          const result = await registerForEvent(event.id);
-          if (result.error) setActionError(result.error.message);
         }
       } catch {
         setActionError('Unable to update registration. Please try again.');
       } finally {
         startTransition(() => router.refresh());
+        actionLock.current = false;
+      }
+    });
+  };
+
+  const handleSubmitRegistrationModal = (values: EventRegistrationFormValues) => {
+    if (actionLock.current || isPending || !userId || isClosed || closesAt < Date.now()) {
+      return;
+    }
+
+    actionLock.current = true;
+    setModalError('');
+    setActionError('');
+
+    startTransition(async () => {
+      try {
+        const auth = await getCurrentUser();
+        if (auth.error || auth.data?.id !== userId) {
+          setModalError('Your session changed. Please refresh and try again.');
+          return;
+        }
+
+        const result = await registerForEvent(event.id, {
+          phone: values.phone,
+          nationalId: values.nationalId,
+          certificateName: values.certificateName,
+        });
+
+        if (result.error) {
+          setModalError(result.error.message);
+          return;
+        }
+
+        // Persist phone to profile if the user didn't have one saved yet.
+        if (!userProfile?.phone?.trim() && values.phone.trim()) {
+          void updateMyProfile({ phone: values.phone.trim() });
+        }
+
+        setModalOpen(false);
+        toast({
+          variant: 'success',
+          title: "You're registered!",
+          description: `Your spot for ${event.title} is confirmed.`,
+        });
+        startTransition(() => router.refresh());
+      } catch {
+        setModalError('Unable to complete registration. Please try again.');
+      } finally {
         actionLock.current = false;
       }
     });
@@ -457,6 +525,18 @@ const EventHero = ({
           </aside>
         </div>
       </div>
+
+      <EventRegistrationModal
+        key={modalOpen ? 'open' : 'closed'}
+        open={modalOpen}
+        eventTitle={event.title}
+        existingPhone={userProfile?.phone ?? null}
+        defaultCertificateName={userProfile?.fullName ?? ''}
+        isSubmitting={isPending}
+        submitError={modalError}
+        onClose={() => setModalOpen(false)}
+        onSubmit={handleSubmitRegistrationModal}
+      />
     </div>
   );
 };

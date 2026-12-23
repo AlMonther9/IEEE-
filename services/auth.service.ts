@@ -12,6 +12,7 @@ export interface SignUpPayload {
   email: string;
   password: string;
   fullName: string;
+  phone?: string;
   university?: string;
   faculty?: string;
   emailRedirectTo?: string;
@@ -59,6 +60,7 @@ export async function signUp(
       emailRedirectTo: payload.emailRedirectTo,
       data: {
         full_name: payload.fullName.trim(),
+        phone: payload.phone?.trim() || undefined,
         university: payload.university?.trim() || undefined,
         faculty: payload.faculty?.trim() || undefined,
       },

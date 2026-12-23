@@ -13,6 +13,7 @@ import {
   Lock,
   Mail,
   MailCheck,
+  Phone,
   RefreshCw,
   User,
   UserRoundPlus,
@@ -46,6 +47,7 @@ function getFriendlySignUpError(message?: string | null): string {
 type FieldName =
   | "fullName"
   | "email"
+  | "phone"
   | "university"
   | "faculty"
   | "password"
@@ -57,6 +59,7 @@ type FormErrors = Partial<Record<FieldName, string>>;
 const initialValues: FormValues = {
   fullName: "",
   email: "",
+  phone: "",
   university: "",
   faculty: "",
   password: "",
@@ -64,6 +67,7 @@ const initialValues: FormValues = {
 };
 
 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const phoneRegex = /^[+]?[\d\s()-]{10,16}$/;
 const strongPasswordRegex = /^(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/;
 
 function validateField(
@@ -87,6 +91,11 @@ function validateField(
       }
       if (!emailRegex.test(value)) {
         return "Please enter a valid email address.";
+      }
+      return undefined;
+    case "phone":
+      if (value && !phoneRegex.test(value)) {
+        return "Please enter a valid phone number (e.g. 01012345678).";
       }
       return undefined;
     case "university":
@@ -127,6 +136,7 @@ function validateForm(values: FormValues): FormErrors {
   const fields: FieldName[] = [
     "fullName",
     "email",
+    "phone",
     "university",
     "faculty",
     "password",
@@ -248,6 +258,7 @@ export default function CreateAccountForm({
         email: trimmedEmail,
         password: values.password,
         fullName: values.fullName.trim(),
+        phone: values.phone.trim() || undefined,
         university: values.university.trim(),
         faculty: values.faculty.trim(),
         emailRedirectTo,
@@ -457,6 +468,33 @@ export default function CreateAccountForm({
           {shouldShowError("email") && validationErrors.email && (
             <p className="mt-1.5 text-sm text-red-400">
               {validationErrors.email}
+            </p>
+          )}
+        </div>
+
+        <div>
+          <label htmlFor="phone" className="sr-only">
+            Phone Number (Optional)
+          </label>
+          <Input
+            id="phone"
+            name="phone"
+            type="tel"
+            inputMode="tel"
+            value={values.phone}
+            onChange={handleChange("phone")}
+            onBlur={handleBlur("phone")}
+            placeholder="Phone number (optional)"
+            autoComplete="tel"
+            aria-invalid={Boolean(
+              shouldShowError("phone") && validationErrors.phone,
+            )}
+            startIcon={<Phone className="h-5 w-5" />}
+            className="mt-2"
+          />
+          {shouldShowError("phone") && validationErrors.phone && (
+            <p className="mt-1.5 text-sm text-red-400">
+              {validationErrors.phone}
             </p>
           )}
         </div>

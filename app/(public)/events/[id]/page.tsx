@@ -4,6 +4,7 @@ import EventHero from '@/components/events/EventHero';
 import { getSiteUrl } from '@/lib/site-url';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { getCurrentUser } from '@/services/auth.service';
+import { getMyProfile } from '@/services/profiles.service';
 import {
   getEventDetailsById,
   getEventDetailsBySlug,
@@ -93,7 +94,22 @@ export default async function EventDetailsPage({ params }: { params: Promise<{ i
 
   const auth = await getCurrentUser(client);
   const userId = auth.data?.id ?? null;
-  const registrations = userId ? await getMyEventRegistrations(client) : null;
+  const [registrations, profileResult] = userId
+    ? await Promise.all([
+        getMyEventRegistrations(client),
+        getMyProfile(client),
+      ])
+    : [null, null];
+  const userProfile = userId
+    ? {
+        fullName:
+          profileResult?.data?.full_name ??
+          (typeof auth.data?.user_metadata?.full_name === 'string'
+            ? auth.data.user_metadata.full_name
+            : ''),
+        phone: profileResult?.data?.phone ?? null,
+      }
+    : null;
   const registration = registrations?.data?.find((item) => item.event_id === event.id);
   const registrationError = auth.error
     ? 'Unable to verify your session. Please refresh and try again.'
@@ -148,6 +164,7 @@ export default async function EventDetailsPage({ params }: { params: Promise<{ i
         event={event}
         routeId={id}
         userId={userId}
+        userProfile={userProfile}
         registration={registration ? {
           id: registration.id,
           status: registration.status,
