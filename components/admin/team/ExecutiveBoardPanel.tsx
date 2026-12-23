@@ -25,6 +25,7 @@ import {
   AdminSelect,
   AdminTableContainer,
 } from "@/components/admin/ui/AdminPrimitives";
+import AvatarCropperModal from "@/components/ui/AvatarCropperModal";
 
 export const CANONICAL_OFFICER_SLOTS: Array<{
   slotKey: BoardSlotKey;
@@ -116,6 +117,7 @@ export function ExecutiveBoardPanel({
   const [isActive, setIsActive] = useState(true);
 
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [pendingCropFile, setPendingCropFile] = useState<File | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<BoardLeader | null>(null);
@@ -612,9 +614,11 @@ export function ExecutiveBoardPanel({
                   type="file"
                   accept="image/*"
                   className="hidden"
-                  onChange={(e) =>
-                    void handleAvatarUpload(e.target.files?.[0] ?? null)
-                  }
+                  onChange={(e) => {
+                    const picked = e.target.files?.[0] ?? null;
+                    if (picked) setPendingCropFile(picked);
+                    if (fileInputRef.current) fileInputRef.current.value = "";
+                  }}
                 />
                 <AdminButton
                   type="button"
@@ -750,6 +754,17 @@ export function ExecutiveBoardPanel({
         confirmLabel="Remove"
         variant="danger"
         isLoading={isSaving}
+      />
+
+      <AvatarCropperModal
+        file={pendingCropFile}
+        tone="light"
+        title="Crop Officer Portrait"
+        onCancel={() => setPendingCropFile(null)}
+        onConfirm={(croppedFile) => {
+          setPendingCropFile(null);
+          void handleAvatarUpload(croppedFile);
+        }}
       />
     </div>
   );

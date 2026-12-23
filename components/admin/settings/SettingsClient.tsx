@@ -40,6 +40,7 @@ import type {
   NewsStatus,
 } from "@/types/database.types";
 import { AboutUsCmsPanel } from "@/components/admin/settings/AboutUsCmsPanel";
+import AvatarCropperModal from "@/components/ui/AvatarCropperModal";
 import {
   AdminBadge,
   AdminButton,
@@ -185,6 +186,10 @@ export function SettingsClient({
   const [uploadingCommPhoto, setUploadingCommPhoto] = useState<
     "head" | "vice" | null
   >(null);
+  const [pendingCommCrop, setPendingCommCrop] = useState<{
+    target: "head" | "vice";
+    file: File;
+  } | null>(null);
   const [isSavingComm, setIsSavingComm] = useState(false);
   const [pendingDeleteComm, setPendingDeleteComm] = useState<Committee | null>(
     null
@@ -1905,12 +1910,13 @@ export function SettingsClient({
                       type="file"
                       accept="image/jpeg,image/png,image/webp"
                       className="sr-only"
-                      onChange={(e) =>
-                        void handleUploadCommLeaderPhoto(
-                          "head",
-                          e.target.files?.[0] ?? null
-                        )
-                      }
+                      onChange={(e) => {
+                        const picked = e.target.files?.[0] ?? null;
+                        if (picked) {
+                          setPendingCommCrop({ target: "head", file: picked });
+                        }
+                        e.currentTarget.value = "";
+                      }}
                     />
                   </label>
                 </div>
@@ -1949,12 +1955,13 @@ export function SettingsClient({
                       type="file"
                       accept="image/jpeg,image/png,image/webp"
                       className="sr-only"
-                      onChange={(e) =>
-                        void handleUploadCommLeaderPhoto(
-                          "vice",
-                          e.target.files?.[0] ?? null
-                        )
-                      }
+                      onChange={(e) => {
+                        const picked = e.target.files?.[0] ?? null;
+                        if (picked) {
+                          setPendingCommCrop({ target: "vice", file: picked });
+                        }
+                        e.currentTarget.value = "";
+                      }}
                     />
                   </label>
                 </div>
@@ -2110,6 +2117,22 @@ export function SettingsClient({
         description={`Remove "${pendingDeleteMedia?.name ?? ""}" from site-media? Any page referencing its URL will lose the image.`}
         confirmLabel="Delete image"
         variant="danger"
+      />
+
+      <AvatarCropperModal
+        file={pendingCommCrop?.file ?? null}
+        tone="light"
+        title={
+          pendingCommCrop?.target === "head"
+            ? "Crop Committee Head Photo"
+            : "Crop Committee Vice Head Photo"
+        }
+        onCancel={() => setPendingCommCrop(null)}
+        onConfirm={(croppedFile) => {
+          const target = pendingCommCrop?.target ?? "head";
+          setPendingCommCrop(null);
+          void handleUploadCommLeaderPhoto(target, croppedFile);
+        }}
       />
     </>
   );

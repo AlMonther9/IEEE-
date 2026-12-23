@@ -46,6 +46,7 @@ import {
   AdminSelect,
   AdminTableContainer,
 } from "@/components/admin/ui/AdminPrimitives";
+import AvatarCropperModal from "@/components/ui/AvatarCropperModal";
 
 type AboutSubTab = "copy" | "timeline" | "board";
 
@@ -207,6 +208,7 @@ export function AboutUsCmsPanel({
   const [leaderOrder, setLeaderOrder] = useState("1");
   const [leaderActive, setLeaderActive] = useState(true);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [pendingLeaderCrop, setPendingLeaderCrop] = useState<File | null>(null);
   const [isSavingLeader, setIsSavingLeader] = useState(false);
   const [pendingDeleteLeader, setPendingDeleteLeader] =
     useState<BoardLeader | null>(null);
@@ -1935,14 +1937,11 @@ export function AboutUsCmsPanel({
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
                   className="sr-only"
-                  onChange={(e) =>
-                    void uploadAsset(
-                      "board",
-                      e.target.files?.[0] ?? null,
-                      setUploadingAvatar,
-                      setLeaderAvatarUrl
-                    )
-                  }
+                  onChange={(e) => {
+                    const picked = e.target.files?.[0] ?? null;
+                    if (picked) setPendingLeaderCrop(picked);
+                    e.currentTarget.value = "";
+                  }}
                 />
               </label>
             </div>
@@ -1994,6 +1993,22 @@ export function AboutUsCmsPanel({
         confirmLabel="Delete"
         variant="danger"
         isLoading={isSavingLeader}
+      />
+
+      <AvatarCropperModal
+        file={pendingLeaderCrop}
+        tone="light"
+        title="Crop Board Leader Portrait"
+        onCancel={() => setPendingLeaderCrop(null)}
+        onConfirm={(croppedFile) => {
+          setPendingLeaderCrop(null);
+          void uploadAsset(
+            "board",
+            croppedFile,
+            setUploadingAvatar,
+            setLeaderAvatarUrl
+          );
+        }}
       />
     </div>
   );

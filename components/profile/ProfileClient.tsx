@@ -56,6 +56,7 @@ import {
   uploadMyCv,
 } from "@/services/storage.service";
 import { useToast } from "@/hooks/useToast";
+import AvatarCropperModal from "@/components/ui/AvatarCropperModal";
 import {
   EGYPT_PHONE_ERROR_MESSAGE,
   isValidEgyptPhone,
@@ -351,6 +352,7 @@ export function ProfileClient({
   const [avatarUrl, setAvatarUrl] = useState(profile?.avatar_url ?? "");
   const [cvUrl, setCvUrl] = useState(profile?.cv_url ?? "");
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [pendingCropPhoto, setPendingCropPhoto] = useState<File | null>(null);
   const [uploadingCv, setUploadingCv] = useState(false);
   const [openingCv, setOpeningCv] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
@@ -498,6 +500,22 @@ export function ProfileClient({
       }
     } finally {
       setBusyNotifId(null);
+    }
+  };
+
+  const handleSelectPhotoForCrop = (file: File | null) => {
+    if (!file || uploadingPhoto) return;
+    if (file.size > 15 * 1024 * 1024) {
+      toast({
+        variant: "error",
+        title: "Photo too large",
+        description: "Please choose an image 15 MB or smaller.",
+      });
+      return;
+    }
+    setPendingCropPhoto(file);
+    if (photoInputRef.current) {
+      photoInputRef.current.value = "";
     }
   };
 
@@ -1508,7 +1526,7 @@ export function ProfileClient({
                     accept="image/jpeg,image/png,image/webp"
                     className="sr-only"
                     onChange={(e) =>
-                      void handlePhotoUpload(e.target.files?.[0] ?? null)
+                      handleSelectPhotoForCrop(e.target.files?.[0] ?? null)
                     }
                   />
                 </div>
@@ -1704,6 +1722,16 @@ export function ProfileClient({
           )}
         </div>
       </main>
+      <AvatarCropperModal
+        file={pendingCropPhoto}
+        tone="dark"
+        title="Edit Profile Photo"
+        onCancel={() => setPendingCropPhoto(null)}
+        onConfirm={(croppedFile) => {
+          setPendingCropPhoto(null);
+          void handlePhotoUpload(croppedFile);
+        }}
+      />
     </div>
   );
 }
