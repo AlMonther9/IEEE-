@@ -13,6 +13,7 @@ import {
   Users,
 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { getCommitteeIcon } from "@/lib/committee-icons";
 import type {
   AboutPageContent,
   BoardLeader,
@@ -314,11 +315,7 @@ export default function OrganizationalArchitectureSection({
                 const isSelected = selectedCommitteeId === committee.id;
                 const displayName =
                   committee.full_name?.trim() || committee.name;
-                const headLabel = committee.head_name?.trim();
-                const avatarSrc =
-                  committee.head_avatar_url?.trim() ||
-                  committee.icon_url?.trim() ||
-                  null;
+                const CommitteeIcon = getCommitteeIcon(committee);
 
                 return (
                   <li key={committee.id}>
@@ -334,16 +331,16 @@ export default function OrganizationalArchitectureSection({
                           : "border-l-2 border-transparent text-white/80 hover:bg-white/[0.035] hover:text-white"
                       }`}
                     >
-                      <PersonAvatar
-                        avatarUrl={avatarSrc}
-                        name={headLabel || committee.name}
-                        sizeClass="h-9 w-9 text-[11px]"
-                        ringClass={
+                      <span
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition-colors ${
                           isSelected
-                            ? "ring-2 ring-primary-blue/80"
-                            : "ring-1 ring-white/15 group-hover:ring-white/30"
-                        }
-                      />
+                            ? "border-primary-blue/80 bg-primary-blue/25 text-blue-200"
+                            : "border-[#3a558c]/55 bg-[#14224a]/80 text-[#7ea6ff] group-hover:border-[#5b7cc2]/75 group-hover:text-blue-200"
+                        }`}
+                        aria-hidden="true"
+                      >
+                        <CommitteeIcon className="h-4 w-4" />
+                      </span>
 
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
@@ -358,7 +355,7 @@ export default function OrganizationalArchitectureSection({
                           )}
                         </div>
                         <p className="truncate text-[11px] text-white/50">
-                          {headLabel ? `Head: ${headLabel}` : displayName}
+                          {displayName}
                         </p>
                       </div>
 

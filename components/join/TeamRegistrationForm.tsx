@@ -13,29 +13,21 @@ import {
   AlertCircle,
   ArrowLeft,
   ArrowRight,
-  Building2,
   Camera,
   Check,
   Code2,
-  Coins,
-  Cpu,
   Film,
-  GraduationCap,
-  Handshake,
   Layout,
   Link2,
   Mail,
   Mic,
   Palette,
   PenTool,
-  Radio,
   Server,
   User,
-  Users,
-  Wrench,
-  Zap,
   type LucideIcon,
 } from "lucide-react";
+import { getCommitteeIcon } from "@/lib/committee-icons";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { SelectDropdown } from "@/components/ui/select";
 import { submitMembershipApplication } from "@/services/membership.service";
@@ -191,36 +183,6 @@ function getCommitteeTrackBranch(
   if (/\b(sm|media|social\s*media)\b/.test(key)) return "media";
   if (/\b(web|dp|digital\s*products?)\b/.test(key)) return "dp";
   return null;
-}
-
-function getCommitteeIcon(committee: Committee): LucideIcon {
-  const code = committee.name.trim().toUpperCase();
-  switch (code) {
-    case "WEB":
-    case "DP":
-      return Code2;
-    case "SM":
-    case "MEDIA":
-      return Camera;
-    case "PR":
-      return Handshake;
-    case "HR":
-      return Users;
-    case "FR":
-      return Coins;
-    case "OC":
-      return Building2;
-    case "CIVIL":
-      return GraduationCap;
-    case "POWER":
-      return Zap;
-    case "COMM":
-      return Radio;
-    case "MECH":
-      return Wrench;
-    default:
-      return Cpu;
-  }
 }
 
 function PcbDataBus({
