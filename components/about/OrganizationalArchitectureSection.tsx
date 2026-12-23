@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type JSX } from "react";
+import { createPortal } from "react-dom";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
@@ -734,79 +735,83 @@ export default function OrganizationalArchitectureSection({
         </div>
       </div>
 
-      {/* Board / Leadership Portrait Lightbox */}
-      <AnimatePresence>
-        {lightboxPerson && (
-          <motion.div
-            key="org-portrait-lightbox"
-            role="dialog"
-            aria-modal="true"
-            aria-label={`${lightboxPerson.name} — ${lightboxPerson.roleTitle}`}
-            initial={reducedMotion ? { opacity: 1 } : { opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={reducedMotion ? { opacity: 0 } : { opacity: 0 }}
-            transition={{ duration: reducedMotion ? 0 : 0.18 }}
-            onClick={() => setLightboxPerson(null)}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-md"
-          >
-            <motion.div
-              initial={reducedMotion ? { scale: 1 } : { scale: 0.94, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={reducedMotion ? { scale: 1 } : { scale: 0.96, opacity: 0 }}
-              transition={{ duration: reducedMotion ? 0 : 0.2 }}
-              onClick={(e) => e.stopPropagation()}
-              className="relative w-full max-w-md overflow-hidden rounded-2xl border border-white/15 bg-[#060f28]/95 shadow-[0_28px_80px_rgba(2,4,10,0.85)]"
-            >
-              <button
-                type="button"
+      {/* Board / Leadership Portrait Lightbox (portaled to body above z-50 Navbar) */}
+      {typeof document !== "undefined" &&
+        createPortal(
+          <AnimatePresence>
+            {lightboxPerson && (
+              <motion.div
+                key="org-portrait-lightbox"
+                role="dialog"
+                aria-modal="true"
+                aria-label={`${lightboxPerson.name} — ${lightboxPerson.roleTitle}`}
+                initial={reducedMotion ? { opacity: 1 } : { opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={reducedMotion ? { opacity: 0 } : { opacity: 0 }}
+                transition={{ duration: reducedMotion ? 0 : 0.18 }}
                 onClick={() => setLightboxPerson(null)}
-                aria-label="Close photo preview"
-                className="absolute right-3 top-3 z-10 inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-black/55 text-white backdrop-blur-md transition hover:bg-black/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue"
+                className="fixed inset-0 z-[100] flex items-center justify-center bg-black/85 p-4 backdrop-blur-md"
               >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
-
-              <div className="flex items-center justify-center bg-[#020612]">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={lightboxPerson.avatarUrl}
-                  alt={lightboxPerson.name}
-                  className="max-h-[65vh] w-full object-contain"
-                />
-              </div>
-
-              <div className="flex items-center justify-between gap-3 border-t border-white/10 px-5 py-4">
-                <div className="min-w-0">
-                  <p className="border-l-2 border-primary-yellow pl-2.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-primary-yellow">
-                    {lightboxPerson.roleTitle}
-                  </p>
-                  <h3 className="mt-1 truncate text-lg font-bold text-white">
-                    {lightboxPerson.name}
-                  </h3>
-                  {lightboxPerson.subtitle && (
-                    <p className="mt-0.5 truncate text-xs text-white/55">
-                      {lightboxPerson.subtitle}
-                    </p>
-                  )}
-                </div>
-
-                {lightboxPerson.linkedinUrl && (
-                  <a
-                    href={lightboxPerson.linkedinUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={`${lightboxPerson.name} LinkedIn`}
-                    className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border border-primary-blue/50 bg-primary-blue/15 px-3.5 text-xs font-semibold text-blue-200 transition hover:bg-primary-blue/25 hover:text-white"
+                <motion.div
+                  initial={reducedMotion ? { scale: 1 } : { scale: 0.94, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  exit={reducedMotion ? { scale: 1 } : { scale: 0.96, opacity: 0 }}
+                  transition={{ duration: reducedMotion ? 0 : 0.2 }}
+                  onClick={(e) => e.stopPropagation()}
+                  className="relative w-full max-w-md overflow-hidden rounded-2xl border border-white/15 bg-[#060f28]/95 shadow-[0_28px_80px_rgba(2,4,10,0.85)]"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setLightboxPerson(null)}
+                    aria-label="Close photo preview"
+                    className="absolute right-3 top-3 z-20 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-black/65 text-white backdrop-blur-md transition hover:bg-black/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue"
                   >
-                    <Linkedin className="h-4 w-4" aria-hidden="true" />
-                    LinkedIn
-                  </a>
-                )}
-              </div>
-            </motion.div>
-          </motion.div>
+                    <X className="h-5 w-5" aria-hidden="true" />
+                  </button>
+
+                  <div className="flex items-center justify-center bg-[#020612]">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={lightboxPerson.avatarUrl}
+                      alt={lightboxPerson.name}
+                      className="max-h-[65vh] w-full object-contain"
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between gap-3 border-t border-white/10 px-5 py-4">
+                    <div className="min-w-0">
+                      <p className="border-l-2 border-primary-yellow pl-2.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-primary-yellow">
+                        {lightboxPerson.roleTitle}
+                      </p>
+                      <h3 className="mt-1 truncate text-lg font-bold text-white">
+                        {lightboxPerson.name}
+                      </h3>
+                      {lightboxPerson.subtitle && (
+                        <p className="mt-0.5 truncate text-xs text-white/55">
+                          {lightboxPerson.subtitle}
+                        </p>
+                      )}
+                    </div>
+
+                    {lightboxPerson.linkedinUrl && (
+                      <a
+                        href={lightboxPerson.linkedinUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`${lightboxPerson.name} LinkedIn`}
+                        className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border border-primary-blue/50 bg-primary-blue/15 px-3.5 text-xs font-semibold text-blue-200 transition hover:bg-primary-blue/25 hover:text-white"
+                      >
+                        <Linkedin className="h-4 w-4" aria-hidden="true" />
+                        LinkedIn
+                      </a>
+                    )}
+                  </div>
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>,
+          document.body
         )}
-      </AnimatePresence>
     </section>
   );
 }

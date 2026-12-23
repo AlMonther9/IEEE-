@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import { createPortal } from "react-dom";
 import { AlertCircle, Award, CreditCard, Phone, X } from "lucide-react";
 import {
   EGYPT_PHONE_ERROR_MESSAGE,
@@ -64,7 +65,7 @@ export default function EventRegistrationModal({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [open, isSubmitting, onClose]);
 
-  if (!open) return null;
+  if (!open || typeof document === "undefined") return null;
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -112,12 +113,12 @@ export default function EventRegistrationModal({
     });
   };
 
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="event-registration-modal-title"
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+      className="fixed inset-0 z-[100] flex items-end justify-center bg-black/75 p-0 backdrop-blur-sm sm:items-center sm:p-4"
       onClick={() => {
         if (!isSubmitting) onClose();
       }}
@@ -320,7 +321,8 @@ export default function EventRegistrationModal({
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 

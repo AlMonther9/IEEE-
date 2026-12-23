@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import {
   ChevronLeft,
   ChevronRight,
@@ -314,15 +315,17 @@ export default function GalleryGrid({ items }: GalleryGridProps) {
         </div>
       )}
 
-      {/* Full-Screen Interactive Lightbox */}
-      {activeItem && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={activeItem.title}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-3 backdrop-blur-md sm:p-6"
-          onClick={() => setActiveIndex(null)}
-        >
+      {/* Full-Screen Interactive Lightbox (portaled to body above z-50 Navbar) */}
+      {activeItem &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={activeItem.title}
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 p-3 backdrop-blur-md sm:p-6"
+            onClick={() => setActiveIndex(null)}
+          >
           {/* Close & Action bar */}
           <div
             className="absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-3 px-4 py-3 sm:px-6 sm:py-4"
@@ -469,8 +472,9 @@ export default function GalleryGrid({ items }: GalleryGridProps) {
               )}
             </div>
           </div>
-        </div>
-      )}
+        </div>,
+          document.body
+        )}
     </div>
   );
 }
