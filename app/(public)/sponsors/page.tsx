@@ -205,7 +205,7 @@ export default async function SponsorsPage() {
 
         <div className="relative z-10 max-w-3xl mx-auto px-6">
           {/* Badge */}
-          <div className="inline-flex items-center border-l-2 border-r-2  rounded-md border-l-primary-yellow gap-2 px-4 py-1.5 underline-offset-2 mb-8">
+          <div className="inline-flex items-center border-l-2 border-r-2  rounded-md border-r-primary-yellow border-l-primary-yellow gap-2 px-4 py-1.5 underline-offset-2 mb-8">
             <Handshake className="w-4 h-4 text-primary-yellow" />
             <span className="text-primary-yellow  text-xs font-semibold uppercase tracking-wider">
               Building the Future Together

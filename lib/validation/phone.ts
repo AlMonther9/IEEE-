@@ -77,3 +77,4 @@ export function sanitizeEgyptPhoneAfterCountryCode(raw: string): string {
 export function isValidEgyptPhone(raw: string): boolean {
   return EGYPT_MOBILE_LOCAL_REGEX.test(normalizeEgyptPhone(raw));
 }
+
