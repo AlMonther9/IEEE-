@@ -565,15 +565,15 @@ export function SettingsClient({
   const handleUploadCommLeaderPhoto = async (
     target: "head" | "vice",
     file: File | null
-  ) => {
-    if (!file || uploadingCommPhoto) return;
+  ): Promise<boolean> => {
+    if (!file || uploadingCommPhoto) return false;
     if (file.size > 5 * 1024 * 1024) {
       toast({
         variant: "error",
         title: "Photo too large",
         description: "Profile photos must be 5 MB or smaller.",
       });
-      return;
+      return false;
     }
     setUploadingCommPhoto(target);
     try {
@@ -584,20 +584,57 @@ export function SettingsClient({
           title: "Photo upload failed",
           description: res.error.message,
         });
-        return;
+        return false;
       }
+
+      const nextUrl = res.data.publicUrl;
       if (target === "head") {
-        setCommHeadAvatar(res.data.publicUrl);
+        setCommHeadAvatar(nextUrl);
       } else {
-        setCommViceAvatar(res.data.publicUrl);
+        setCommViceAvatar(nextUrl);
       }
+
+      // Immediately persist the cropped photo when editing an existing committee
+      // so it appears on the public About Us page right after clicking "Save Photo".
+      if (editingComm) {
+        const patch =
+          target === "head"
+            ? { head_avatar_url: nextUrl }
+            : { vice_avatar_url: nextUrl };
+        const saveRes = await updateCommittee(editingComm.id, patch);
+        if (saveRes.error) {
+          toast({
+            variant: "error",
+            title: "Photo uploaded, couldn't save committee",
+            description: saveRes.error.message,
+          });
+          return false;
+        }
+        setEditingComm(saveRes.data);
+        setCommittees((prev) =>
+          prev.map((c) => (c.id === editingComm.id ? saveRes.data : c))
+        );
+        router.refresh();
+        toast({
+          variant: "success",
+          title:
+            target === "head"
+              ? "Committee head photo saved"
+              : "Committee vice photo saved",
+          description: "Now live on the public About Us page.",
+        });
+        return true;
+      }
+
       toast({
         variant: "success",
         title:
           target === "head"
             ? "Committee head photo uploaded"
             : "Committee vice photo uploaded",
+        description: "Click Create committee below to finish saving.",
       });
+      return true;
     } finally {
       setUploadingCommPhoto(null);
     }
@@ -686,7 +723,7 @@ export function SettingsClient({
         description: commDesc.trim() || null,
         accepting_members: commAccepting,
       };
-      const extendedPayload = {
+      const legacyExtendedPayload = {
         ...basePayload,
         full_name: commFullName.trim() || null,
         icon_url: commIconUrl.trim() || null,
@@ -694,11 +731,6 @@ export function SettingsClient({
         stat_label: commStatLabel.trim() || null,
         stat_value: commStatValue.trim() || null,
         tasks: parsedWhatWeDo,
-        what_we_do: parsedWhatWeDo,
-        who_can_join: commWhoCanJoin.trim() || null,
-        what_you_learn: parsedWhatYouLearn,
-        activities_experience: parsedActivities,
-        career_growth: commCareerGrowth.trim() || null,
         sort_order: parsedOrder,
         head_name: commHeadName.trim() || null,
         head_avatar_url: commHeadAvatar.trim() || null,
@@ -707,10 +739,23 @@ export function SettingsClient({
         vice_avatar_url: commViceAvatar.trim() || null,
         vice_linkedin_url: commViceLinkedin.trim() || null,
       };
+      const extendedPayload = {
+        ...legacyExtendedPayload,
+        what_we_do: parsedWhatWeDo,
+        who_can_join: commWhoCanJoin.trim() || null,
+        what_you_learn: parsedWhatYouLearn,
+        activities_experience: parsedActivities,
+        career_growth: commCareerGrowth.trim() || null,
+      };
+      const isMissingColumnError = (msg: string) =>
+        /column .* does not exist|could not find the .* column/i.test(msg);
 
       if (editingComm) {
         let res = await updateCommittee(editingComm.id, extendedPayload);
-        if (res.error && /column .* does not exist/i.test(res.error.message)) {
+        if (res.error && isMissingColumnError(res.error.message)) {
+          res = await updateCommittee(editingComm.id, legacyExtendedPayload);
+        }
+        if (res.error && isMissingColumnError(res.error.message)) {
           res = await updateCommittee(editingComm.id, basePayload);
         }
         if (res.error) {
@@ -733,7 +778,10 @@ export function SettingsClient({
         toast({ variant: "success", title: "Committee saved" });
       } else {
         let res = await createCommittee(extendedPayload);
-        if (res.error && /column .* does not exist/i.test(res.error.message)) {
+        if (res.error && isMissingColumnError(res.error.message)) {
+          res = await createCommittee(legacyExtendedPayload);
+        }
+        if (res.error && isMissingColumnError(res.error.message)) {
           res = await createCommittee(basePayload);
         }
         if (res.error) {
@@ -1907,10 +1955,62 @@ export function SettingsClient({
               Committee Leadership (Head &amp; Vice Head)
             </p>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div className="space-y-2 rounded-[8px] border border-[#e2e8f0] bg-white p-3">
-                <p className="text-[12px] font-semibold text-[#010318]">
-                  Committee Head
-                </p>
+              <div className="space-y-2.5 rounded-[8px] border border-[#e2e8f0] bg-white p-3">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#cbd5e1] bg-[#010318] text-[11px] font-bold text-white">
+                    {commHeadAvatar ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={commHeadAvatar}
+                        alt={commHeadName || "Committee Head"}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <span>
+                        {(commHeadName || "HD").trim().slice(0, 2).toUpperCase()}
+                      </span>
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[12px] font-semibold text-[#010318]">
+                      Committee Head
+                    </p>
+                    <div className="mt-1 flex flex-wrap items-center gap-2">
+                      <label className="inline-flex h-[30px] cursor-pointer items-center gap-1 rounded-[6px] border border-[#cbd5e1] bg-[#f8fafc] px-2.5 text-[12px] font-semibold text-[#0917a9] hover:bg-[#e7e9fe]">
+                        <Upload className="h-3 w-3" aria-hidden="true" />
+                        {uploadingCommPhoto === "head"
+                          ? "Saving..."
+                          : commHeadAvatar
+                            ? "Change PFP"
+                            : "Upload PFP"}
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          className="sr-only"
+                          onChange={(e) => {
+                            const picked = e.target.files?.[0] ?? null;
+                            if (picked) {
+                              setPendingCommCrop({
+                                target: "head",
+                                file: picked,
+                              });
+                            }
+                            e.currentTarget.value = "";
+                          }}
+                        />
+                      </label>
+                      {commHeadAvatar && (
+                        <button
+                          type="button"
+                          onClick={() => setCommHeadAvatar("")}
+                          className="cursor-pointer text-[11px] font-medium text-[#991b1b] hover:underline"
+                        >
+                          Remove
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
                 <input
                   type="text"
                   value={commHeadName}
@@ -1918,31 +2018,13 @@ export function SettingsClient({
                   placeholder="Head full name"
                   className="h-[36px] w-full rounded-[8px] border border-[#e2e8f0] px-2.5 text-[13px] text-[#010318]"
                 />
-                <div className="flex gap-1.5">
-                  <input
-                    type="text"
-                    value={commHeadAvatar}
-                    onChange={(e) => setCommHeadAvatar(e.target.value)}
-                    placeholder="Profile photo URL"
-                    className="h-[36px] flex-1 rounded-[8px] border border-[#e2e8f0] px-2.5 text-[12px] text-[#010318]"
-                  />
-                  <label className="inline-flex h-[36px] cursor-pointer items-center gap-1 rounded-[8px] border border-[#e2e8f0] bg-[#f8fafc] px-2.5 text-[12px] font-semibold text-[#0917a9] hover:bg-[#e7e9fe]">
-                    <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-                    {uploadingCommPhoto === "head" ? "..." : "PFP"}
-                    <input
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      className="sr-only"
-                      onChange={(e) => {
-                        const picked = e.target.files?.[0] ?? null;
-                        if (picked) {
-                          setPendingCommCrop({ target: "head", file: picked });
-                        }
-                        e.currentTarget.value = "";
-                      }}
-                    />
-                  </label>
-                </div>
+                <input
+                  type="text"
+                  value={commHeadAvatar}
+                  onChange={(e) => setCommHeadAvatar(e.target.value)}
+                  placeholder="Profile photo URL"
+                  className="h-[34px] w-full rounded-[8px] border border-[#e2e8f0] px-2.5 text-[12px] text-[#595959]"
+                />
                 <input
                   type="url"
                   value={commHeadLinkedin}
@@ -1952,10 +2034,62 @@ export function SettingsClient({
                 />
               </div>
 
-              <div className="space-y-2 rounded-[8px] border border-[#e2e8f0] bg-white p-3">
-                <p className="text-[12px] font-semibold text-[#010318]">
-                  Vice Head
-                </p>
+              <div className="space-y-2.5 rounded-[8px] border border-[#e2e8f0] bg-white p-3">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#cbd5e1] bg-[#010318] text-[11px] font-bold text-white">
+                    {commViceAvatar ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={commViceAvatar}
+                        alt={commViceName || "Vice Head"}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <span>
+                        {(commViceName || "VH").trim().slice(0, 2).toUpperCase()}
+                      </span>
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[12px] font-semibold text-[#010318]">
+                      Vice Head
+                    </p>
+                    <div className="mt-1 flex flex-wrap items-center gap-2">
+                      <label className="inline-flex h-[30px] cursor-pointer items-center gap-1 rounded-[6px] border border-[#cbd5e1] bg-[#f8fafc] px-2.5 text-[12px] font-semibold text-[#0917a9] hover:bg-[#e7e9fe]">
+                        <Upload className="h-3 w-3" aria-hidden="true" />
+                        {uploadingCommPhoto === "vice"
+                          ? "Saving..."
+                          : commViceAvatar
+                            ? "Change PFP"
+                            : "Upload PFP"}
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          className="sr-only"
+                          onChange={(e) => {
+                            const picked = e.target.files?.[0] ?? null;
+                            if (picked) {
+                              setPendingCommCrop({
+                                target: "vice",
+                                file: picked,
+                              });
+                            }
+                            e.currentTarget.value = "";
+                          }}
+                        />
+                      </label>
+                      {commViceAvatar && (
+                        <button
+                          type="button"
+                          onClick={() => setCommViceAvatar("")}
+                          className="cursor-pointer text-[11px] font-medium text-[#991b1b] hover:underline"
+                        >
+                          Remove
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
                 <input
                   type="text"
                   value={commViceName}
@@ -1963,31 +2097,13 @@ export function SettingsClient({
                   placeholder="Vice Head full name"
                   className="h-[36px] w-full rounded-[8px] border border-[#e2e8f0] px-2.5 text-[13px] text-[#010318]"
                 />
-                <div className="flex gap-1.5">
-                  <input
-                    type="text"
-                    value={commViceAvatar}
-                    onChange={(e) => setCommViceAvatar(e.target.value)}
-                    placeholder="Profile photo URL"
-                    className="h-[36px] flex-1 rounded-[8px] border border-[#e2e8f0] px-2.5 text-[12px] text-[#010318]"
-                  />
-                  <label className="inline-flex h-[36px] cursor-pointer items-center gap-1 rounded-[8px] border border-[#e2e8f0] bg-[#f8fafc] px-2.5 text-[12px] font-semibold text-[#0917a9] hover:bg-[#e7e9fe]">
-                    <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-                    {uploadingCommPhoto === "vice" ? "..." : "PFP"}
-                    <input
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      className="sr-only"
-                      onChange={(e) => {
-                        const picked = e.target.files?.[0] ?? null;
-                        if (picked) {
-                          setPendingCommCrop({ target: "vice", file: picked });
-                        }
-                        e.currentTarget.value = "";
-                      }}
-                    />
-                  </label>
-                </div>
+                <input
+                  type="text"
+                  value={commViceAvatar}
+                  onChange={(e) => setCommViceAvatar(e.target.value)}
+                  placeholder="Profile photo URL"
+                  className="h-[34px] w-full rounded-[8px] border border-[#e2e8f0] px-2.5 text-[12px] text-[#595959]"
+                />
                 <input
                   type="url"
                   value={commViceLinkedin}
@@ -2201,10 +2317,12 @@ export function SettingsClient({
             : "Crop Committee Vice Head Photo"
         }
         onCancel={() => setPendingCommCrop(null)}
-        onConfirm={(croppedFile) => {
+        onConfirm={async (croppedFile) => {
           const target = pendingCommCrop?.target ?? "head";
-          setPendingCommCrop(null);
-          void handleUploadCommLeaderPhoto(target, croppedFile);
+          const saved = await handleUploadCommLeaderPhoto(target, croppedFile);
+          if (saved) {
+            setPendingCommCrop(null);
+          }
         }}
       />
     </>

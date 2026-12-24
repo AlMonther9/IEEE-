@@ -193,8 +193,8 @@ export function ExecutiveBoardPanel({
     }
   };
 
-  const handleAvatarUpload = async (file: File | null) => {
-    if (!file || uploadingAvatar) return;
+  const handleAvatarUpload = async (file: File | null): Promise<boolean> => {
+    if (!file || uploadingAvatar) return false;
     setUploadingAvatar(true);
     try {
       const res = await uploadSiteMedia("board", file);
@@ -204,10 +204,43 @@ export function ExecutiveBoardPanel({
           title: "Photo upload failed",
           description: res.error.message,
         });
-        return;
+        return false;
       }
-      setAvatarUrl(res.data.publicUrl);
-      toast({ variant: "success", title: "Officer photo uploaded" });
+
+      const nextUrl = res.data.publicUrl;
+      setAvatarUrl(nextUrl);
+
+      if (editing) {
+        const saveRes = await updateBoardLeader(editing.id, {
+          avatar_url: nextUrl,
+        });
+        if (saveRes.error) {
+          toast({
+            variant: "error",
+            title: "Photo uploaded, couldn't save officer",
+            description: saveRes.error.message,
+          });
+          return false;
+        }
+        setEditing(saveRes.data);
+        syncLeaders(
+          leaders.map((l) => (l.id === editing.id ? saveRes.data : l))
+        );
+        router.refresh();
+        toast({
+          variant: "success",
+          title: "Officer photo saved",
+          description: "Now live on the public About Us page.",
+        });
+        return true;
+      }
+
+      toast({
+        variant: "success",
+        title: "Officer photo uploaded",
+        description: "Click Save Officer below to finish saving.",
+      });
+      return true;
     } finally {
       setUploadingAvatar(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
@@ -761,9 +794,11 @@ export function ExecutiveBoardPanel({
         tone="light"
         title="Crop Officer Portrait"
         onCancel={() => setPendingCropFile(null)}
-        onConfirm={(croppedFile) => {
-          setPendingCropFile(null);
-          void handleAvatarUpload(croppedFile);
+        onConfirm={async (croppedFile) => {
+          const saved = await handleAvatarUpload(croppedFile);
+          if (saved) {
+            setPendingCropFile(null);
+          }
         }}
       />
     </div>

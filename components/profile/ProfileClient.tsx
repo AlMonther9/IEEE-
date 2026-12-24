@@ -519,15 +519,15 @@ export function ProfileClient({
     }
   };
 
-  const handlePhotoUpload = async (file: File | null) => {
-    if (!file || uploadingPhoto) return;
+  const handlePhotoUpload = async (file: File | null): Promise<boolean> => {
+    if (!file || uploadingPhoto) return false;
     if (file.size > 5 * 1024 * 1024) {
       toast({
         variant: "error",
         title: "Photo too large",
         description: "Profile photos must be 5 MB or smaller.",
       });
-      return;
+      return false;
     }
     setUploadingPhoto(true);
     try {
@@ -538,7 +538,7 @@ export function ProfileClient({
           title: "Photo upload failed",
           description: uploadRes.error.message,
         });
-        return;
+        return false;
       }
       const nextUrl = uploadRes.data.publicUrl;
       const saveRes = await updateMyProfile({ avatar_url: nextUrl });
@@ -548,12 +548,13 @@ export function ProfileClient({
           title: "Couldn't save photo",
           description: saveRes.error.message,
         });
-        return;
+        return false;
       }
       setAvatarUrl(nextUrl);
       setProfile((prev) => (prev ? { ...prev, avatar_url: nextUrl } : prev));
       toast({ variant: "success", title: "Profile photo updated" });
       router.refresh();
+      return true;
     } finally {
       setUploadingPhoto(false);
     }
@@ -1727,9 +1728,11 @@ export function ProfileClient({
         tone="dark"
         title="Edit Profile Photo"
         onCancel={() => setPendingCropPhoto(null)}
-        onConfirm={(croppedFile) => {
-          setPendingCropPhoto(null);
-          void handlePhotoUpload(croppedFile);
+        onConfirm={async (croppedFile) => {
+          const saved = await handlePhotoUpload(croppedFile);
+          if (saved) {
+            setPendingCropPhoto(null);
+          }
         }}
       />
     </div>

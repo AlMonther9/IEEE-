@@ -256,6 +256,67 @@ export function AboutUsCmsPanel({
     }
   };
 
+  const handleLeaderAvatarUpload = async (file: File | null): Promise<boolean> => {
+    if (!file || uploadingAvatar) return false;
+    if (file.size > 5 * 1024 * 1024) {
+      toast({
+        variant: "error",
+        title: "Image too large",
+        description: "Images must be 5 MB or smaller.",
+      });
+      return false;
+    }
+    setUploadingAvatar(true);
+    try {
+      const res = await uploadSiteMedia("board", file);
+      if (res.error) {
+        toast({
+          variant: "error",
+          title: "Upload failed",
+          description: res.error.message,
+        });
+        return false;
+      }
+
+      const nextUrl = res.data.publicUrl;
+      setLeaderAvatarUrl(nextUrl);
+
+      if (editingLeader) {
+        const saveRes = await updateBoardLeader(editingLeader.id, {
+          avatar_url: nextUrl,
+        });
+        if (saveRes.error) {
+          toast({
+            variant: "error",
+            title: "Photo uploaded, couldn't save board leader",
+            description: saveRes.error.message,
+          });
+          return false;
+        }
+        setEditingLeader(saveRes.data);
+        setLeaders((prev) =>
+          prev.map((l) => (l.id === editingLeader.id ? saveRes.data : l))
+        );
+        router.refresh();
+        toast({
+          variant: "success",
+          title: "Board leader photo saved",
+          description: "Now live on the public About Us page.",
+        });
+        return true;
+      }
+
+      toast({
+        variant: "success",
+        title: "Portrait uploaded",
+        description: "Click Save officer below to finish saving.",
+      });
+      return true;
+    } finally {
+      setUploadingAvatar(false);
+    }
+  };
+
   // ── Save Page Copy ───────────────────────────────────────────────────────
   const handleSaveCopy = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -1917,33 +1978,67 @@ export function AboutUsCmsPanel({
             </div>
           </div>
 
-          <div>
+          <div className="space-y-2">
             <label className="block text-[13px] font-semibold text-[#010318]">
-              Portrait photo URL{" "}
+              Portrait photo{" "}
               <span className="font-normal text-[#595959]">Optional</span>
             </label>
-            <div className="mt-1 flex gap-2">
-              <input
-                type="url"
-                value={leaderAvatarUrl}
-                onChange={(e) => setLeaderAvatarUrl(e.target.value)}
-                placeholder="https://... or upload photo"
-                className="h-[38px] flex-1 rounded-[8px] border border-[#e2e8f0] px-3 text-[13px] text-[#010318]"
-              />
-              <label className="inline-flex h-[38px] cursor-pointer items-center gap-1.5 rounded-[8px] border border-[#e2e8f0] bg-[#f8fafc] px-3 text-[12px] font-semibold text-[#0917a9] hover:bg-[#e7e9fe]">
-                <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-                {uploadingAvatar ? "..." : "Upload"}
+            <div className="flex items-center gap-3 rounded-[10px] border border-[#e2e8f0] bg-[#f8fafc] p-3">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#cbd5e1] bg-[#010318] text-xs font-bold text-white">
+                {leaderAvatarUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={leaderAvatarUrl}
+                    alt={leaderName || "Board leader portrait"}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <span>
+                    {(leaderName || leaderRoleTitle || "BL")
+                      .trim()
+                      .slice(0, 2)
+                      .toUpperCase()}
+                  </span>
+                )}
+              </div>
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <label className="inline-flex h-[34px] cursor-pointer items-center gap-1.5 rounded-[8px] border border-[#cbd5e1] bg-white px-3 text-[12px] font-semibold text-[#0917a9] hover:bg-[#e7e9fe]">
+                    <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                    {uploadingAvatar
+                      ? "Saving..."
+                      : leaderAvatarUrl
+                        ? "Change Photo"
+                        : "Upload Photo"}
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      className="sr-only"
+                      onChange={(e) => {
+                        const picked = e.target.files?.[0] ?? null;
+                        if (picked) setPendingLeaderCrop(picked);
+                        e.currentTarget.value = "";
+                      }}
+                    />
+                  </label>
+                  {leaderAvatarUrl && (
+                    <button
+                      type="button"
+                      onClick={() => setLeaderAvatarUrl("")}
+                      className="cursor-pointer text-[12px] font-medium text-[#991b1b] hover:underline"
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
                 <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  className="sr-only"
-                  onChange={(e) => {
-                    const picked = e.target.files?.[0] ?? null;
-                    if (picked) setPendingLeaderCrop(picked);
-                    e.currentTarget.value = "";
-                  }}
+                  type="url"
+                  value={leaderAvatarUrl}
+                  onChange={(e) => setLeaderAvatarUrl(e.target.value)}
+                  placeholder="https://... or upload photo"
+                  className="h-[34px] w-full rounded-[8px] border border-[#e2e8f0] bg-white px-2.5 text-[12px] text-[#595959]"
                 />
-              </label>
+              </div>
             </div>
           </div>
 
@@ -2000,14 +2095,11 @@ export function AboutUsCmsPanel({
         tone="light"
         title="Crop Board Leader Portrait"
         onCancel={() => setPendingLeaderCrop(null)}
-        onConfirm={(croppedFile) => {
-          setPendingLeaderCrop(null);
-          void uploadAsset(
-            "board",
-            croppedFile,
-            setUploadingAvatar,
-            setLeaderAvatarUrl
-          );
+        onConfirm={async (croppedFile) => {
+          const saved = await handleLeaderAvatarUpload(croppedFile);
+          if (saved) {
+            setPendingLeaderCrop(null);
+          }
         }}
       />
     </div>
