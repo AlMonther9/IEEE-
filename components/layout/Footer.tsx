@@ -2,7 +2,7 @@ import Link from "next/link";
 import { TextHoverEffect } from "@/components/ui/text-hover-effect";
 import { NewsletterForm } from "@/components/layout/NewsletterForm";
 import { CONTACT_EMAIL, CONTACT_MAILTO } from "@/lib/site-url";
-import { Facebook, Instagram, Linkedin, LucideIcon } from "lucide-react";
+import { ArrowUpRight, Facebook, Instagram, Linkedin, LucideIcon } from "lucide-react";
 
 type LinkItem = {
   label: string;
@@ -123,9 +123,15 @@ export default function Footer() {
             </div>
             <a
               href={CONTACT_MAILTO}
-              className="inline-block text-white/85 hover:text-white transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue focus-visible:ring-offset-2 focus-visible:ring-offset-gradient-secondary"
+              className="group inline-flex min-h-[36px] items-center gap-1.5 text-white/90 hover:text-white transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue focus-visible:ring-offset-2 focus-visible:ring-offset-gradient-secondary"
             >
-              {CONTACT_EMAIL}
+              <span className="underline decoration-white/45 underline-offset-4 transition-colors group-hover:decoration-primary-blue">
+                {CONTACT_EMAIL}
+              </span>
+              <ArrowUpRight
+                className="h-4 w-4 shrink-0 text-primary-blue transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-white motion-reduce:transition-none motion-reduce:transform-none"
+                aria-hidden="true"
+              />
             </a>
             <div
               className="SocialLinks flex items-center gap-3"
