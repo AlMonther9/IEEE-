@@ -1,15 +1,16 @@
 "use client";
 
-import { useEffect, useState, type JSX } from "react";
-import { createPortal } from "react-dom";
+import { createElement, useEffect, useId, useRef, useState, type JSX } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
+  ArrowRight,
   ArrowUpRight,
   BookOpen,
   Briefcase,
   CheckCircle2,
+  ChevronLeft,
   ChevronRight,
   Compass,
   Linkedin,
@@ -84,6 +85,27 @@ function getSafeExternalUrl(url: string | null | undefined): string | null {
   return null;
 }
 
+function getCommitteeSections(committee: Committee) {
+  const whatWeDo = (
+    Array.isArray(committee.what_we_do) && committee.what_we_do.length > 0
+      ? committee.what_we_do
+      : Array.isArray(committee.tasks)
+        ? committee.tasks
+        : []
+  ).filter((t) => t.trim().length > 0);
+
+  const whoCanJoin = committee.who_can_join?.trim() || "";
+  const whatYouLearn = Array.isArray(committee.what_you_learn)
+    ? committee.what_you_learn.filter((t) => t.trim().length > 0)
+    : [];
+  const activities = Array.isArray(committee.activities_experience)
+    ? committee.activities_experience.filter((t) => t.trim().length > 0)
+    : [];
+  const careerGrowth = committee.career_growth?.trim() || "";
+
+  return { whatWeDo, whoCanJoin, whatYouLearn, activities, careerGrowth };
+}
+
 function PersonAvatar({
   avatarUrl,
   name,
@@ -105,7 +127,7 @@ function PersonAvatar({
           src={src}
           alt={name}
           fill
-          sizes="80px"
+          sizes="96px"
           unoptimized
           className="object-cover object-top"
         />
@@ -161,7 +183,6 @@ function OrgPersonCard({
           : "w-full border-white/12 bg-[#060f28]/80 p-4 shadow-[0_10px_28px_rgba(2,4,10,0.4),inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-md hover:border-primary-blue/45 hover:bg-[#081434]/90"
       }`}
     >
-      {/* Top hairline accent for featured root node */}
       {featured && (
         <span
           aria-hidden="true"
@@ -242,7 +263,7 @@ function OrgPersonCard({
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={`Visit ${name}'s LinkedIn profile`}
-                className="group/li inline-flex min-h-[28px] items-center gap-1.5 text-xs font-medium text-blue-300 transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue rounded-sm"
+                className="group/li inline-flex min-h-[28px] items-center gap-1.5 rounded-sm text-xs font-medium text-blue-300 transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue"
               >
                 <Linkedin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span className="underline decoration-blue-400/50 underline-offset-4 group-hover/li:decoration-white">
@@ -264,6 +285,624 @@ function OrgPersonCard({
   );
 }
 
+/** Compact side-by-side vertical portrait card for the mobile Committee Sheet */
+function MobileLeaderPortraitCard({
+  name,
+  roleLabel,
+  roleTitle,
+  avatarUrl,
+  linkedinUrl,
+  isPlaceholder,
+  onOpenPhoto,
+}: {
+  name: string;
+  roleLabel: string;
+  roleTitle: string;
+  avatarUrl?: string | null;
+  linkedinUrl?: string | null;
+  isPlaceholder?: boolean;
+  onOpenPhoto: (person: LightboxPerson) => void;
+}) {
+  const safeLinkedin = getSafeExternalUrl(linkedinUrl);
+  const trimmedAvatar = avatarUrl?.trim() || null;
+
+  return (
+    <article className="flex flex-col items-center rounded-xl border border-white/12 bg-[#07122f]/80 px-3 py-4 text-center shadow-[0_8px_24px_rgba(2,4,10,0.4)]">
+      {trimmedAvatar ? (
+        <button
+          type="button"
+          onClick={() =>
+            onOpenPhoto({
+              name,
+              roleTitle,
+              avatarUrl: trimmedAvatar,
+              linkedinUrl: safeLinkedin,
+            })
+          }
+          aria-label={`View ${name}'s photo`}
+          className="inline-flex shrink-0 cursor-zoom-in rounded-full leading-none transition-transform duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue"
+        >
+          <PersonAvatar
+            avatarUrl={trimmedAvatar}
+            name={name}
+            sizeClass="h-[72px] w-[72px] text-base"
+            ringClass="ring-2 ring-primary-blue/70"
+          />
+        </button>
+      ) : (
+        <PersonAvatar
+          avatarUrl={trimmedAvatar}
+          name={name}
+          sizeClass="h-[72px] w-[72px] text-base"
+          ringClass="ring-1 ring-white/20"
+        />
+      )}
+
+      <span className="mt-3 border-b border-primary-blue/50 pb-0.5 text-[10px] font-semibold tracking-[0.14em] text-blue-300 uppercase">
+        {roleLabel}
+      </span>
+      <h3
+        className={`mt-1.5 line-clamp-2 text-[13px] font-semibold leading-snug ${
+          isPlaceholder ? "text-white/70" : "text-white"
+        }`}
+      >
+        {name}
+      </h3>
+
+      {safeLinkedin && (
+        <a
+          href={safeLinkedin}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`Visit ${name}'s LinkedIn profile`}
+          className="mt-2 inline-flex min-h-[30px] items-center gap-1 rounded-sm text-[11px] font-medium text-blue-300 transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue"
+        >
+          <Linkedin className="h-3 w-3 shrink-0" aria-hidden="true" />
+          <span className="underline decoration-blue-400/50 underline-offset-4">
+            LinkedIn
+          </span>
+          <ArrowUpRight className="h-3 w-3 shrink-0" aria-hidden="true" />
+        </a>
+      )}
+    </article>
+  );
+}
+
+/** Shared structured committee overview + 5 rich sections */
+function CommitteeDetailsBody({ committee }: { committee: Committee }) {
+  const { whatWeDo, whoCanJoin, whatYouLearn, activities, careerGrowth } =
+    getCommitteeSections(committee);
+
+  const hasRichSections =
+    whatWeDo.length > 0 ||
+    Boolean(whoCanJoin) ||
+    whatYouLearn.length > 0 ||
+    activities.length > 0 ||
+    Boolean(careerGrowth);
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
+        <p className="max-w-xl text-sm leading-relaxed text-white/75">
+          {committee.description?.trim() ||
+            "Committee overview will be updated soon."}
+        </p>
+
+        {((committee.member_count ?? 0) > 0 ||
+          (committee.stat_label?.trim() && committee.stat_value?.trim())) && (
+          <div className="flex shrink-0 items-center gap-6 border-l border-white/15 pl-4 sm:pl-5">
+            {(committee.member_count ?? 0) > 0 && (
+              <div>
+                <p className="flex items-center gap-1.5 text-[11px] font-medium text-white/50 uppercase">
+                  <Users
+                    className="h-3.5 w-3.5 text-primary-yellow"
+                    aria-hidden="true"
+                  />
+                  Members
+                </p>
+                <p className="mt-0.5 text-xl font-bold tabular-nums text-white">
+                  {committee.member_count}
+                </p>
+              </div>
+            )}
+            {committee.stat_label?.trim() && committee.stat_value?.trim() && (
+              <div>
+                <p className="text-[11px] font-medium text-white/50 uppercase">
+                  {committee.stat_label}
+                </p>
+                <p className="mt-0.5 text-xl font-bold tabular-nums text-white">
+                  {committee.stat_value}
+                </p>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {hasRichSections && (
+        <div className="space-y-6">
+          {(whatWeDo.length > 0 || whatYouLearn.length > 0) && (
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+              {whatWeDo.length > 0 && (
+                <div>
+                  <p className="flex items-center gap-2 border-b border-white/10 pb-2 text-[11px] font-semibold tracking-[0.14em] text-blue-300/90 uppercase">
+                    <Compass
+                      className="h-3.5 w-3.5 text-primary-blue"
+                      aria-hidden="true"
+                    />
+                    What We Do
+                  </p>
+                  <ul className="mt-3 space-y-2">
+                    {whatWeDo.map((point) => (
+                      <li
+                        key={point}
+                        className="flex items-start gap-2.5 text-xs leading-relaxed text-white/80"
+                      >
+                        <CheckCircle2
+                          className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary-blue"
+                          aria-hidden="true"
+                        />
+                        <span>{point}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {whatYouLearn.length > 0 && (
+                <div>
+                  <p className="flex items-center gap-2 border-b border-white/10 pb-2 text-[11px] font-semibold tracking-[0.14em] text-primary-yellow/95 uppercase">
+                    <BookOpen
+                      className="h-3.5 w-3.5 text-primary-yellow"
+                      aria-hidden="true"
+                    />
+                    What You Will Learn
+                  </p>
+                  <ul className="mt-3 space-y-2">
+                    {whatYouLearn.map((skill) => (
+                      <li
+                        key={skill}
+                        className="flex items-start gap-2.5 text-xs leading-relaxed text-white/80"
+                      >
+                        <Sparkles
+                          className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary-yellow"
+                          aria-hidden="true"
+                        />
+                        <span>{skill}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          )}
+
+          {activities.length > 0 && (
+            <div>
+              <p className="flex items-center gap-2 border-b border-white/10 pb-2 text-[11px] font-semibold tracking-[0.14em] text-blue-300/90 uppercase">
+                <Sparkles
+                  className="h-3.5 w-3.5 text-blue-400"
+                  aria-hidden="true"
+                />
+                Activities &amp; Experience
+              </p>
+              <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {activities.map((activity) => (
+                  <li
+                    key={activity}
+                    className="flex items-start gap-2.5 text-xs leading-relaxed text-white/80"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-primary-blue"
+                    />
+                    <span>{activity}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {(whoCanJoin || careerGrowth) && (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              {whoCanJoin && (
+                <div className="border-l-2 border-primary-blue/80 bg-white/[0.025] py-3 pl-4 pr-3">
+                  <p className="flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.14em] text-blue-300 uppercase">
+                    <UserCheck
+                      className="h-3.5 w-3.5 text-primary-blue"
+                      aria-hidden="true"
+                    />
+                    Who Can Join?
+                  </p>
+                  <p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-white/75">
+                    {whoCanJoin}
+                  </p>
+                </div>
+              )}
+
+              {careerGrowth && (
+                <div className="border-l-2 border-primary-yellow/80 bg-white/[0.025] py-3 pl-4 pr-3">
+                  <p className="flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.14em] text-primary-yellow uppercase">
+                    <Briefcase
+                      className="h-3.5 w-3.5 text-primary-yellow"
+                      aria-hidden="true"
+                    />
+                    Opportunities &amp; Career Growth
+                  </p>
+                  <p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-white/75">
+                    {careerGrowth}
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Native Top-Layer Mobile Bottom Sheet for inspecting any Committee */
+function MobileCommitteeSheet({
+  committee,
+  committeeIndex,
+  totalCommittees,
+  isAuthenticated,
+  isMember,
+  onClose,
+  onNavigate,
+  onOpenPhoto,
+}: {
+  committee: Committee | null;
+  committeeIndex: number;
+  totalCommittees: number;
+  isAuthenticated: boolean;
+  isMember: boolean;
+  onClose: () => void;
+  onNavigate: (delta: -1 | 1) => void;
+  onOpenPhoto: (person: LightboxPerson) => void;
+}) {
+  const router = useRouter();
+  const dialogRef = useRef<HTMLDialogElement | null>(null);
+  const bodyScrollRef = useRef<HTMLDivElement | null>(null);
+  const pressedOutsideRef = useRef(false);
+  const titleId = useId();
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+
+    if (committee && !dialog.open) {
+      dialog.showModal();
+    } else if (!committee && dialog.open) {
+      dialog.close();
+    }
+  }, [committee]);
+
+  // Reset sheet scroll to top whenever user steps to another committee
+  const activeCommitteeId = committee?.id ?? null;
+  useEffect(() => {
+    if (activeCommitteeId && bodyScrollRef.current) {
+      bodyScrollRef.current.scrollTop = 0;
+    }
+  }, [activeCommitteeId]);
+
+  const isOutside = (
+    event: React.PointerEvent<HTMLDialogElement>,
+    dialog: HTMLDialogElement
+  ) => {
+    const rect = dialog.getBoundingClientRect();
+    return (
+      event.clientX < rect.left ||
+      event.clientX > rect.right ||
+      event.clientY < rect.top ||
+      event.clientY > rect.bottom
+    );
+  };
+
+  const handlePointerDown = (event: React.PointerEvent<HTMLDialogElement>) => {
+    if ("closedBy" in HTMLDialogElement.prototype) return;
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    pressedOutsideRef.current = isOutside(event, dialog);
+  };
+
+  const handlePointerUp = (event: React.PointerEvent<HTMLDialogElement>) => {
+    if ("closedBy" in HTMLDialogElement.prototype) return;
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (pressedOutsideRef.current && isOutside(event, dialog)) {
+      dialog.close();
+    }
+    pressedOutsideRef.current = false;
+  };
+
+  const canJoin = Boolean(committee?.accepting_members) && !isMember;
+
+  return (
+    <dialog
+      ref={dialogRef}
+      aria-labelledby={titleId}
+      onClose={() => {
+        if (dialogRef.current) dialogRef.current.returnValue = "";
+        onClose();
+      }}
+      onPointerDown={handlePointerDown}
+      onPointerUp={handlePointerUp}
+      {...({ closedby: "any" } as Record<string, string>)}
+      className="m-0 mt-auto w-full max-w-none max-h-[90dvh] border-0 bg-transparent p-0 text-white backdrop:bg-black/75 backdrop:backdrop-blur-md sm:m-auto sm:w-[calc(100vw-2rem)] sm:max-w-lg"
+    >
+      {committee && (
+        <div className="flex max-h-[90dvh] flex-col overflow-hidden rounded-t-3xl border border-b-0 border-white/15 bg-[#050d24] shadow-[0_-20px_60px_rgba(2,4,10,0.85)] sm:rounded-2xl sm:border-b">
+          {/* Drag Handle Cue (mobile) */}
+          <div
+            aria-hidden="true"
+            className="flex justify-center pt-2.5 pb-1 sm:hidden"
+          >
+            <span className="h-1 w-10 rounded-full bg-white/20" />
+          </div>
+
+          {/* Sticky Sheet Header */}
+          <div className="flex items-center justify-between gap-3 border-b border-white/10 px-5 py-3.5">
+            <div className="flex min-w-0 items-center gap-3">
+              <span
+                aria-hidden="true"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-primary-blue/70 bg-primary-blue/20 text-blue-200"
+              >
+                {createElement(getCommitteeIcon(committee), {
+                  className: "h-4 w-4",
+                })}
+              </span>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <h1
+                    id={titleId}
+                    className="truncate text-lg font-bold leading-tight text-white"
+                  >
+                    {committee.name}
+                  </h1>
+                  {committee.accepting_members && (
+                    <span
+                      title="Accepting applications"
+                      className="h-2 w-2 shrink-0 rounded-full bg-emerald-400"
+                    />
+                  )}
+                </div>
+                {committee.full_name &&
+                  committee.full_name.trim().toLowerCase() !==
+                    committee.name.trim().toLowerCase() && (
+                    <p className="truncate text-xs text-white/55">
+                      {committee.full_name}
+                    </p>
+                  )}
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => dialogRef.current?.close()}
+              aria-label="Close committee details"
+              className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-white/5 text-white/80 transition hover:bg-white/15 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+
+          {/* Scrollable Sheet Body */}
+          <div
+            ref={bodyScrollRef}
+            className="flex-1 overflow-y-auto px-5 py-5"
+          >
+            {/* Head & Vice Head side-by-side */}
+            <div className="grid grid-cols-2 gap-3">
+              <MobileLeaderPortraitCard
+                name={committee.head_name?.trim() || `${committee.name} Head`}
+                roleLabel="Head"
+                roleTitle={`Head of ${committee.name}`}
+                avatarUrl={committee.head_avatar_url}
+                linkedinUrl={committee.head_linkedin_url}
+                isPlaceholder={!committee.head_name?.trim()}
+                onOpenPhoto={onOpenPhoto}
+              />
+              <MobileLeaderPortraitCard
+                name={
+                  committee.vice_name?.trim() || `${committee.name} Vice Head`
+                }
+                roleLabel="Vice Head"
+                roleTitle={`Vice Head of ${committee.name}`}
+                avatarUrl={committee.vice_avatar_url}
+                linkedinUrl={committee.vice_linkedin_url}
+                isPlaceholder={!committee.vice_name?.trim()}
+                onOpenPhoto={onOpenPhoto}
+              />
+            </div>
+
+            <div className="mt-6 border-t border-white/10 pt-5">
+              <CommitteeDetailsBody committee={committee} />
+            </div>
+          </div>
+
+          {/* Sticky Bottom Thumb Action Bar */}
+          <div className="flex items-center justify-between gap-3 border-t border-white/10 bg-[#030818]/95 px-5 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
+            {totalCommittees > 1 ? (
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => onNavigate(-1)}
+                  aria-label="Previous committee"
+                  className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border border-white/15 bg-white/[0.04] text-white/80 transition hover:border-primary-blue/60 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue"
+                >
+                  <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                </button>
+                <span className="min-w-[44px] text-center text-[11px] font-medium tabular-nums text-white/55">
+                  {committeeIndex + 1}/{totalCommittees}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onNavigate(1)}
+                  aria-label="Next committee"
+                  className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border border-white/15 bg-white/[0.04] text-white/80 transition hover:border-primary-blue/60 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue"
+                >
+                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+            ) : (
+              <span />
+            )}
+
+            <button
+              type="button"
+              disabled={!canJoin}
+              onClick={() => {
+                const targetJoinPath = `/join?committee=${encodeURIComponent(committee.id)}`;
+                dialogRef.current?.close();
+                router.push(
+                  isAuthenticated
+                    ? targetJoinPath
+                    : `/create-account?next=${encodeURIComponent(targetJoinPath)}&reason=team`
+                );
+              }}
+              className="inline-flex h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-gradient-yellow-cta px-4 text-sm font-bold text-[#02040a] shadow-lg shadow-primary-yellow/15 transition hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-yellow disabled:cursor-not-allowed disabled:opacity-55"
+            >
+              {!committee.accepting_members
+                ? "Applications Closed"
+                : isMember
+                  ? "Already a Member"
+                  : `Join ${committee.name}`}
+              {canJoin && (
+                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+              )}
+            </button>
+          </div>
+        </div>
+      )}
+    </dialog>
+  );
+}
+
+/** Native Top-Layer Portrait Lightbox (stacks cleanly above both page & mobile sheet) */
+function PortraitLightboxDialog({
+  person,
+  onClose,
+}: {
+  person: LightboxPerson | null;
+  onClose: () => void;
+}) {
+  const dialogRef = useRef<HTMLDialogElement | null>(null);
+  const pressedOutsideRef = useRef(false);
+  const titleId = useId();
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+
+    if (person && !dialog.open) {
+      dialog.showModal();
+    } else if (!person && dialog.open) {
+      dialog.close();
+    }
+  }, [person]);
+
+  const isOutside = (
+    event: React.PointerEvent<HTMLDialogElement>,
+    dialog: HTMLDialogElement
+  ) => {
+    const rect = dialog.getBoundingClientRect();
+    return (
+      event.clientX < rect.left ||
+      event.clientX > rect.right ||
+      event.clientY < rect.top ||
+      event.clientY > rect.bottom
+    );
+  };
+
+  const handlePointerDown = (event: React.PointerEvent<HTMLDialogElement>) => {
+    if ("closedBy" in HTMLDialogElement.prototype) return;
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    pressedOutsideRef.current = isOutside(event, dialog);
+  };
+
+  const handlePointerUp = (event: React.PointerEvent<HTMLDialogElement>) => {
+    if ("closedBy" in HTMLDialogElement.prototype) return;
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (pressedOutsideRef.current && isOutside(event, dialog)) {
+      dialog.close();
+    }
+    pressedOutsideRef.current = false;
+  };
+
+  return (
+    <dialog
+      ref={dialogRef}
+      aria-labelledby={titleId}
+      onClose={() => {
+        if (dialogRef.current) dialogRef.current.returnValue = "";
+        onClose();
+      }}
+      onPointerDown={handlePointerDown}
+      onPointerUp={handlePointerUp}
+      {...({ closedby: "any" } as Record<string, string>)}
+      className="m-auto w-[calc(100vw-2rem)] max-w-md border-0 bg-transparent p-0 text-white backdrop:bg-black/85 backdrop:backdrop-blur-md"
+    >
+      {person && (
+        <div className="relative overflow-hidden rounded-2xl border border-white/15 bg-[#060f28]/95 shadow-[0_28px_80px_rgba(2,4,10,0.85)]">
+          <button
+            type="button"
+            onClick={() => dialogRef.current?.close()}
+            aria-label="Close photo preview"
+            className="absolute right-3 top-3 z-20 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-black/65 text-white backdrop-blur-md transition hover:bg-black/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue"
+          >
+            <X className="h-5 w-5" aria-hidden="true" />
+          </button>
+
+          <div className="flex items-center justify-center bg-[#020612]">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={person.avatarUrl}
+              alt={person.name}
+              className="max-h-[65vh] w-full object-contain"
+            />
+          </div>
+
+          <div className="flex items-center justify-between gap-3 border-t border-white/10 px-5 py-4">
+            <div className="min-w-0">
+              <p className="border-l-2 border-primary-yellow pl-2.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-primary-yellow">
+                {person.roleTitle}
+              </p>
+              <h1
+                id={titleId}
+                className="mt-1 truncate text-lg font-bold text-white"
+              >
+                {person.name}
+              </h1>
+              {person.subtitle && (
+                <p className="mt-0.5 truncate text-xs text-white/55">
+                  {person.subtitle}
+                </p>
+              )}
+            </div>
+
+            {person.linkedinUrl && (
+              <a
+                href={person.linkedinUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`${person.name} LinkedIn`}
+                className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border border-primary-blue/50 bg-primary-blue/15 px-3.5 text-xs font-semibold text-blue-200 transition hover:bg-primary-blue/25 hover:text-white"
+              >
+                <Linkedin className="h-4 w-4" aria-hidden="true" />
+                LinkedIn
+              </a>
+            )}
+          </div>
+        </div>
+      )}
+    </dialog>
+  );
+}
+
 export default function OrganizationalArchitectureSection({
   content,
   leaders,
@@ -279,27 +918,31 @@ export default function OrganizationalArchitectureSection({
 }): JSX.Element {
   const router = useRouter();
   const reducedMotion = Boolean(useReducedMotion());
+  const mobileShellRef = useRef<HTMLDivElement | null>(null);
+
+  // Desktop split-workbench selection
   const [selectedCommitteeId, setSelectedCommitteeId] = useState<string | null>(
     null
   );
+  // Mobile app-style view state (Executive Board first, Committees second + bottom sheet)
+  const [mobileTab, setMobileTab] = useState<"board" | "committees">("board");
+  const [mobileSheetCommitteeId, setMobileSheetCommitteeId] = useState<
+    string | null
+  >(null);
   const [lightboxPerson, setLightboxPerson] = useState<LightboxPerson | null>(
     null
   );
 
-  useEffect(() => {
-    if (!lightboxPerson) return;
-    const handleKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setLightboxPerson(null);
-    };
-    window.addEventListener("keydown", handleKey);
-    return () => window.removeEventListener("keydown", handleKey);
-  }, [lightboxPerson]);
-
   const selectedCommittee =
     committees.find((c) => c.id === selectedCommitteeId) ?? null;
 
-  // Resolve Chairman + the 4 canonical Executive Board officers:
-  // Vice Technical, Vice Non-Technical, Web Master, Secretary
+  const mobileSheetIndex = mobileSheetCommitteeId
+    ? committees.findIndex((c) => c.id === mobileSheetCommitteeId)
+    : -1;
+  const mobileSheetCommittee =
+    mobileSheetIndex >= 0 ? committees[mobileSheetIndex] : null;
+
+  // Resolve Chairman + canonical Executive Board officers
   const usedIds = new Set<string>();
 
   const chairmanLeader =
@@ -325,29 +968,31 @@ export default function OrganizationalArchitectureSection({
 
   const totalOfficers = executiveSlotEntries.length + extraExecutives.length;
 
-  const selectedWhatWeDo = selectedCommittee
-    ? (Array.isArray(selectedCommittee.what_we_do) &&
-      selectedCommittee.what_we_do.length > 0
-        ? selectedCommittee.what_we_do
-        : Array.isArray(selectedCommittee.tasks)
-          ? selectedCommittee.tasks
-          : []
-      ).filter((t) => t.trim().length > 0)
-    : [];
-  const selectedWhoCanJoin = selectedCommittee?.who_can_join?.trim() || "";
-  const selectedWhatYouLearn =
-    selectedCommittee && Array.isArray(selectedCommittee.what_you_learn)
-      ? selectedCommittee.what_you_learn.filter((t) => t.trim().length > 0)
-      : [];
-  const selectedActivities =
-    selectedCommittee && Array.isArray(selectedCommittee.activities_experience)
-      ? selectedCommittee.activities_experience.filter(
-          (t) => t.trim().length > 0
-        )
-      : [];
-  const selectedCareerGrowth = selectedCommittee?.career_growth?.trim() || "";
   const canJoinSelected =
     Boolean(selectedCommittee?.accepting_members) && !isMember;
+
+  const switchMobileTab = (nextTab: "board" | "committees", scrollToTop = false) => {
+    setMobileTab(nextTab);
+    if (scrollToTop && mobileShellRef.current) {
+      mobileShellRef.current.scrollIntoView({
+        behavior: reducedMotion ? "auto" : "smooth",
+        block: "start",
+      });
+    }
+  };
+
+  const handleStepMobileCommittee = (delta: -1 | 1) => {
+    if (committees.length === 0 || mobileSheetIndex < 0) return;
+    const nextIdx =
+      (mobileSheetIndex + delta + committees.length) % committees.length;
+    setMobileSheetCommitteeId(committees[nextIdx].id);
+  };
+
+  const openJoinTeam = () => {
+    router.push(
+      isAuthenticated ? "/join" : "/create-account?next=/join&reason=team"
+    );
+  };
 
   return (
     <section className="relative px-4 pb-20 pt-14 text-white sm:px-6 md:pb-24 md:pt-16 lg:px-0">
@@ -368,10 +1013,271 @@ export default function OrganizationalArchitectureSection({
           </p>
         </header>
 
-        {/* Split Org-Chart Workbench (Dribbble Org-Chart inspired) */}
-        <div className="mt-10 grid grid-cols-1 overflow-hidden rounded-2xl border border-white/12 bg-[#040a1d]/80 shadow-[0_24px_60px_rgba(2,4,10,0.55)] backdrop-blur-xl lg:grid-cols-[300px_minmax(0,1fr)]">
-          {/* ── LEFT PANEL: Committees Directory ── */}
-          <aside className="flex flex-col border-b border-white/10 bg-[#030818]/90 lg:border-r lg:border-b-0">
+        {/* ══════════════════════════════════════════════════════════════════
+            MOBILE & TABLET (< lg): Native App-Style Hierarchy
+            1. Hairline Tabs: Executive Board (default) | Committees (count)
+            2. Executive Board shown FIRST + inviting Explore Committees CTA
+            3. 2-Column Committee Grid -> Native Top-Layer Bottom Sheet
+           ══════════════════════════════════════════════════════════════════ */}
+        <div
+          ref={mobileShellRef}
+          className="mt-8 scroll-mt-24 overflow-hidden rounded-2xl border border-white/12 bg-[#040a1d]/85 shadow-[0_24px_60px_rgba(2,4,10,0.55)] backdrop-blur-xl lg:hidden"
+        >
+          {/* Hairline Tab Rail */}
+          <div
+            role="tablist"
+            aria-label="Organization views"
+            className="grid grid-cols-2 border-b border-white/12 bg-[#030818]/90"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mobileTab === "board"}
+              onClick={() => switchMobileTab("board")}
+              className={`relative flex min-h-[50px] cursor-pointer items-center justify-center gap-2 px-3 text-xs font-semibold tracking-wide transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-blue sm:text-sm ${
+                mobileTab === "board"
+                  ? "text-white after:absolute after:inset-x-4 after:bottom-0 after:h-0.5 after:bg-primary-blue"
+                  : "text-white/55 hover:text-white/85"
+              }`}
+            >
+              <span>Executive Board</span>
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mobileTab === "committees"}
+              onClick={() => switchMobileTab("committees")}
+              className={`relative flex min-h-[50px] cursor-pointer items-center justify-center gap-2 px-3 text-xs font-semibold tracking-wide transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-blue sm:text-sm ${
+                mobileTab === "committees"
+                  ? "text-white after:absolute after:inset-x-4 after:bottom-0 after:h-0.5 after:bg-primary-blue"
+                  : "text-white/55 hover:text-white/85"
+              }`}
+            >
+              <span>Committees</span>
+              <span
+                className={`text-[11px] font-medium tabular-nums ${
+                  mobileTab === "committees"
+                    ? "text-blue-300"
+                    : "text-white/40"
+                }`}
+              >
+                {committees.length}
+              </span>
+            </button>
+          </div>
+
+          {/* Active Tab Content Canvas */}
+          <div className="bg-[radial-gradient(rgba(148,163,184,0.1)_1px,transparent_1px)] [background-size:20px_20px] p-4 sm:p-6">
+            <AnimatePresence mode="wait" initial={false}>
+              {mobileTab === "board" ? (
+                <motion.div
+                  key="mobile-board"
+                  role="tabpanel"
+                  initial={reducedMotion ? { opacity: 1 } : { opacity: 0, x: -16 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={reducedMotion ? { opacity: 0 } : { opacity: 0, x: -16 }}
+                  transition={{ duration: reducedMotion ? 0 : 0.2, ease: "easeOut" }}
+                  className="flex flex-col"
+                >
+                  <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-3.5">
+                    <div>
+                      <p className="text-[11px] font-semibold tracking-[0.16em] text-blue-300/85 uppercase">
+                        Executive Board
+                      </p>
+                      <p className="mt-0.5 text-xs text-white/50">
+                        Chairman &amp; {totalOfficers} Officers · Tap a photo to
+                        enlarge
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Chairman Root Node */}
+                  <div className="mt-5 flex flex-col items-center">
+                    <OrgPersonCard
+                      featured
+                      name={chairmanLeader?.full_name || "Chairman"}
+                      roleTitle={
+                        chairmanLeader?.role_title || "Branch Chairman"
+                      }
+                      subtitle={`${totalOfficers} Executive Officers · ${committees.length} Committees`}
+                      avatarUrl={chairmanLeader?.avatar_url}
+                      linkedinUrl={chairmanLeader?.linkedin_url}
+                      isPlaceholder={!chairmanLeader}
+                      onOpenPhoto={setLightboxPerson}
+                    />
+
+                    {/* Crisp Vertical Connector */}
+                    <div
+                      aria-hidden="true"
+                      className="flex flex-col items-center"
+                    >
+                      <span className="-mt-1 h-2 w-2 rounded-full border border-primary-blue bg-[#040a1d]" />
+                      <span className="h-6 w-px bg-primary-blue/70" />
+                    </div>
+
+                    {/* Executive Officers Stack / 2-col on sm */}
+                    <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2">
+                      {executiveSlotEntries.map(({ slot, leader }) => (
+                        <OrgPersonCard
+                          key={slot.slotKey}
+                          name={leader?.full_name || slot.defaultRoleTitle}
+                          roleTitle={
+                            leader?.role_title || slot.defaultRoleTitle
+                          }
+                          subtitle={slot.branchTag}
+                          avatarUrl={leader?.avatar_url}
+                          linkedinUrl={leader?.linkedin_url}
+                          isPlaceholder={!leader}
+                          onOpenPhoto={setLightboxPerson}
+                        />
+                      ))}
+                      {extraExecutives.map((leader) => (
+                        <OrgPersonCard
+                          key={leader.id}
+                          name={leader.full_name}
+                          roleTitle={leader.role_title}
+                          subtitle="Executive Board"
+                          avatarUrl={leader.avatar_url}
+                          linkedinUrl={leader.linkedin_url}
+                          onOpenPhoto={setLightboxPerson}
+                        />
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Inviting Transition Card to Explore Committees */}
+                  <div className="mt-6 rounded-xl border border-primary-blue/40 bg-gradient-to-br from-[#091842]/90 via-[#061130]/90 to-[#040a1d]/95 p-5 shadow-[0_14px_36px_rgba(2,4,10,0.5)]">
+                    <div className="flex items-center gap-2.5">
+                      <span
+                        aria-hidden="true"
+                        className="h-px w-6 bg-primary-yellow"
+                      />
+                      <p className="text-[11px] font-semibold tracking-[0.16em] text-primary-yellow uppercase">
+                        {committees.length} Active Committees
+                      </p>
+                    </div>
+                    <h3 className="mt-2 text-lg font-bold leading-snug text-white">
+                      Find the Right Committee for You
+                    </h3>
+                    <p className="mt-1.5 text-xs leading-relaxed text-white/70">
+                      Meet our committee heads, discover what you&apos;ll learn
+                      and build, and pick the team you want to join.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => switchMobileTab("committees", true)}
+                      className="mt-4 inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-gradient-yellow-cta px-4 text-sm font-bold text-[#02040a] shadow-lg shadow-primary-yellow/15 transition hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-yellow"
+                    >
+                      <span>Explore Our Committees</span>
+                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  </div>
+                </motion.div>
+              ) : (
+                <motion.div
+                  key="mobile-committees"
+                  role="tabpanel"
+                  initial={reducedMotion ? { opacity: 1 } : { opacity: 0, x: 16 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={reducedMotion ? { opacity: 0 } : { opacity: 0, x: 16 }}
+                  transition={{ duration: reducedMotion ? 0 : 0.2, ease: "easeOut" }}
+                  className="flex flex-col"
+                >
+                  <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-3.5">
+                    <div>
+                      <p className="text-[11px] font-semibold tracking-[0.16em] text-blue-300/85 uppercase">
+                        Committees Directory
+                      </p>
+                      <p className="mt-0.5 text-xs text-white/50">
+                        Tap any committee to view its Head, Vice Head &amp;
+                        tracks
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* App-Style 2-Column Committee Tile Grid */}
+                  <div
+                    role="list"
+                    aria-label="IEEE SVU SB Committees"
+                    className="mt-4 grid grid-cols-2 gap-3"
+                  >
+                    {committees.map((committee) => {
+                      const displayName =
+                        committee.full_name?.trim() || committee.name;
+                      const CommitteeIcon = getCommitteeIcon(committee);
+
+                      return (
+                        <button
+                          key={committee.id}
+                          type="button"
+                          role="listitem"
+                          onClick={() =>
+                            setMobileSheetCommitteeId(committee.id)
+                          }
+                          className="group flex min-h-[112px] cursor-pointer flex-col justify-between rounded-xl border border-white/12 bg-[#060f28]/85 p-3.5 text-left shadow-[0_8px_24px_rgba(2,4,10,0.4)] transition hover:border-primary-blue/60 hover:bg-[#08163a] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue"
+                        >
+                          <div className="flex w-full items-start justify-between gap-2">
+                            <span
+                              aria-hidden="true"
+                              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#3a558c]/60 bg-[#14224a]/85 text-[#7ea6ff] transition-colors group-hover:border-primary-blue/80 group-hover:text-blue-200"
+                            >
+                              <CommitteeIcon className="h-4 w-4" />
+                            </span>
+
+                            <div className="flex items-center gap-1.5 pt-1">
+                              {committee.accepting_members && (
+                                <span
+                                  title="Accepting applications"
+                                  className="h-2 w-2 rounded-full bg-emerald-400"
+                                />
+                              )}
+                              <ChevronRight
+                                className="h-4 w-4 text-white/35 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-blue-300"
+                                aria-hidden="true"
+                              />
+                            </div>
+                          </div>
+
+                          <div className="mt-3 min-w-0">
+                            <p className="truncate text-sm font-bold text-white">
+                              {committee.name}
+                            </p>
+                            <p className="mt-0.5 line-clamp-1 text-[11px] text-white/55">
+                              {displayName}
+                            </p>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Direct Join Team Action */}
+                  <div className="mt-5 border-t border-white/10 pt-4">
+                    <button
+                      type="button"
+                      onClick={openJoinTeam}
+                      className="flex min-h-[46px] w-full cursor-pointer items-center justify-between rounded-xl border border-white/15 bg-white/[0.04] px-4 text-xs font-semibold text-white transition hover:border-primary-blue/60 hover:bg-primary-blue/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue"
+                    >
+                      <span>Apply to Join a Committee</span>
+                      <ArrowUpRight
+                        className="h-4 w-4 text-primary-yellow"
+                        aria-hidden="true"
+                      />
+                    </button>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        </div>
+
+        {/* ══════════════════════════════════════════════════════════════════
+            DESKTOP (lg+): Split Org-Chart Workbench
+           ══════════════════════════════════════════════════════════════════ */}
+        <div className="mt-10 hidden overflow-hidden rounded-2xl border border-white/12 bg-[#040a1d]/80 shadow-[0_24px_60px_rgba(2,4,10,0.55)] backdrop-blur-xl lg:grid lg:grid-cols-[300px_minmax(0,1fr)]">
+          {/* LEFT PANEL: Committees Directory */}
+          <aside className="flex flex-col border-r border-white/10 bg-[#030818]/90">
             <div className="border-b border-white/10 px-5 py-4">
               <p className="text-[11px] font-semibold tracking-[0.16em] text-blue-300/85 uppercase">
                 Committees
@@ -383,7 +1289,7 @@ export default function OrganizationalArchitectureSection({
 
             <ul
               aria-label="IEEE SVU SB Committees"
-              className="flex max-h-[340px] flex-col divide-y divide-white/[0.06] overflow-y-auto lg:max-h-[640px]"
+              className="flex max-h-[640px] flex-col divide-y divide-white/[0.06] overflow-y-auto"
             >
               {committees.map((committee) => {
                 const isSelected = selectedCommitteeId === committee.id;
@@ -450,26 +1356,22 @@ export default function OrganizationalArchitectureSection({
             <div className="mt-auto border-t border-white/10 p-4">
               <button
                 type="button"
-                onClick={() =>
-                  router.push(
-                    isAuthenticated
-                      ? "/join"
-                      : "/create-account?next=/join&reason=team"
-                  )
-                }
+                onClick={openJoinTeam}
                 className="flex w-full cursor-pointer items-center justify-between rounded-xl border border-white/15 bg-white/[0.04] px-4 py-2.5 text-xs font-semibold text-white transition hover:border-primary-blue/60 hover:bg-primary-blue/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue"
               >
                 <span>Apply to Join a Committee</span>
-                <ArrowUpRight className="h-4 w-4 text-primary-yellow" aria-hidden="true" />
+                <ArrowUpRight
+                  className="h-4 w-4 text-primary-yellow"
+                  aria-hidden="true"
+                />
               </button>
             </div>
           </aside>
 
-          {/* ── RIGHT CANVAS: Dot-Grid Org Chart (Officers by default, or Selected Committee Head & Vice) ── */}
-          <div className="relative flex min-h-[540px] flex-col bg-[radial-gradient(rgba(148,163,184,0.12)_1px,transparent_1px)] [background-size:20px_20px] p-6 sm:p-8 lg:p-10">
+          {/* RIGHT CANVAS: Dot-Grid Org Chart */}
+          <div className="relative flex min-h-[540px] flex-col bg-[radial-gradient(rgba(148,163,184,0.12)_1px,transparent_1px)] [background-size:20px_20px] p-10">
             <AnimatePresence mode="wait">
               {selectedCommittee ? (
-                /* ── COMMITTEE LEADERSHIP VIEW (Head -> Vice Head + Join & Overview) ── */
                 <motion.div
                   key={`committee-${selectedCommittee.id}`}
                   initial={reducedMotion ? { opacity: 1 } : { opacity: 0, y: 8 }}
@@ -528,7 +1430,7 @@ export default function OrganizationalArchitectureSection({
                   </div>
 
                   {/* Committee Leadership: Head & Vice Head side-by-side */}
-                  <div className="mt-7 grid w-full grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="mt-7 grid w-full grid-cols-2 gap-4">
                     <OrgPersonCard
                       name={
                         selectedCommittee.head_name?.trim() ||
@@ -564,158 +1466,12 @@ export default function OrganizationalArchitectureSection({
                     />
                   </div>
 
-                  {/* Committee Details, Stats & Responsibilities */}
-                  <div className="mt-8 space-y-6 border-t border-white/10 pt-6">
-                    <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
-                      <p className="max-w-xl text-sm leading-relaxed text-white/75">
-                        {selectedCommittee.description?.trim() ||
-                          "Committee overview will be updated soon."}
-                      </p>
-
-                      {((selectedCommittee.member_count ?? 0) > 0 ||
-                        (selectedCommittee.stat_label?.trim() &&
-                          selectedCommittee.stat_value?.trim())) && (
-                        <div className="flex shrink-0 items-center gap-6 border-l border-white/15 pl-5">
-                          {(selectedCommittee.member_count ?? 0) > 0 && (
-                            <div>
-                              <p className="flex items-center gap-1.5 text-[11px] font-medium text-white/50 uppercase">
-                                <Users className="h-3.5 w-3.5 text-primary-yellow" aria-hidden="true" />
-                                Members
-                              </p>
-                              <p className="mt-0.5 text-xl font-bold tabular-nums text-white">
-                                {selectedCommittee.member_count}
-                              </p>
-                            </div>
-                          )}
-                          {selectedCommittee.stat_label?.trim() &&
-                            selectedCommittee.stat_value?.trim() && (
-                              <div>
-                                <p className="text-[11px] font-medium text-white/50 uppercase">
-                                  {selectedCommittee.stat_label}
-                                </p>
-                                <p className="mt-0.5 text-xl font-bold tabular-nums text-white">
-                                  {selectedCommittee.stat_value}
-                                </p>
-                              </div>
-                            )}
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Structured 5-Section Committee Breakdown */}
-                    {(selectedWhatWeDo.length > 0 ||
-                      selectedWhoCanJoin ||
-                      selectedWhatYouLearn.length > 0 ||
-                      selectedActivities.length > 0 ||
-                      selectedCareerGrowth) && (
-                      <div className="space-y-6">
-                        {(selectedWhatWeDo.length > 0 ||
-                          selectedWhatYouLearn.length > 0) && (
-                          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-                            {selectedWhatWeDo.length > 0 && (
-                              <div>
-                                <p className="flex items-center gap-2 border-b border-white/10 pb-2 text-[11px] font-semibold tracking-[0.14em] text-blue-300/90 uppercase">
-                                  <Compass className="h-3.5 w-3.5 text-primary-blue" aria-hidden="true" />
-                                  What We Do
-                                </p>
-                                <ul className="mt-3 space-y-2">
-                                  {selectedWhatWeDo.map((point) => (
-                                    <li
-                                      key={point}
-                                      className="flex items-start gap-2.5 text-xs leading-relaxed text-white/80"
-                                    >
-                                      <CheckCircle2
-                                        className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary-blue"
-                                        aria-hidden="true"
-                                      />
-                                      <span>{point}</span>
-                                    </li>
-                                  ))}
-                                </ul>
-                              </div>
-                            )}
-
-                            {selectedWhatYouLearn.length > 0 && (
-                              <div>
-                                <p className="flex items-center gap-2 border-b border-white/10 pb-2 text-[11px] font-semibold tracking-[0.14em] text-primary-yellow/95 uppercase">
-                                  <BookOpen className="h-3.5 w-3.5 text-primary-yellow" aria-hidden="true" />
-                                  What You Will Learn
-                                </p>
-                                <ul className="mt-3 space-y-2">
-                                  {selectedWhatYouLearn.map((skill) => (
-                                    <li
-                                      key={skill}
-                                      className="flex items-start gap-2.5 text-xs leading-relaxed text-white/80"
-                                    >
-                                      <Sparkles
-                                        className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary-yellow"
-                                        aria-hidden="true"
-                                      />
-                                      <span>{skill}</span>
-                                    </li>
-                                  ))}
-                                </ul>
-                              </div>
-                            )}
-                          </div>
-                        )}
-
-                        {selectedActivities.length > 0 && (
-                          <div>
-                            <p className="flex items-center gap-2 border-b border-white/10 pb-2 text-[11px] font-semibold tracking-[0.14em] text-blue-300/90 uppercase">
-                              <Sparkles className="h-3.5 w-3.5 text-blue-400" aria-hidden="true" />
-                              Activities &amp; Experience
-                            </p>
-                            <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                              {selectedActivities.map((activity) => (
-                                <li
-                                  key={activity}
-                                  className="flex items-start gap-2.5 text-xs leading-relaxed text-white/80"
-                                >
-                                  <span
-                                    aria-hidden="true"
-                                    className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-primary-blue"
-                                  />
-                                  <span>{activity}</span>
-                                </li>
-                              ))}
-                            </ul>
-                          </div>
-                        )}
-
-                        {(selectedWhoCanJoin || selectedCareerGrowth) && (
-                          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                            {selectedWhoCanJoin && (
-                              <div className="border-l-2 border-primary-blue/80 bg-white/[0.025] py-3 pl-4 pr-3">
-                                <p className="flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.14em] text-blue-300 uppercase">
-                                  <UserCheck className="h-3.5 w-3.5 text-primary-blue" aria-hidden="true" />
-                                  Who Can Join?
-                                </p>
-                                <p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-white/75">
-                                  {selectedWhoCanJoin}
-                                </p>
-                              </div>
-                            )}
-
-                            {selectedCareerGrowth && (
-                              <div className="border-l-2 border-primary-yellow/80 bg-white/[0.025] py-3 pl-4 pr-3">
-                                <p className="flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.14em] text-primary-yellow uppercase">
-                                  <Briefcase className="h-3.5 w-3.5 text-primary-yellow" aria-hidden="true" />
-                                  Opportunities &amp; Career Growth
-                                </p>
-                                <p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-white/75">
-                                  {selectedCareerGrowth}
-                                </p>
-                              </div>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    )}
+                  {/* Committee Details, Stats & Structured Sections */}
+                  <div className="mt-8 border-t border-white/10 pt-6">
+                    <CommitteeDetailsBody committee={selectedCommittee} />
                   </div>
                 </motion.div>
               ) : (
-                /* ── DEFAULT VIEW: Executive Board Officers Org Chart ── */
                 <motion.div
                   key="executive-board"
                   initial={reducedMotion ? { opacity: 1 } : { opacity: 0, y: 8 }}
@@ -731,7 +1487,8 @@ export default function OrganizationalArchitectureSection({
                           Executive Board
                         </p>
                         <p className="mt-0.5 text-xs text-white/50">
-                          Branch Chairman &amp; {totalOfficers} Executive Officers
+                          Branch Chairman &amp; {totalOfficers} Executive
+                          Officers
                         </p>
                       </div>
                       <span className="border-l-2 border-primary-yellow/75 pl-2.5 text-[11px] font-medium text-white/65">
@@ -744,7 +1501,9 @@ export default function OrganizationalArchitectureSection({
                       <OrgPersonCard
                         featured
                         name={chairmanLeader?.full_name || "Chairman"}
-                        roleTitle={chairmanLeader?.role_title || "Branch Chairman"}
+                        roleTitle={
+                          chairmanLeader?.role_title || "Branch Chairman"
+                        }
                         subtitle={`${totalOfficers} Executive Officers · ${committees.length} Committees`}
                         avatarUrl={chairmanLeader?.avatar_url}
                         linkedinUrl={chairmanLeader?.linkedin_url}
@@ -752,19 +1511,18 @@ export default function OrganizationalArchitectureSection({
                         onOpenPhoto={setLightboxPerson}
                       />
 
-                      {/* Crisp Orthogonal Connector Stem -> Bus */}
+                      {/* Orthogonal Connector Stem -> Bus */}
                       <div
                         aria-hidden="true"
                         className="flex flex-col items-center"
                       >
-                        <span className="h-2 w-2 -mt-1 rounded-full border border-primary-blue bg-[#040a1d]" />
+                        <span className="-mt-1 h-2 w-2 rounded-full border border-primary-blue bg-[#040a1d]" />
                         <span className="h-8 w-px bg-primary-blue/70" />
                       </div>
 
-                      {/* Horizontal Branch Bus (sm+) */}
                       <div
                         aria-hidden="true"
-                        className="relative hidden h-6 w-full max-w-[760px] sm:block"
+                        className="relative h-6 w-full max-w-[760px]"
                       >
                         <span className="absolute left-1/4 right-1/4 top-0 h-px bg-white/20" />
                         <span className="absolute left-1/4 top-0 h-6 w-px bg-white/20" />
@@ -772,12 +1530,14 @@ export default function OrganizationalArchitectureSection({
                       </div>
 
                       {/* Tier 2: Executive Officers Grid */}
-                      <div className="grid w-full max-w-[760px] grid-cols-1 gap-4 sm:grid-cols-2">
+                      <div className="grid w-full max-w-[760px] grid-cols-2 gap-4">
                         {executiveSlotEntries.map(({ slot, leader }) => (
                           <OrgPersonCard
                             key={slot.slotKey}
                             name={leader?.full_name || slot.defaultRoleTitle}
-                            roleTitle={leader?.role_title || slot.defaultRoleTitle}
+                            roleTitle={
+                              leader?.role_title || slot.defaultRoleTitle
+                            }
                             subtitle={slot.branchTag}
                             avatarUrl={leader?.avatar_url}
                             linkedinUrl={leader?.linkedin_url}
@@ -800,10 +1560,9 @@ export default function OrganizationalArchitectureSection({
                     </div>
                   </div>
 
-                  {/* Subtle Bottom Hint */}
                   <p className="mt-8 border-t border-white/10 pt-4 text-center text-xs text-white/45">
-                    Select any committee from the directory to view its Head, Vice
-                    Head, and apply to join.
+                    Select any committee from the directory to view its Head,
+                    Vice Head, and apply to join.
                   </p>
                 </motion.div>
               )}
@@ -812,83 +1571,23 @@ export default function OrganizationalArchitectureSection({
         </div>
       </div>
 
-      {/* Board / Leadership Portrait Lightbox (portaled to body above z-50 Navbar) */}
-      {typeof document !== "undefined" &&
-        createPortal(
-          <AnimatePresence>
-            {lightboxPerson && (
-              <motion.div
-                key="org-portrait-lightbox"
-                role="dialog"
-                aria-modal="true"
-                aria-label={`${lightboxPerson.name} — ${lightboxPerson.roleTitle}`}
-                initial={reducedMotion ? { opacity: 1 } : { opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={reducedMotion ? { opacity: 0 } : { opacity: 0 }}
-                transition={{ duration: reducedMotion ? 0 : 0.18 }}
-                onClick={() => setLightboxPerson(null)}
-                className="fixed inset-0 z-[100] flex items-center justify-center bg-black/85 p-4 backdrop-blur-md"
-              >
-                <motion.div
-                  initial={reducedMotion ? { scale: 1 } : { scale: 0.94, opacity: 0 }}
-                  animate={{ scale: 1, opacity: 1 }}
-                  exit={reducedMotion ? { scale: 1 } : { scale: 0.96, opacity: 0 }}
-                  transition={{ duration: reducedMotion ? 0 : 0.2 }}
-                  onClick={(e) => e.stopPropagation()}
-                  className="relative w-full max-w-md overflow-hidden rounded-2xl border border-white/15 bg-[#060f28]/95 shadow-[0_28px_80px_rgba(2,4,10,0.85)]"
-                >
-                  <button
-                    type="button"
-                    onClick={() => setLightboxPerson(null)}
-                    aria-label="Close photo preview"
-                    className="absolute right-3 top-3 z-20 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-black/65 text-white backdrop-blur-md transition hover:bg-black/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue"
-                  >
-                    <X className="h-5 w-5" aria-hidden="true" />
-                  </button>
+      {/* Native Top-Layer Mobile Committee Bottom Sheet */}
+      <MobileCommitteeSheet
+        committee={mobileSheetCommittee}
+        committeeIndex={mobileSheetIndex}
+        totalCommittees={committees.length}
+        isAuthenticated={isAuthenticated}
+        isMember={isMember}
+        onClose={() => setMobileSheetCommitteeId(null)}
+        onNavigate={handleStepMobileCommittee}
+        onOpenPhoto={setLightboxPerson}
+      />
 
-                  <div className="flex items-center justify-center bg-[#020612]">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={lightboxPerson.avatarUrl}
-                      alt={lightboxPerson.name}
-                      className="max-h-[65vh] w-full object-contain"
-                    />
-                  </div>
-
-                  <div className="flex items-center justify-between gap-3 border-t border-white/10 px-5 py-4">
-                    <div className="min-w-0">
-                      <p className="border-l-2 border-primary-yellow pl-2.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-primary-yellow">
-                        {lightboxPerson.roleTitle}
-                      </p>
-                      <h3 className="mt-1 truncate text-lg font-bold text-white">
-                        {lightboxPerson.name}
-                      </h3>
-                      {lightboxPerson.subtitle && (
-                        <p className="mt-0.5 truncate text-xs text-white/55">
-                          {lightboxPerson.subtitle}
-                        </p>
-                      )}
-                    </div>
-
-                    {lightboxPerson.linkedinUrl && (
-                      <a
-                        href={lightboxPerson.linkedinUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={`${lightboxPerson.name} LinkedIn`}
-                        className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border border-primary-blue/50 bg-primary-blue/15 px-3.5 text-xs font-semibold text-blue-200 transition hover:bg-primary-blue/25 hover:text-white"
-                      >
-                        <Linkedin className="h-4 w-4" aria-hidden="true" />
-                        LinkedIn
-                      </a>
-                    )}
-                  </div>
-                </motion.div>
-              </motion.div>
-            )}
-          </AnimatePresence>,
-          document.body
-        )}
+      {/* Native Top-Layer Portrait Lightbox (stacks cleanly above both page & sheet) */}
+      <PortraitLightboxDialog
+        person={lightboxPerson}
+        onClose={() => setLightboxPerson(null)}
+      />
     </section>
   );
 }
