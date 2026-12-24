@@ -2,7 +2,7 @@ import Link from "next/link";
 import { TextHoverEffect } from "@/components/ui/text-hover-effect";
 import { NewsletterForm } from "@/components/layout/NewsletterForm";
 import { CONTACT_EMAIL, CONTACT_MAILTO } from "@/lib/site-url";
-import { ArrowUpRight, Facebook, Instagram, Linkedin, LucideIcon } from "lucide-react";
+import { Facebook, Instagram, Linkedin, LucideIcon } from "lucide-react";
 
 type LinkItem = {
   label: string;
@@ -107,32 +107,28 @@ export default function Footer() {
             Connect With Us
           </h3>
           <div className="space-y-3 text-sm text-white/85">
-            <div className="flex items-center gap-2.5">
-              <svg
-                className="h-5 w-5 text-primary-blue"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.9"
-                aria-hidden
+            <div className="space-y-1">
+              <div className="flex items-center gap-2.5">
+                <svg
+                  className="h-5 w-5 text-primary-blue"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.9"
+                  aria-hidden
+                >
+                  <rect x="3.5" y="5.5" width="17" height="13" rx="2.2" />
+                  <path d="m4.5 7 7.5 5.7L19.5 7" />
+                </svg>
+                <span className="text-white font-medium">Email</span>
+              </div>
+              <a
+                href={CONTACT_MAILTO}
+                className="inline-block text-white/90 underline decoration-white/45 underline-offset-4 hover:text-white hover:decoration-primary-blue transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue focus-visible:ring-offset-2 focus-visible:ring-offset-gradient-secondary"
               >
-                <rect x="3.5" y="5.5" width="17" height="13" rx="2.2" />
-                <path d="m4.5 7 7.5 5.7L19.5 7" />
-              </svg>
-              <span className="text-white font-medium">Email</span>
-            </div>
-            <a
-              href={CONTACT_MAILTO}
-              className="group inline-flex min-h-[36px] items-center gap-1.5 text-white/90 hover:text-white transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue focus-visible:ring-offset-2 focus-visible:ring-offset-gradient-secondary"
-            >
-              <span className="underline decoration-white/45 underline-offset-4 transition-colors group-hover:decoration-primary-blue">
                 {CONTACT_EMAIL}
-              </span>
-              <ArrowUpRight
-                className="h-4 w-4 shrink-0 text-primary-blue transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-white motion-reduce:transition-none motion-reduce:transform-none"
-                aria-hidden="true"
-              />
-            </a>
+              </a>
+            </div>
             <div
               className="SocialLinks flex items-center gap-3"
               aria-label="Social Media Links"

@@ -184,7 +184,7 @@ function OrgPersonCard({
             }
             aria-label={`View ${name}'s photo`}
             title="Click to enlarge photo"
-            className="cursor-zoom-in rounded-full transition-transform duration-200 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue focus-visible:ring-offset-2 focus-visible:ring-offset-[#060f28]"
+            className="inline-flex shrink-0 cursor-zoom-in rounded-full leading-none transition-transform duration-200 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue focus-visible:ring-offset-2 focus-visible:ring-offset-[#060f28]"
           >
             <PersonAvatar
               avatarUrl={trimmedAvatar}
