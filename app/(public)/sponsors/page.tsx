@@ -204,12 +204,19 @@ export default async function SponsorsPage() {
         <HeroBackdrop fadeTo="#030b22" />
 
         <div className="relative z-10 max-w-3xl mx-auto px-6">
-          {/* Badge */}
-          <div className="inline-flex items-center border-l-2 border-r-2  rounded-md border-r-primary-yellow border-l-primary-yellow gap-2 px-4 py-1.5 underline-offset-2 mb-8">
-            <Handshake className="w-4 h-4 text-primary-yellow" />
-            <span className="text-primary-yellow  text-xs font-semibold uppercase tracking-wider">
+          {/* Eyebrow */}
+          <div className="mx-auto mb-6 flex items-center justify-center gap-3.5 sm:gap-4">
+            <span
+              aria-hidden="true"
+              className="h-px w-8 bg-gradient-to-r from-transparent to-[#8690F8]/75 sm:w-12"
+            />
+            <p className="border-b border-primary-blue/55 pb-1 text-xs font-semibold tracking-[0.2em] text-blue-200/95 uppercase sm:text-[13px]">
               Building the Future Together
-            </span>
+            </p>
+            <span
+              aria-hidden="true"
+              className="h-px w-8 bg-gradient-to-l from-transparent to-[#8690F8]/75 sm:w-12"
+            />
           </div>
 
           <h1 className="text-4xl sm:text-5xl md:text-6xl font-bold text-white mb-5 leading-tight">

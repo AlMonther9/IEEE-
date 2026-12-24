@@ -614,12 +614,19 @@ export function AboutUsCmsPanel({
     e.preventDefault();
     if (!leaderName.trim() || !leaderRoleTitle.trim() || isSavingLeader) return;
 
-    const cleanLinkedin = leaderLinkedin.trim();
-    if (cleanLinkedin && !/^https?:\/\//i.test(cleanLinkedin)) {
+    const rawLinkedin = leaderLinkedin.trim();
+    const cleanLinkedin =
+      rawLinkedin && !/^https?:\/\//i.test(rawLinkedin)
+        ? `https://${rawLinkedin}`
+        : rawLinkedin;
+    if (
+      cleanLinkedin &&
+      !/^https?:\/\/[a-z0-9-]+(\.[a-z0-9-]+)+/i.test(cleanLinkedin)
+    ) {
       toast({
         variant: "error",
         title: "Invalid LinkedIn URL",
-        description: "LinkedIn links must start with https:// or http://.",
+        description: "Enter a valid LinkedIn URL (e.g. https://linkedin.com/in/...).",
       });
       return;
     }
@@ -2048,7 +2055,8 @@ export function AboutUsCmsPanel({
               <span className="font-normal text-[#595959]">Optional</span>
             </label>
             <input
-              type="url"
+              type="text"
+              inputMode="url"
               value={leaderLinkedin}
               onChange={(e) => setLeaderLinkedin(e.target.value)}
               placeholder="https://linkedin.com/in/..."

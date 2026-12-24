@@ -77,7 +77,11 @@ function getInitials(name: string): string {
 function getSafeExternalUrl(url: string | null | undefined): string | null {
   const trimmed = url?.trim();
   if (!trimmed) return null;
-  return /^https?:\/\//i.test(trimmed) ? trimmed : null;
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  if (/^[a-z0-9-]+(\.[a-z0-9-]+)+(\/.*)?$/i.test(trimmed)) {
+    return `https://${trimmed}`;
+  }
+  return null;
 }
 
 function PersonAvatar({
@@ -215,38 +219,45 @@ function OrgPersonCard({
         )}
 
         <div className="min-w-0 flex-1 text-left">
-          <div className="flex items-center justify-between gap-2">
-            <h3
-              className={`truncate font-semibold leading-snug ${
-                isPlaceholder ? "text-white/75" : "text-white"
-              } ${featured ? "text-[16px]" : "text-[14px]"}`}
-            >
-              {name}
-            </h3>
-            {safeLinkedin && (
-              <a
-                href={safeLinkedin}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={`${name} LinkedIn profile`}
-                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-white/10 bg-white/[0.04] text-white/60 transition hover:border-primary-blue/50 hover:bg-primary-blue/20 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue"
-              >
-                <Linkedin className="h-3.5 w-3.5" aria-hidden="true" />
-              </a>
-            )}
-          </div>
+          <h3
+            className={`truncate font-semibold leading-snug ${
+              isPlaceholder ? "text-white/75" : "text-white"
+            } ${featured ? "text-[16px]" : "text-[14px]"}`}
+          >
+            {name}
+          </h3>
           <p className="mt-0.5 truncate text-[12px] font-medium text-blue-300/90">
             {roleTitle}
           </p>
         </div>
       </div>
 
-      {subtitle && (
-        <div className="mt-3 flex items-center justify-between border-t border-white/10 pt-2.5 text-[11px] text-white/55">
-          <span className="truncate">{subtitle}</span>
-          {featured && (
-            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary-yellow" />
-          )}
+      {(subtitle || safeLinkedin) && (
+        <div className="mt-3 flex items-center justify-between gap-3 border-t border-white/10 pt-2.5 text-[11px] text-white/55">
+          <span className="truncate">{subtitle ?? ""}</span>
+          <div className="flex shrink-0 items-center gap-2.5">
+            {safeLinkedin && (
+              <a
+                href={safeLinkedin}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Visit ${name}'s LinkedIn profile`}
+                className="group/li inline-flex min-h-[28px] items-center gap-1.5 text-xs font-medium text-blue-300 transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue rounded-sm"
+              >
+                <Linkedin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span className="underline decoration-blue-400/50 underline-offset-4 group-hover/li:decoration-white">
+                  LinkedIn
+                </span>
+                <ArrowUpRight
+                  className="h-3 w-3 shrink-0 transition-transform duration-150 group-hover/li:translate-x-0.5 group-hover/li:-translate-y-0.5 motion-reduce:transition-none motion-reduce:transform-none"
+                  aria-hidden="true"
+                />
+              </a>
+            )}
+            {featured && (
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary-yellow" />
+            )}
+          </div>
         </div>
       )}
     </article>

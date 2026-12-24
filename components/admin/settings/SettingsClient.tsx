@@ -718,6 +718,16 @@ export function SettingsClient({
       );
       const parsedOrder = Math.max(0, Number.parseInt(commSortOrder, 10) || 0);
 
+      const normalizeExternalUrl = (raw: string): string | null => {
+        const trimmed = raw.trim();
+        if (!trimmed) return null;
+        if (/^https?:\/\//i.test(trimmed)) return trimmed;
+        if (/^[a-z0-9-]+(\.[a-z0-9-]+)+(\/.*)?$/i.test(trimmed)) {
+          return `https://${trimmed}`;
+        }
+        return null;
+      };
+
       const basePayload = {
         name: commName.trim(),
         description: commDesc.trim() || null,
@@ -734,10 +744,10 @@ export function SettingsClient({
         sort_order: parsedOrder,
         head_name: commHeadName.trim() || null,
         head_avatar_url: commHeadAvatar.trim() || null,
-        head_linkedin_url: commHeadLinkedin.trim() || null,
+        head_linkedin_url: normalizeExternalUrl(commHeadLinkedin),
         vice_name: commViceName.trim() || null,
         vice_avatar_url: commViceAvatar.trim() || null,
-        vice_linkedin_url: commViceLinkedin.trim() || null,
+        vice_linkedin_url: normalizeExternalUrl(commViceLinkedin),
       };
       const extendedPayload = {
         ...legacyExtendedPayload,
@@ -2026,7 +2036,8 @@ export function SettingsClient({
                   className="h-[34px] w-full rounded-[8px] border border-[#e2e8f0] px-2.5 text-[12px] text-[#595959]"
                 />
                 <input
-                  type="url"
+                  type="text"
+                  inputMode="url"
                   value={commHeadLinkedin}
                   onChange={(e) => setCommHeadLinkedin(e.target.value)}
                   placeholder="LinkedIn URL (optional)"
@@ -2105,7 +2116,8 @@ export function SettingsClient({
                   className="h-[34px] w-full rounded-[8px] border border-[#e2e8f0] px-2.5 text-[12px] text-[#595959]"
                 />
                 <input
-                  type="url"
+                  type="text"
+                  inputMode="url"
                   value={commViceLinkedin}
                   onChange={(e) => setCommViceLinkedin(e.target.value)}
                   placeholder="LinkedIn URL (optional)"
