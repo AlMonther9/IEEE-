@@ -311,6 +311,7 @@ export type Database = {
           stat_value: string | null;
           tasks: string[];
           vice_avatar_url: string | null;
+          vice_heads: Json;
           vice_linkedin_url: string | null;
           vice_name: string | null;
           what_we_do: string[];
@@ -338,6 +339,7 @@ export type Database = {
           stat_value?: string | null;
           tasks?: string[];
           vice_avatar_url?: string | null;
+          vice_heads?: Json;
           vice_linkedin_url?: string | null;
           vice_name?: string | null;
           what_we_do?: string[];
@@ -365,6 +367,7 @@ export type Database = {
           stat_value?: string | null;
           tasks?: string[];
           vice_avatar_url?: string | null;
+          vice_heads?: Json;
           vice_linkedin_url?: string | null;
           vice_name?: string | null;
           what_we_do?: string[];

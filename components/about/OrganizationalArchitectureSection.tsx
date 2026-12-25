@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { getCommitteeIcon } from "@/lib/committee-icons";
+import { getCommitteeViceHeads } from "@/services/committees.service";
 import type {
   AboutPageContent,
   BoardLeader,
@@ -693,29 +694,82 @@ function MobileCommitteeSheet({
             ref={bodyScrollRef}
             className="flex-1 overflow-y-auto px-5 py-5"
           >
-            {/* Head & Vice Head side-by-side */}
-            <div className="grid grid-cols-2 gap-3">
-              <MobileLeaderPortraitCard
-                name={committee.head_name?.trim() || `${committee.name} Head`}
-                roleLabel="Head"
-                roleTitle={`Head of ${committee.name}`}
-                avatarUrl={committee.head_avatar_url}
-                linkedinUrl={committee.head_linkedin_url}
-                isPlaceholder={!committee.head_name?.trim()}
-                onOpenPhoto={onOpenPhoto}
-              />
-              <MobileLeaderPortraitCard
-                name={
-                  committee.vice_name?.trim() || `${committee.name} Vice Head`
-                }
-                roleLabel="Vice Head"
-                roleTitle={`Vice Head of ${committee.name}`}
-                avatarUrl={committee.vice_avatar_url}
-                linkedinUrl={committee.vice_linkedin_url}
-                isPlaceholder={!committee.vice_name?.trim()}
-                onOpenPhoto={onOpenPhoto}
-              />
-            </div>
+            {/* Committee Leadership: side-by-side for 1 Vice, Head -> Vice Heads grid for 2+ */}
+            {(() => {
+              const viceHeads = getCommitteeViceHeads(committee);
+              if (viceHeads.length >= 2) {
+                return (
+                  <div className="flex flex-col items-center">
+                    <div className="w-full">
+                      <OrgPersonCard
+                        featured
+                        name={
+                          committee.head_name?.trim() ||
+                          `${committee.name} Head`
+                        }
+                        roleTitle={`Head of ${committee.name}`}
+                        subtitle={
+                          committee.head_name?.trim()
+                            ? "Committee Leadership"
+                            : "Editable in Admin Settings"
+                        }
+                        avatarUrl={committee.head_avatar_url}
+                        linkedinUrl={committee.head_linkedin_url}
+                        isPlaceholder={!committee.head_name?.trim()}
+                        onOpenPhoto={onOpenPhoto}
+                      />
+                    </div>
+                    <div
+                      aria-hidden="true"
+                      className="flex flex-col items-center"
+                    >
+                      <span className="-mt-1 h-2 w-2 rounded-full border border-primary-blue bg-[#050d24]" />
+                      <span className="h-4 w-px bg-primary-blue/70" />
+                    </div>
+                    <div className="grid w-full grid-cols-2 gap-3">
+                      {viceHeads.map((vice, idx) => (
+                        <MobileLeaderPortraitCard
+                          key={`${vice.name}-${idx}`}
+                          name={vice.name || `${committee.name} Vice Head`}
+                          roleLabel="Vice Head"
+                          roleTitle={`Vice Head of ${committee.name}`}
+                          avatarUrl={vice.avatar_url}
+                          linkedinUrl={vice.linkedin_url}
+                          isPlaceholder={!vice.name}
+                          onOpenPhoto={onOpenPhoto}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                );
+              }
+
+              const singleVice = viceHeads[0] ?? null;
+              return (
+                <div className="grid grid-cols-2 gap-3">
+                  <MobileLeaderPortraitCard
+                    name={
+                      committee.head_name?.trim() || `${committee.name} Head`
+                    }
+                    roleLabel="Head"
+                    roleTitle={`Head of ${committee.name}`}
+                    avatarUrl={committee.head_avatar_url}
+                    linkedinUrl={committee.head_linkedin_url}
+                    isPlaceholder={!committee.head_name?.trim()}
+                    onOpenPhoto={onOpenPhoto}
+                  />
+                  <MobileLeaderPortraitCard
+                    name={singleVice?.name || `${committee.name} Vice Head`}
+                    roleLabel="Vice Head"
+                    roleTitle={`Vice Head of ${committee.name}`}
+                    avatarUrl={singleVice?.avatar_url}
+                    linkedinUrl={singleVice?.linkedin_url}
+                    isPlaceholder={!singleVice?.name}
+                    onOpenPhoto={onOpenPhoto}
+                  />
+                </div>
+              );
+            })()}
 
             <div className="mt-6 border-t border-white/10 pt-5">
               <CommitteeDetailsBody committee={committee} />
@@ -1429,42 +1483,108 @@ export default function OrganizationalArchitectureSection({
                     </button>
                   </div>
 
-                  {/* Committee Leadership: Head & Vice Head side-by-side */}
-                  <div className="mt-7 grid w-full grid-cols-2 gap-4">
-                    <OrgPersonCard
-                      name={
-                        selectedCommittee.head_name?.trim() ||
-                        `${selectedCommittee.name} Committee Head`
-                      }
-                      roleTitle={`Head of ${selectedCommittee.name}`}
-                      subtitle={
-                        selectedCommittee.head_name?.trim()
-                          ? "Committee Leadership"
-                          : "Profile photo & name editable in Admin Settings"
-                      }
-                      avatarUrl={selectedCommittee.head_avatar_url}
-                      linkedinUrl={selectedCommittee.head_linkedin_url}
-                      isPlaceholder={!selectedCommittee.head_name?.trim()}
-                      onOpenPhoto={setLightboxPerson}
-                    />
+                  {/* Committee Leadership: side-by-side for 1 Vice, Head -> Vice Heads grid for 2+ */}
+                  {(() => {
+                    const viceHeads = getCommitteeViceHeads(selectedCommittee);
+                    if (viceHeads.length >= 2) {
+                      return (
+                        <div className="mt-7 flex flex-col items-center">
+                          <OrgPersonCard
+                            featured
+                            name={
+                              selectedCommittee.head_name?.trim() ||
+                              `${selectedCommittee.name} Committee Head`
+                            }
+                            roleTitle={`Head of ${selectedCommittee.name}`}
+                            subtitle={
+                              selectedCommittee.head_name?.trim()
+                                ? "Committee Leadership"
+                                : "Profile photo & name editable in Admin Settings"
+                            }
+                            avatarUrl={selectedCommittee.head_avatar_url}
+                            linkedinUrl={selectedCommittee.head_linkedin_url}
+                            isPlaceholder={!selectedCommittee.head_name?.trim()}
+                            onOpenPhoto={setLightboxPerson}
+                          />
+                          <div
+                            aria-hidden="true"
+                            className="flex flex-col items-center"
+                          >
+                            <span className="-mt-1 h-2 w-2 rounded-full border border-primary-blue bg-[#040a1d]" />
+                            <span className="h-6 w-px bg-primary-blue/70" />
+                          </div>
+                          <div
+                            aria-hidden="true"
+                            className="relative h-5 w-full"
+                          >
+                            <span className="absolute left-1/4 right-1/4 top-0 h-px bg-white/20" />
+                            <span className="absolute left-1/4 top-0 h-5 w-px bg-white/20" />
+                            <span className="absolute right-1/4 top-0 h-5 w-px bg-white/20" />
+                          </div>
+                          <div className="grid w-full grid-cols-2 gap-4">
+                            {viceHeads.map((vice, idx) => (
+                              <OrgPersonCard
+                                key={`${vice.name}-${idx}`}
+                                name={
+                                  vice.name ||
+                                  `${selectedCommittee.name} Vice Head`
+                                }
+                                roleTitle={`Vice Head of ${selectedCommittee.name}`}
+                                subtitle={
+                                  vice.name
+                                    ? "Committee Operations"
+                                    : "Profile photo & name editable in Admin Settings"
+                                }
+                                avatarUrl={vice.avatar_url}
+                                linkedinUrl={vice.linkedin_url}
+                                isPlaceholder={!vice.name}
+                                onOpenPhoto={setLightboxPerson}
+                              />
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    }
 
-                    <OrgPersonCard
-                      name={
-                        selectedCommittee.vice_name?.trim() ||
-                        `${selectedCommittee.name} Vice Head`
-                      }
-                      roleTitle={`Vice Head of ${selectedCommittee.name}`}
-                      subtitle={
-                        selectedCommittee.vice_name?.trim()
-                          ? "Committee Operations"
-                          : "Profile photo & name editable in Admin Settings"
-                      }
-                      avatarUrl={selectedCommittee.vice_avatar_url}
-                      linkedinUrl={selectedCommittee.vice_linkedin_url}
-                      isPlaceholder={!selectedCommittee.vice_name?.trim()}
-                      onOpenPhoto={setLightboxPerson}
-                    />
-                  </div>
+                    const singleVice = viceHeads[0] ?? null;
+                    return (
+                      <div className="mt-7 grid w-full grid-cols-2 gap-4">
+                        <OrgPersonCard
+                          name={
+                            selectedCommittee.head_name?.trim() ||
+                            `${selectedCommittee.name} Committee Head`
+                          }
+                          roleTitle={`Head of ${selectedCommittee.name}`}
+                          subtitle={
+                            selectedCommittee.head_name?.trim()
+                              ? "Committee Leadership"
+                              : "Profile photo & name editable in Admin Settings"
+                          }
+                          avatarUrl={selectedCommittee.head_avatar_url}
+                          linkedinUrl={selectedCommittee.head_linkedin_url}
+                          isPlaceholder={!selectedCommittee.head_name?.trim()}
+                          onOpenPhoto={setLightboxPerson}
+                        />
+
+                        <OrgPersonCard
+                          name={
+                            singleVice?.name ||
+                            `${selectedCommittee.name} Vice Head`
+                          }
+                          roleTitle={`Vice Head of ${selectedCommittee.name}`}
+                          subtitle={
+                            singleVice?.name
+                              ? "Committee Operations"
+                              : "Profile photo & name editable in Admin Settings"
+                          }
+                          avatarUrl={singleVice?.avatar_url}
+                          linkedinUrl={singleVice?.linkedin_url}
+                          isPlaceholder={!singleVice?.name}
+                          onOpenPhoto={setLightboxPerson}
+                        />
+                      </div>
+                    );
+                  })()}
 
                   {/* Committee Details, Stats & Structured Sections */}
                   <div className="mt-8 border-t border-white/10 pt-6">

@@ -8,6 +8,7 @@ import type { MyAccessContext } from "@/services/auth.service";
 import {
   createCommittee,
   deleteCommittee,
+  getCommitteeViceHeads,
   updateCommittee,
 } from "@/services/committees.service";
 import {
@@ -36,6 +37,7 @@ import type {
   EmailLog,
   EmailSubscriber,
   EmailTemplate,
+  Json,
   NewsPost,
   NewsStatus,
 } from "@/types/database.types";
@@ -58,6 +60,38 @@ import { formatAdminDate } from "@/components/admin/recruitment/RecruitmentClien
 
 type SettingsTab = "subscribers" | "logs" | "templates" | "content" | "about";
 type ContentFilter = "all" | "news" | "committees" | "media";
+
+interface ViceHeadDraft {
+  id: string;
+  name: string;
+  avatar_url: string;
+  linkedin_url: string;
+}
+
+type CommCropTarget =
+  | { role: "head" }
+  | { role: "vice"; index: number };
+
+function createViceDraft(
+  init?: Partial<Omit<ViceHeadDraft, "id">>
+): ViceHeadDraft {
+  return {
+    id: `vice-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    name: init?.name ?? "",
+    avatar_url: init?.avatar_url ?? "",
+    linkedin_url: init?.linkedin_url ?? "",
+  };
+}
+
+function normalizeOptionalExternalUrl(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  if (/^[a-z0-9-]+(\.[a-z0-9-]+)+(\/.*)?$/i.test(trimmed)) {
+    return `https://${trimmed}`;
+  }
+  return null;
+}
 
 function getEmailLogBadge(status: string): {
   label: string;
@@ -182,15 +216,15 @@ export function SettingsClient({
   const [commHeadName, setCommHeadName] = useState("");
   const [commHeadAvatar, setCommHeadAvatar] = useState("");
   const [commHeadLinkedin, setCommHeadLinkedin] = useState("");
-  const [commViceName, setCommViceName] = useState("");
-  const [commViceAvatar, setCommViceAvatar] = useState("");
-  const [commViceLinkedin, setCommViceLinkedin] = useState("");
+  const [commViceHeads, setCommViceHeads] = useState<ViceHeadDraft[]>(() => [
+    createViceDraft(),
+  ]);
   const [uploadingCommIcon, setUploadingCommIcon] = useState(false);
-  const [uploadingCommPhoto, setUploadingCommPhoto] = useState<
-    "head" | "vice" | null
-  >(null);
+  const [uploadingCommPhoto, setUploadingCommPhoto] = useState<string | null>(
+    null
+  );
   const [pendingCommCrop, setPendingCommCrop] = useState<{
-    target: "head" | "vice";
+    target: CommCropTarget;
     file: File;
   } | null>(null);
   const [isSavingComm, setIsSavingComm] = useState(false);
@@ -519,9 +553,7 @@ export function SettingsClient({
     setCommHeadName("");
     setCommHeadAvatar("");
     setCommHeadLinkedin("");
-    setCommViceName("");
-    setCommViceAvatar("");
-    setCommViceLinkedin("");
+    setCommViceHeads([createViceDraft()]);
     setCommModalOpen(true);
   };
 
@@ -556,14 +588,35 @@ export function SettingsClient({
     setCommHeadName(c.head_name ?? "");
     setCommHeadAvatar(c.head_avatar_url ?? "");
     setCommHeadLinkedin(c.head_linkedin_url ?? "");
-    setCommViceName(c.vice_name ?? "");
-    setCommViceAvatar(c.vice_avatar_url ?? "");
-    setCommViceLinkedin(c.vice_linkedin_url ?? "");
+    const existingVices = getCommitteeViceHeads(c);
+    setCommViceHeads(
+      existingVices.length > 0
+        ? existingVices.map((v) =>
+            createViceDraft({
+              name: v.name,
+              avatar_url: v.avatar_url ?? "",
+              linkedin_url: v.linkedin_url ?? "",
+            })
+          )
+        : [createViceDraft()]
+    );
     setCommModalOpen(true);
   };
 
+  const updateViceHeadField = (
+    index: number,
+    field: "name" | "avatar_url" | "linkedin_url",
+    value: string
+  ) => {
+    setCommViceHeads((prev) =>
+      prev.map((item, idx) =>
+        idx === index ? { ...item, [field]: value } : item
+      )
+    );
+  };
+
   const handleUploadCommLeaderPhoto = async (
-    target: "head" | "vice",
+    target: CommCropTarget,
     file: File | null
   ): Promise<boolean> => {
     if (!file || uploadingCommPhoto) return false;
@@ -575,7 +628,9 @@ export function SettingsClient({
       });
       return false;
     }
-    setUploadingCommPhoto(target);
+    const uploadKey =
+      target.role === "head" ? "head" : `vice-${target.index}`;
+    setUploadingCommPhoto(uploadKey);
     try {
       const res = await uploadSiteMedia("committees", file);
       if (res.error) {
@@ -588,20 +643,60 @@ export function SettingsClient({
       }
 
       const nextUrl = res.data.publicUrl;
-      if (target === "head") {
+      let nextVicesSnapshot = commViceHeads;
+      if (target.role === "head") {
         setCommHeadAvatar(nextUrl);
       } else {
-        setCommViceAvatar(nextUrl);
+        nextVicesSnapshot = commViceHeads.map((v, idx) =>
+          idx === target.index ? { ...v, avatar_url: nextUrl } : v
+        );
+        setCommViceHeads(nextVicesSnapshot);
       }
 
       // Immediately persist the cropped photo when editing an existing committee
       // so it appears on the public About Us page right after clicking "Save Photo".
       if (editingComm) {
-        const patch =
-          target === "head"
-            ? { head_avatar_url: nextUrl }
-            : { vice_avatar_url: nextUrl };
-        const saveRes = await updateCommittee(editingComm.id, patch);
+        const isMissingCol = (msg: string) =>
+          /column .* does not exist|could not find the .* column/i.test(msg);
+
+        let saveRes;
+        if (target.role === "head") {
+          saveRes = await updateCommittee(editingComm.id, {
+            head_avatar_url: nextUrl,
+          });
+        } else {
+          const serializedVices = nextVicesSnapshot
+            .map((v) => ({
+              name: v.name.trim(),
+              avatar_url: v.avatar_url.trim() || null,
+              linkedin_url: normalizeOptionalExternalUrl(v.linkedin_url),
+            }))
+            .filter((v) => v.name || v.avatar_url || v.linkedin_url);
+          const primaryVice = serializedVices[0] ?? null;
+
+          saveRes = await updateCommittee(editingComm.id, {
+            vice_heads: serializedVices as unknown as Json,
+            vice_name: primaryVice?.name || null,
+            vice_avatar_url: primaryVice?.avatar_url ?? null,
+            vice_linkedin_url: primaryVice?.linkedin_url ?? null,
+          });
+          if (saveRes.error && isMissingCol(saveRes.error.message)) {
+            if (target.index === 0) {
+              saveRes = await updateCommittee(editingComm.id, {
+                vice_avatar_url: nextUrl,
+              });
+            } else {
+              toast({
+                variant: "error",
+                title: "Photo uploaded — migration needed for multiple Vice Heads",
+                description:
+                  "Run supabase/migrations/20260425_committee_multiple_vice_heads.sql in Supabase SQL Editor to save additional Vice Heads.",
+              });
+              return true;
+            }
+          }
+        }
+
         if (saveRes.error) {
           toast({
             variant: "error",
@@ -618,9 +713,9 @@ export function SettingsClient({
         toast({
           variant: "success",
           title:
-            target === "head"
+            target.role === "head"
               ? "Committee head photo saved"
-              : "Committee vice photo saved",
+              : `Vice head ${target.index > 0 ? `#${target.index + 1} ` : ""}photo saved`,
           description: "Now live on the public About Us page.",
         });
         return true;
@@ -629,9 +724,9 @@ export function SettingsClient({
       toast({
         variant: "success",
         title:
-          target === "head"
+          target.role === "head"
             ? "Committee head photo uploaded"
-            : "Committee vice photo uploaded",
+            : "Vice head photo uploaded",
         description: "Click Create committee below to finish saving.",
       });
       return true;
@@ -718,15 +813,14 @@ export function SettingsClient({
       );
       const parsedOrder = Math.max(0, Number.parseInt(commSortOrder, 10) || 0);
 
-      const normalizeExternalUrl = (raw: string): string | null => {
-        const trimmed = raw.trim();
-        if (!trimmed) return null;
-        if (/^https?:\/\//i.test(trimmed)) return trimmed;
-        if (/^[a-z0-9-]+(\.[a-z0-9-]+)+(\/.*)?$/i.test(trimmed)) {
-          return `https://${trimmed}`;
-        }
-        return null;
-      };
+      const cleanViceHeads = commViceHeads
+        .map((v) => ({
+          name: v.name.trim(),
+          avatar_url: v.avatar_url.trim() || null,
+          linkedin_url: normalizeOptionalExternalUrl(v.linkedin_url),
+        }))
+        .filter((v) => v.name || v.avatar_url || v.linkedin_url);
+      const primaryVice = cleanViceHeads[0] ?? null;
 
       const basePayload = {
         name: commName.trim(),
@@ -744,12 +838,12 @@ export function SettingsClient({
         sort_order: parsedOrder,
         head_name: commHeadName.trim() || null,
         head_avatar_url: commHeadAvatar.trim() || null,
-        head_linkedin_url: normalizeExternalUrl(commHeadLinkedin),
-        vice_name: commViceName.trim() || null,
-        vice_avatar_url: commViceAvatar.trim() || null,
-        vice_linkedin_url: normalizeExternalUrl(commViceLinkedin),
+        head_linkedin_url: normalizeOptionalExternalUrl(commHeadLinkedin),
+        vice_name: primaryVice?.name || null,
+        vice_avatar_url: primaryVice?.avatar_url ?? null,
+        vice_linkedin_url: primaryVice?.linkedin_url ?? null,
       };
-      const extendedPayload = {
+      const richWithoutMultiVicePayload = {
         ...legacyExtendedPayload,
         what_we_do: parsedWhatWeDo,
         who_can_join: commWhoCanJoin.trim() || null,
@@ -757,11 +851,23 @@ export function SettingsClient({
         activities_experience: parsedActivities,
         career_growth: commCareerGrowth.trim() || null,
       };
+      const extendedPayload = {
+        ...richWithoutMultiVicePayload,
+        vice_heads: cleanViceHeads as unknown as Json,
+      };
       const isMissingColumnError = (msg: string) =>
         /column .* does not exist|could not find the .* column/i.test(msg);
 
+      let usedLegacyViceFallback = false;
       if (editingComm) {
         let res = await updateCommittee(editingComm.id, extendedPayload);
+        if (res.error && isMissingColumnError(res.error.message)) {
+          usedLegacyViceFallback = true;
+          res = await updateCommittee(
+            editingComm.id,
+            richWithoutMultiVicePayload
+          );
+        }
         if (res.error && isMissingColumnError(res.error.message)) {
           res = await updateCommittee(editingComm.id, legacyExtendedPayload);
         }
@@ -785,9 +891,26 @@ export function SettingsClient({
                 a.name.localeCompare(b.name)
             )
         );
-        toast({ variant: "success", title: "Committee saved" });
+        toast({
+          variant:
+            usedLegacyViceFallback && cleanViceHeads.length > 1
+              ? "error"
+              : "success",
+          title:
+            usedLegacyViceFallback && cleanViceHeads.length > 1
+              ? "Committee saved (migration needed for extra Vice Heads)"
+              : "Committee saved",
+          description:
+            usedLegacyViceFallback && cleanViceHeads.length > 1
+              ? "Run 20260425_committee_multiple_vice_heads.sql in Supabase to store more than one Vice Head."
+              : undefined,
+        });
       } else {
         let res = await createCommittee(extendedPayload);
+        if (res.error && isMissingColumnError(res.error.message)) {
+          usedLegacyViceFallback = true;
+          res = await createCommittee(richWithoutMultiVicePayload);
+        }
         if (res.error && isMissingColumnError(res.error.message)) {
           res = await createCommittee(legacyExtendedPayload);
         }
@@ -1959,11 +2082,23 @@ export function SettingsClient({
             </div>
           </div>
 
-          {/* Committee Leadership: Head & Vice Head PFPs */}
+          {/* Committee Leadership: Head & Vice Heads PFPs */}
           <div className="rounded-[10px] border border-[#e2e8f0] bg-[#f8fafc] p-3.5 space-y-3">
-            <p className="text-[12px] font-bold tracking-wide text-[#0917a9] uppercase">
-              Committee Leadership (Head &amp; Vice Head)
-            </p>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-[12px] font-bold tracking-wide text-[#0917a9] uppercase">
+                Committee Leadership (Head &amp; Vice Heads)
+              </p>
+              <button
+                type="button"
+                onClick={() =>
+                  setCommViceHeads((prev) => [...prev, createViceDraft()])
+                }
+                className="inline-flex h-[30px] cursor-pointer items-center gap-1 rounded-[6px] border border-[#cbd5e1] bg-white px-2.5 text-[12px] font-semibold text-[#0917a9] transition-colors hover:border-[#0917a9] hover:bg-[#e7e9fe]"
+              >
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                Add Vice Head
+              </button>
+            </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="space-y-2.5 rounded-[8px] border border-[#e2e8f0] bg-white p-3">
                 <div className="flex items-center gap-3">
@@ -2001,7 +2136,7 @@ export function SettingsClient({
                             const picked = e.target.files?.[0] ?? null;
                             if (picked) {
                               setPendingCommCrop({
-                                target: "head",
+                                target: { role: "head" },
                                 file: picked,
                               });
                             }
@@ -2045,85 +2180,117 @@ export function SettingsClient({
                 />
               </div>
 
-              <div className="space-y-2.5 rounded-[8px] border border-[#e2e8f0] bg-white p-3">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#cbd5e1] bg-[#010318] text-[11px] font-bold text-white">
-                    {commViceAvatar ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={commViceAvatar}
-                        alt={commViceName || "Vice Head"}
-                        className="h-full w-full object-cover"
-                      />
-                    ) : (
-                      <span>
-                        {(commViceName || "VH").trim().slice(0, 2).toUpperCase()}
-                      </span>
-                    )}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[12px] font-semibold text-[#010318]">
-                      Vice Head
-                    </p>
-                    <div className="mt-1 flex flex-wrap items-center gap-2">
-                      <label className="inline-flex h-[30px] cursor-pointer items-center gap-1 rounded-[6px] border border-[#cbd5e1] bg-[#f8fafc] px-2.5 text-[12px] font-semibold text-[#0917a9] hover:bg-[#e7e9fe]">
-                        <Upload className="h-3 w-3" aria-hidden="true" />
-                        {uploadingCommPhoto === "vice"
-                          ? "Saving..."
-                          : commViceAvatar
-                            ? "Change PFP"
-                            : "Upload PFP"}
-                        <input
-                          type="file"
-                          accept="image/jpeg,image/png,image/webp"
-                          className="sr-only"
-                          onChange={(e) => {
-                            const picked = e.target.files?.[0] ?? null;
-                            if (picked) {
-                              setPendingCommCrop({
-                                target: "vice",
-                                file: picked,
-                              });
-                            }
-                            e.currentTarget.value = "";
-                          }}
+              {commViceHeads.map((vice, idx) => (
+                <div
+                  key={vice.id}
+                  className="space-y-2.5 rounded-[8px] border border-[#e2e8f0] bg-white p-3"
+                >
+                  <div className="flex items-start gap-3">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#cbd5e1] bg-[#010318] text-[11px] font-bold text-white">
+                      {vice.avatar_url ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={vice.avatar_url}
+                          alt={vice.name || `Vice Head ${idx + 1}`}
+                          className="h-full w-full object-cover"
                         />
-                      </label>
-                      {commViceAvatar && (
-                        <button
-                          type="button"
-                          onClick={() => setCommViceAvatar("")}
-                          className="cursor-pointer text-[11px] font-medium text-[#991b1b] hover:underline"
-                        >
-                          Remove
-                        </button>
+                      ) : (
+                        <span>
+                          {(vice.name || "VH").trim().slice(0, 2).toUpperCase()}
+                        </span>
                       )}
                     </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-[12px] font-semibold text-[#010318]">
+                          {commViceHeads.length > 1
+                            ? `Vice Head ${idx + 1}`
+                            : "Vice Head"}
+                        </p>
+                        {commViceHeads.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setCommViceHeads((prev) =>
+                                prev.filter((_, i) => i !== idx)
+                              )
+                            }
+                            aria-label={`Remove Vice Head ${idx + 1}`}
+                            className="inline-flex cursor-pointer items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium text-[#991b1b] hover:bg-[#fef2f2]"
+                          >
+                            <Trash2 className="h-3 w-3" aria-hidden="true" />
+                            Remove
+                          </button>
+                        )}
+                      </div>
+                      <div className="mt-1 flex flex-wrap items-center gap-2">
+                        <label className="inline-flex h-[30px] cursor-pointer items-center gap-1 rounded-[6px] border border-[#cbd5e1] bg-[#f8fafc] px-2.5 text-[12px] font-semibold text-[#0917a9] hover:bg-[#e7e9fe]">
+                          <Upload className="h-3 w-3" aria-hidden="true" />
+                          {uploadingCommPhoto === `vice-${idx}`
+                            ? "Saving..."
+                            : vice.avatar_url
+                              ? "Change PFP"
+                              : "Upload PFP"}
+                          <input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp"
+                            className="sr-only"
+                            onChange={(e) => {
+                              const picked = e.target.files?.[0] ?? null;
+                              if (picked) {
+                                setPendingCommCrop({
+                                  target: { role: "vice", index: idx },
+                                  file: picked,
+                                });
+                              }
+                              e.currentTarget.value = "";
+                            }}
+                          />
+                        </label>
+                        {vice.avatar_url && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              updateViceHeadField(idx, "avatar_url", "")
+                            }
+                            className="cursor-pointer text-[11px] font-medium text-[#991b1b] hover:underline"
+                          >
+                            Remove photo
+                          </button>
+                        )}
+                      </div>
+                    </div>
                   </div>
+                  <input
+                    type="text"
+                    value={vice.name}
+                    onChange={(e) =>
+                      updateViceHeadField(idx, "name", e.target.value)
+                    }
+                    placeholder="Vice Head full name"
+                    className="h-[36px] w-full rounded-[8px] border border-[#e2e8f0] px-2.5 text-[13px] text-[#010318]"
+                  />
+                  <input
+                    type="text"
+                    value={vice.avatar_url}
+                    onChange={(e) =>
+                      updateViceHeadField(idx, "avatar_url", e.target.value)
+                    }
+                    placeholder="Profile photo URL"
+                    className="h-[34px] w-full rounded-[8px] border border-[#e2e8f0] px-2.5 text-[12px] text-[#595959]"
+                  />
+                  <input
+                    type="text"
+                    inputMode="url"
+                    value={vice.linkedin_url}
+                    onChange={(e) =>
+                      updateViceHeadField(idx, "linkedin_url", e.target.value)
+                    }
+                    placeholder="LinkedIn URL (optional)"
+                    className="h-[36px] w-full rounded-[8px] border border-[#e2e8f0] px-2.5 text-[12px] text-[#010318]"
+                  />
                 </div>
-                <input
-                  type="text"
-                  value={commViceName}
-                  onChange={(e) => setCommViceName(e.target.value)}
-                  placeholder="Vice Head full name"
-                  className="h-[36px] w-full rounded-[8px] border border-[#e2e8f0] px-2.5 text-[13px] text-[#010318]"
-                />
-                <input
-                  type="text"
-                  value={commViceAvatar}
-                  onChange={(e) => setCommViceAvatar(e.target.value)}
-                  placeholder="Profile photo URL"
-                  className="h-[34px] w-full rounded-[8px] border border-[#e2e8f0] px-2.5 text-[12px] text-[#595959]"
-                />
-                <input
-                  type="text"
-                  inputMode="url"
-                  value={commViceLinkedin}
-                  onChange={(e) => setCommViceLinkedin(e.target.value)}
-                  placeholder="LinkedIn URL (optional)"
-                  className="h-[36px] w-full rounded-[8px] border border-[#e2e8f0] px-2.5 text-[12px] text-[#010318]"
-                />
-              </div>
+              ))}
             </div>
           </div>
 
@@ -2324,13 +2491,18 @@ export function SettingsClient({
         file={pendingCommCrop?.file ?? null}
         tone="light"
         title={
-          pendingCommCrop?.target === "head"
+          pendingCommCrop?.target.role === "head"
             ? "Crop Committee Head Photo"
-            : "Crop Committee Vice Head Photo"
+            : pendingCommCrop?.target.role === "vice" &&
+                commViceHeads.length > 1
+              ? `Crop Vice Head ${pendingCommCrop.target.index + 1} Photo`
+              : "Crop Committee Vice Head Photo"
         }
         onCancel={() => setPendingCommCrop(null)}
         onConfirm={async (croppedFile) => {
-          const target = pendingCommCrop?.target ?? "head";
+          const target: CommCropTarget = pendingCommCrop?.target ?? {
+            role: "head",
+          };
           const saved = await handleUploadCommLeaderPhoto(target, croppedFile);
           if (saved) {
             setPendingCommCrop(null);

@@ -11,6 +11,68 @@ import type {
   TablesUpdate,
 } from "@/types/database.types";
 
+export interface CommitteeViceHead {
+  name: string;
+  avatar_url: string | null;
+  linkedin_url: string | null;
+}
+
+/**
+ * Extracts all Vice Heads for a committee from `vice_heads` JSONB,
+ * seamlessly falling back to the legacy single `vice_*` columns when empty.
+ */
+export function getCommitteeViceHeads(
+  committee: Pick<
+    Committee,
+    "vice_heads" | "vice_name" | "vice_avatar_url" | "vice_linkedin_url"
+  >
+): CommitteeViceHead[] {
+  const rawList = Array.isArray(committee.vice_heads)
+    ? committee.vice_heads
+    : [];
+
+  const parsed: CommitteeViceHead[] = [];
+  for (const entry of rawList) {
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) continue;
+    const record = entry as Record<string, unknown>;
+    const name = typeof record.name === "string" ? record.name.trim() : "";
+    const avatarUrl =
+      typeof record.avatar_url === "string" && record.avatar_url.trim()
+        ? record.avatar_url.trim()
+        : null;
+    const linkedinUrl =
+      typeof record.linkedin_url === "string" && record.linkedin_url.trim()
+        ? record.linkedin_url.trim()
+        : null;
+    if (name || avatarUrl || linkedinUrl) {
+      parsed.push({
+        name,
+        avatar_url: avatarUrl,
+        linkedin_url: linkedinUrl,
+      });
+    }
+  }
+
+  if (parsed.length > 0) {
+    return parsed;
+  }
+
+  const legacyName = committee.vice_name?.trim() ?? "";
+  const legacyAvatar = committee.vice_avatar_url?.trim() || null;
+  const legacyLinkedin = committee.vice_linkedin_url?.trim() || null;
+  if (legacyName || legacyAvatar || legacyLinkedin) {
+    return [
+      {
+        name: legacyName,
+        avatar_url: legacyAvatar,
+        linkedin_url: legacyLinkedin,
+      },
+    ];
+  }
+
+  return [];
+}
+
 export interface CommitteeFilters {
   acceptingOnly?: boolean;
 }
