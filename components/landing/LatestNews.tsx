@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { stripMarkdown } from "@/lib/markdown";
 import { getPublishedEvents } from "@/services/events.service";
 import type { EventRow } from "@/types/database.types";
 
@@ -47,7 +48,7 @@ function LatestNewsCard({ event }: { event: EventRow }) {
   const category = event.category?.trim().toLowerCase() ?? "";
   const categoryLabel = categoryLabels[category] ?? "Event";
   const slug = event.slug?.trim() || event.id;
-  const description = event.description?.trim();
+  const description = stripMarkdown(event.description);
 
   return (
     <Link

@@ -42,6 +42,7 @@ import type {
   NewsStatus,
 } from "@/types/database.types";
 import { AboutUsCmsPanel } from "@/components/admin/settings/AboutUsCmsPanel";
+import MarkdownEditor from "@/components/admin/ui/MarkdownEditor";
 import AvatarCropperModal from "@/components/ui/AvatarCropperModal";
 import {
   AdminBadge,
@@ -1902,16 +1903,19 @@ export function SettingsClient({
             </div>
           </div>
           <div>
-            <label className="block text-[13px] font-semibold text-[#010318]">
+            <label
+              htmlFor="news-article-body"
+              className="mb-1.5 block text-[13px] font-semibold text-[#010318]"
+            >
               Article body *
             </label>
-            <textarea
+            <MarkdownEditor
+              id="news-article-body"
               required
               rows={6}
               value={newsContent}
-              onChange={(e) => setNewsContent(e.target.value)}
+              onChange={setNewsContent}
               placeholder="Write the announcement or news recap..."
-              className="mt-1 w-full rounded-[8px] border border-[#e2e8f0] px-3 py-2 text-[13px] text-[#010318]"
             />
           </div>
         </form>
@@ -1991,15 +1995,18 @@ export function SettingsClient({
           </div>
 
           <div>
-            <label className="block text-[13px] font-semibold text-[#010318]">
+            <label
+              htmlFor="committee-brief-overview"
+              className="mb-1.5 block text-[13px] font-semibold text-[#010318]"
+            >
               Brief Overview (Role in IEEE)
             </label>
-            <textarea
-              rows={3}
+            <MarkdownEditor
+              id="committee-brief-overview"
+              rows={4}
               value={commDesc}
-              onChange={(e) => setCommDesc(e.target.value)}
+              onChange={setCommDesc}
               placeholder="A brief intro explaining the committee's core role inside IEEE SVU SB..."
-              className="mt-1 w-full rounded-[8px] border border-[#e2e8f0] px-3 py-2 text-[13px] text-[#010318]"
             />
           </div>
 

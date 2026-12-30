@@ -8,6 +8,7 @@ import { useEffect, useRef, useState, useTransition } from 'react';
 import EventRegistrationModal, {
   type EventRegistrationFormValues,
 } from '@/components/events/EventRegistrationModal';
+import MarkdownContent from '@/components/ui/MarkdownContent';
 import { useToast } from '@/hooks/useToast';
 import { getCurrentUser } from '@/services/auth.service';
 import { updateMyProfile } from '@/services/profiles.service';
@@ -285,9 +286,12 @@ const EventHero = ({
               <h2 className="border-l-2 border-primary-blue pl-3 text-base font-semibold text-white sm:text-lg">
                 About Event
               </h2>
-              <p className="mt-3 text-sm leading-relaxed text-white/75 sm:text-base">
-                {event.description || 'No description available.'}
-              </p>
+              <MarkdownContent
+                content={event.description}
+                fallback="No description available."
+                tone="dark"
+                className="mt-4"
+              />
             </article>
             {/*  Schedule */}
             {schedules.length > 0 && (

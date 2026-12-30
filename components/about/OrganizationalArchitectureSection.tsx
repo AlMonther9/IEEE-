@@ -22,6 +22,7 @@ import {
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { getCommitteeIcon } from "@/lib/committee-icons";
 import { getCommitteeViceHeads } from "@/services/committees.service";
+import MarkdownContent from "@/components/ui/MarkdownContent";
 import type {
   AboutPageContent,
   BoardLeader,
@@ -384,10 +385,12 @@ function CommitteeDetailsBody({ committee }: { committee: Committee }) {
   return (
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
-        <p className="max-w-xl text-sm leading-relaxed text-white/75">
-          {committee.description?.trim() ||
-            "Committee overview will be updated soon."}
-        </p>
+        <MarkdownContent
+          content={committee.description}
+          fallback="Committee overview will be updated soon."
+          tone="dark"
+          className="max-w-xl"
+        />
 
         {((committee.member_count ?? 0) > 0 ||
           (committee.stat_label?.trim() && committee.stat_value?.trim())) && (

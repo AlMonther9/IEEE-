@@ -18,6 +18,7 @@ import {
   Radio,
   type LucideIcon,
 } from "lucide-react";
+import MarkdownContent from "@/components/ui/MarkdownContent";
 import type { Committee } from "@/types/database.types";
 
 type CommitteeDetailsDrawerProps = {
@@ -169,10 +170,11 @@ export function CommitteeDetailsDrawer({
                 <h3 className="mb-2.5 text-xs font-semibold tracking-wider text-white/65 uppercase">
                   About this committee
                 </h3>
-                <p className="text-sm leading-relaxed text-white/90 sm:text-base">
-                  {committee.description?.trim() ||
-                    "Committee overview will be updated soon."}
-                </p>
+                <MarkdownContent
+                  content={committee.description}
+                  fallback="Committee overview will be updated soon."
+                  tone="dark"
+                />
               </section>
 
               {(memberCount > 0 || hasSecondaryStat) && (

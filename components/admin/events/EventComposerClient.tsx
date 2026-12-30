@@ -30,6 +30,7 @@ import {
   AdminPageHeader,
   AdminSelect,
 } from "@/components/admin/ui/AdminPrimitives";
+import MarkdownEditor from "@/components/admin/ui/MarkdownEditor";
 
 interface ScheduleDraft {
   tempId: string;
@@ -713,17 +714,16 @@ export function EventComposerClient({
       <AdminCard className="p-5">
         <label
           htmlFor="event-description"
-          className="block text-[18px] font-bold text-[#010318]"
+          className="mb-3 block text-[18px] font-bold text-[#010318]"
         >
           Description *
         </label>
-        <textarea
+        <MarkdownEditor
           id="event-description"
-          rows={5}
+          rows={7}
           value={description}
-          onChange={(e) => setDescription(e.target.value)}
-          placeholder="Describe what attendees will learn or do at the event."
-          className="mt-3 w-full rounded-[8px] border border-[#e2e8f0] bg-white px-3.5 py-3 text-[13px] leading-relaxed text-[#010318] placeholder:text-[#94a3b8] focus-visible:border-[#0917a9] focus-visible:outline-none"
+          onChange={setDescription}
+          placeholder={"## What You'll Learn\n- Hands-on sessions and practical demos\n- Real-world engineering challenges\n\nDescribe what attendees will learn or do at the event."}
         />
       </AdminCard>
 

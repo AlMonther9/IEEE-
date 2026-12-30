@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import EventHero from '@/components/events/EventHero';
+import { stripMarkdown } from '@/lib/markdown';
 import { getSiteUrl } from '@/lib/site-url';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { getCurrentUser } from '@/services/auth.service';
@@ -36,8 +37,9 @@ export async function generateMetadata({
 
   const event = result.data;
   const canonicalPath = `/events/${encodeURIComponent(event.slug || event.id)}`;
+  const plainDescription = stripMarkdown(event.description);
   const description =
-    event.description?.trim().slice(0, 160) ||
+    plainDescription.slice(0, 160) ||
     `Join ${event.title} hosted by IEEE SVU Student Branch.`;
 
   return {
@@ -128,7 +130,7 @@ export default async function EventDetailsPage({ params }: { params: Promise<{ i
     '@type': 'Event',
     name: event.title,
     description:
-      event.description?.trim() ||
+      stripMarkdown(event.description) ||
       `Join ${event.title} hosted by IEEE SVU Student Branch.`,
     startDate: event.starts_at,
     ...(event.ends_at ? { endDate: event.ends_at } : {}),
