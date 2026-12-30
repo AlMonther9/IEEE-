@@ -1,6 +1,6 @@
 "use client";
 
-import { createElement, useEffect, useId, useRef, useState, type JSX } from "react";
+import { createElement, useEffect, useRef, useState, type JSX } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
@@ -567,7 +567,7 @@ function MobileCommitteeSheet({
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const bodyScrollRef = useRef<HTMLDivElement | null>(null);
   const pressedOutsideRef = useRef(false);
-  const titleId = useId();
+  const titleId = "org-committee-sheet-title";
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -844,7 +844,7 @@ function PortraitLightboxDialog({
 }) {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const pressedOutsideRef = useRef(false);
-  const titleId = useId();
+  const titleId = "org-portrait-lightbox-title";
 
   useEffect(() => {
     const dialog = dialogRef.current;
