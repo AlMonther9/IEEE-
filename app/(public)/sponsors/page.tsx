@@ -79,39 +79,45 @@ function SponsorCard({
   badge?: boolean;
 }) {
   const config = tierConfig[tier];
-  const size =
+  const plateHeight =
     tier === "premium"
-      ? "h-20 w-36"
+      ? "h-24"
       : tier === "gold"
-        ? "h-14 w-28"
-        : "h-12 w-24";
+        ? "h-20"
+        : "h-16";
 
   const card = (
     <div
-      className={`relative group flex items-center justify-center rounded-xl bg-white/[0.03] border ${config.cardBorder} ${config.glowHover} transition-all duration-300 p-6 backdrop-blur-sm`}
+      className={`relative group flex h-full flex-col items-center justify-between gap-3 rounded-xl border bg-white/[0.03] p-4 backdrop-blur-sm transition-all duration-300 ${config.cardBorder} ${config.glowHover}`}
     >
       {badge && (
         <span
-          className={`absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full border ${config.badgeColor}`}
-        >
-          {tier === "premium" ? "Premium" : tier === "gold" ? "Gold" : "Silver"}
-        </span>
+          aria-hidden="true"
+          className="absolute inset-x-6 top-0 h-[2px] bg-gradient-to-r from-transparent via-primary-yellow/80 to-transparent"
+        />
       )}
-      <div className={`relative ${size}`}>
+      <div
+        className={`relative flex w-full items-center justify-center overflow-hidden rounded-lg bg-white/95 p-3 shadow-inner ring-1 ring-white/10 transition-transform duration-300 group-hover:scale-[1.02] ${plateHeight}`}
+      >
         {logo ? (
-          <Image
-            src={logo}
-            alt={name}
-            fill
-            sizes="160px"
-            className="object-contain filter brightness-90 group-hover:brightness-110 transition-all duration-300"
-          />
+          <div className="relative h-full w-full">
+            <Image
+              src={logo}
+              alt={name}
+              fill
+              sizes="(max-width: 768px) 45vw, 220px"
+              className="object-contain"
+            />
+          </div>
         ) : (
-          <span className="flex h-full items-center justify-center text-center text-sm text-white/70">
+          <span className="flex h-full items-center justify-center text-center text-sm font-medium text-[#010318]/75">
             {name}
           </span>
         )}
       </div>
+      <p className="line-clamp-1 text-center text-xs font-medium text-white/75 transition-colors group-hover:text-white">
+        {name}
+      </p>
     </div>
   );
 
@@ -134,22 +140,27 @@ function SponsorCard({
 function PartnerCard({ partner }: { partner: Partner }) {
   const safeWebsiteUrl = getSafeExternalUrl(partner.website_url);
   const card = (
-    <div className="flex items-center justify-center rounded-xl bg-white/[0.04] border border-primary-blue/20 hover:border-primary-blue/40 transition-all duration-300 p-6 hover:shadow-[0_0_20px_rgba(28,78,216,0.12)]">
-      <div className="relative h-14 w-28">
+    <div className="group flex h-full flex-col items-center justify-between gap-3 rounded-xl border border-primary-blue/20 bg-white/[0.04] p-4 transition-all duration-300 hover:border-primary-blue/45 hover:shadow-[0_0_20px_rgba(28,78,216,0.14)]">
+      <div className="relative flex h-20 w-full items-center justify-center overflow-hidden rounded-lg bg-white/95 p-3 shadow-inner ring-1 ring-white/10 transition-transform duration-300 group-hover:scale-[1.02]">
         {partner.logo_url ? (
-          <Image
-            src={partner.logo_url}
-            alt={partner.name}
-            fill
-            sizes="120px"
-            className="object-contain brightness-90 hover:brightness-110 transition-all"
-          />
+          <div className="relative h-full w-full">
+            <Image
+              src={partner.logo_url}
+              alt={partner.name}
+              fill
+              sizes="(max-width: 768px) 45vw, 200px"
+              className="object-contain"
+            />
+          </div>
         ) : (
-          <span className="flex h-full items-center justify-center text-center text-sm text-white/70">
+          <span className="flex h-full items-center justify-center text-center text-sm font-medium text-[#010318]/75">
             {partner.name}
           </span>
         )}
       </div>
+      <p className="line-clamp-1 text-center text-xs font-medium text-white/75 transition-colors group-hover:text-white">
+        {partner.name}
+      </p>
     </div>
   );
 
@@ -158,7 +169,7 @@ function PartnerCard({ partner }: { partner: Partner }) {
       href={safeWebsiteUrl}
       target="_blank"
       rel="noopener noreferrer"
-      className="block"
+      className="block h-full"
     >
       {card}
     </a>
@@ -309,10 +320,10 @@ export default async function SponsorsPage() {
 
               {goldSponsors.length > 0 && (
                 <div className="mb-14">
-                  <p className="text-center text-primary-yellow/50 text-xs font-semibold uppercase tracking-[0.2em] mb-6">
+                  <p className="text-center text-primary-yellow/60 text-xs font-semibold uppercase tracking-[0.2em] mb-6">
                     Gold Sponsors
                   </p>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-5">
                     {goldSponsors.map((sponsor) => (
                       <SponsorCard
                         key={sponsor.id}

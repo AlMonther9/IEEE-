@@ -76,40 +76,45 @@ export default async function Sponsors() {
             <div className="absolute left-0 top-0 h-full z-10 pointer-events-none w-[clamp(80px,12vw,220px)] bg-[linear-gradient(to_right,#030B22_5%,transparent)]" />
             <div className="absolute right-0 top-0 h-full z-10 pointer-events-none w-[clamp(80px,12vw,220px)] bg-[linear-gradient(to_left,#030B22_5%,transparent)]" />
             <div
-              className="flex items-center animate-scroll whitespace-nowrap"
-              style={{ gap: "clamp(2rem, 6vw, 6rem)" }}
+              className="flex w-max items-center animate-scroll whitespace-nowrap motion-reduce:animate-none"
+              style={{
+                gap: "clamp(1.25rem, 3vw, 2.5rem)",
+                animationDuration: `${Math.max(24, items.length * 2.2)}s`,
+              }}
             >
               {duplicatedSponsors.map((sponsor, index) => {
                 const content = (
-                  <>
-                    {sponsor.logoUrl && (
+                  <div className="flex h-16 w-32 items-center justify-center rounded-xl bg-white/95 px-3.5 py-2.5 shadow-[0_8px_24px_rgba(2,4,10,0.4)] ring-1 ring-white/15 transition-transform duration-300 hover:scale-[1.04]">
+                    {sponsor.logoUrl ? (
                       <Image
                         src={sponsor.logoUrl}
                         alt={sponsor.name}
-                        width={128}
-                        height={64}
-                        className="h-12 w-24 object-contain"
+                        width={112}
+                        height={48}
+                        className="h-full w-full object-contain"
                       />
+                    ) : (
+                      <span className="truncate text-xs font-semibold text-[#010318]">
+                        {sponsor.name}
+                      </span>
                     )}
-                    {/* <span className="text-foreground/50 text-lg sm:text-xl md:text-2xl lg:text-3xl font-semibold tracking-widest uppercase">
-                      {sponsor.name}
-                    </span> */}
-                  </>
+                  </div>
                 );
 
                 return (
-                  <div key={`${sponsor.id}-${index}`} className="shrink-0 px-2">
+                  <div key={`${sponsor.id}-${index}`} className="shrink-0">
                     {sponsor.websiteUrl ? (
                       <a
                         href={sponsor.websiteUrl}
                         target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-3"
+                        rel="noopener noreferrer"
+                        aria-label={sponsor.name}
+                        className="inline-flex items-center"
                       >
                         {content}
                       </a>
                     ) : (
-                      <div className="inline-flex items-center gap-3">
+                      <div className="inline-flex items-center">
                         {content}
                       </div>
                     )}
