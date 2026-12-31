@@ -3,14 +3,16 @@
 import { useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { Globe, Plus, Trash2, Upload } from "lucide-react";
+import { Globe, Lock, Plus, Trash2, Upload, Video } from "lucide-react";
 import {
   createEvent,
   createEventSchedule,
   createEventSpeaker,
+  deleteEventMeetingLink,
   deleteEventSchedule,
   deleteEventSpeaker,
   updateEvent,
+  upsertEventMeetingLink,
 } from "@/services/events.service";
 import { uploadSiteMedia } from "@/services/storage.service";
 import { useToast } from "@/hooks/useToast";
@@ -18,6 +20,7 @@ import type {
   AppRole,
   Committee,
   EventCategory,
+  EventMeetingLink,
   EventRow,
   EventSchedule,
   EventSpeaker,
@@ -77,12 +80,14 @@ export function EventComposerClient({
   existingEvent,
   existingSchedules = [],
   existingSpeakers = [],
+  existingMeetingLink = null,
 }: {
   role: AppRole | null;
   committees?: Committee[];
   existingEvent?: EventRow | null;
   existingSchedules?: EventSchedule[];
   existingSpeakers?: EventSpeaker[];
+  existingMeetingLink?: EventMeetingLink | null;
 }) {
   const router = useRouter();
   const { toast } = useToast();
@@ -101,13 +106,24 @@ export function EventComposerClient({
     existingEvent?.committee_id ?? ""
   );
   const [locationMode, setLocationMode] = useState<"offline" | "online">(
-    existingEvent?.location && /online|zoom|meet/i.test(existingEvent.location)
+    existingEvent?.is_online ||
+      Boolean(existingMeetingLink?.meeting_url) ||
+      (existingEvent?.location && /online|zoom|meet/i.test(existingEvent.location))
       ? "online"
       : "offline"
   );
   const [location, setLocation] = useState(existingEvent?.location ?? "");
   const [locationMapUrl, setLocationMapUrl] = useState(
     existingEvent?.location_map_url ?? ""
+  );
+  const [meetingUrl, setMeetingUrl] = useState(
+    existingMeetingLink?.meeting_url ?? ""
+  );
+  const [meetingPlatform, setMeetingPlatform] = useState(
+    existingMeetingLink?.meeting_platform ?? ""
+  );
+  const [meetingNotes, setMeetingNotes] = useState(
+    existingMeetingLink?.meeting_notes ?? ""
   );
   const [capacity, setCapacity] = useState(
     existingEvent?.capacity ? String(existingEvent.capacity) : ""
@@ -258,12 +274,30 @@ export function EventComposerClient({
       return;
     }
 
-    const cleanMapUrl = locationMapUrl.trim();
+    const cleanMapUrl = locationMode === "offline" ? locationMapUrl.trim() : "";
     if (cleanMapUrl && !/^https?:\/\//i.test(cleanMapUrl)) {
       toast({
         variant: "error",
         title: "Invalid Google Maps URL",
         description: "Maps link must start with https:// or http://.",
+      });
+      return;
+    }
+
+    const rawMeetingUrl = locationMode === "online" ? meetingUrl.trim() : "";
+    const normalizedMeetingUrl =
+      rawMeetingUrl && !/^https?:\/\//i.test(rawMeetingUrl)
+        ? `https://${rawMeetingUrl}`
+        : rawMeetingUrl;
+    if (
+      normalizedMeetingUrl &&
+      !/^https?:\/\/[a-z0-9-]+(\.[a-z0-9-]+)+/i.test(normalizedMeetingUrl)
+    ) {
+      toast({
+        variant: "error",
+        title: "Invalid meeting URL",
+        description:
+          "Enter a valid meeting link (e.g. https://meet.google.com/... or https://zoom.us/j/...).",
       });
       return;
     }
@@ -283,11 +317,21 @@ export function EventComposerClient({
 
     setIsSaving(true);
     try {
+      const publicLocationLabel =
+        locationMode === "online"
+          ? location.trim() && !/^https?:\/\//i.test(location.trim())
+            ? location.trim()
+            : meetingPlatform.trim()
+              ? `Online (${meetingPlatform.trim()})`
+              : "Online"
+          : location.trim() || null;
+
       const payload: Parameters<typeof createEvent>[0] = {
         title: cleanTitle,
         slug: cleanSlug,
         category,
-        location: location.trim() || (locationMode === "online" ? "Online" : null),
+        is_online: locationMode === "online",
+        location: publicLocationLabel,
         location_map_url: cleanMapUrl || null,
         capacity:
           parsedCapacity && !Number.isNaN(parsedCapacity) && parsedCapacity > 0
@@ -322,6 +366,31 @@ export function EventComposerClient({
       }
 
       const eventId = saveRes.data.id;
+
+      // Sync protected online meeting link (RLS-locked to registered attendees;
+      // DB trigger actively notifies registered users when added or updated).
+      if (locationMode === "online" && normalizedMeetingUrl) {
+        const linkRes = await upsertEventMeetingLink({
+          event_id: eventId,
+          meeting_url: normalizedMeetingUrl,
+          meeting_platform: meetingPlatform.trim() || null,
+          meeting_notes: meetingNotes.trim() || null,
+        });
+        if (linkRes.error) {
+          toast({
+            variant: "error",
+            title: "Event saved, couldn't save meeting link",
+            description:
+              /event_meeting_links|does not exist|schema cache/i.test(
+                linkRes.error.message
+              )
+                ? "Run supabase/migrations/20260427_online_event_meeting_links.sql in Supabase first."
+                : linkRes.error.message,
+          });
+        }
+      } else if (existingMeetingLink) {
+        await deleteEventMeetingLink(eventId);
+      }
 
       // Sync schedules (replace existing rows cleanly)
       if (isEditing && existingSchedules.length > 0) {
@@ -576,7 +645,7 @@ export function EventComposerClient({
 
             <div>
               <span className="block text-[13px] font-semibold text-[#010318]">
-                Location *
+                Location &amp; Format *
               </span>
               <div className="mt-1.5 grid grid-cols-1 gap-2.5 sm:grid-cols-[160px_minmax(0,1fr)]">
                 <AdminSelect
@@ -595,51 +664,166 @@ export function EventComposerClient({
                   type="text"
                   value={location}
                   onChange={(e) => setLocation(e.target.value)}
-                  placeholder="Enter a venue address or meeting link"
-                  aria-label="Venue address or meeting link"
+                  placeholder={
+                    locationMode === "online"
+                      ? "Public label (e.g. Online — Google Meet)"
+                      : "Enter a venue address (e.g. Engineering Hall, SVU)"
+                  }
+                  aria-label={
+                    locationMode === "online"
+                      ? "Public online event label"
+                      : "Venue address"
+                  }
                   className="h-[40px] w-full rounded-[8px] border border-[#e2e8f0] bg-white px-3 text-[13px] text-[#010318] placeholder:text-[#94a3b8] focus-visible:border-[#0917a9] focus-visible:outline-none"
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_160px]">
-              <div>
-                <label
-                  htmlFor="event-map-url"
-                  className="block text-[13px] font-semibold text-[#010318]"
-                >
-                  Google Maps link{" "}
-                  <span className="font-normal text-[#595959]">Optional</span>
-                </label>
-                <input
-                  id="event-map-url"
-                  type="url"
-                  value={locationMapUrl}
-                  onChange={(e) => setLocationMapUrl(e.target.value)}
-                  placeholder="https://maps.google.com/?q=..."
-                  className="mt-1.5 h-[40px] w-full rounded-[8px] border border-[#e2e8f0] bg-white px-3 text-[13px] text-[#010318] placeholder:text-[#94a3b8] focus-visible:border-[#0917a9] focus-visible:outline-none"
-                />
-              </div>
+            {locationMode === "online" ? (
+              <div className="space-y-3 rounded-[10px] border border-[#c7d2fe] border-l-[3px] border-l-[#0917a9] bg-[#f8fafc] p-4">
+                <div className="flex items-start gap-2.5">
+                  <Lock
+                    className="mt-0.5 h-4 w-4 shrink-0 text-[#0917a9]"
+                    aria-hidden="true"
+                  />
+                  <div>
+                    <p className="text-[13px] font-bold text-[#010318]">
+                      Protected Online Meeting Access
+                    </p>
+                    <p className="mt-0.5 text-[12px] leading-relaxed text-[#475569]">
+                      This link stays completely hidden from visitors until they
+                      complete registration, and is automatically pushed to
+                      registered attendees&apos; Notifications when they sign up
+                      or whenever you update it.
+                    </p>
+                  </div>
+                </div>
 
-              <div>
-                <label
-                  htmlFor="event-capacity"
-                  className="block text-[13px] font-semibold text-[#010318]"
-                >
-                  Seat capacity{" "}
-                  <span className="font-normal text-[#595959]">Optional</span>
-                </label>
-                <input
-                  id="event-capacity"
-                  type="number"
-                  min={1}
-                  value={capacity}
-                  onChange={(e) => setCapacity(e.target.value)}
-                  placeholder="Unlimited"
-                  className="mt-1.5 h-[40px] w-full rounded-[8px] border border-[#e2e8f0] bg-white px-3 text-[13px] text-[#010318] placeholder:text-[#94a3b8] focus-visible:border-[#0917a9] focus-visible:outline-none"
-                />
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_180px]">
+                  <div>
+                    <label
+                      htmlFor="event-meeting-url"
+                      className="block text-[12px] font-semibold text-[#010318]"
+                    >
+                      Private meeting link{" "}
+                      <span className="font-normal text-[#595959]">
+                        (Optional — can be added later)
+                      </span>
+                    </label>
+                    <div className="relative mt-1">
+                      <Video
+                        className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#64748b]"
+                        aria-hidden="true"
+                      />
+                      <input
+                        id="event-meeting-url"
+                        type="text"
+                        inputMode="url"
+                        value={meetingUrl}
+                        onChange={(e) => setMeetingUrl(e.target.value)}
+                        placeholder="https://meet.google.com/... or https://zoom.us/j/..."
+                        className="h-[38px] w-full rounded-[8px] border border-[#cbd5e1] bg-white pl-9 pr-3 text-[13px] text-[#010318] placeholder:text-[#94a3b8] focus-visible:border-[#0917a9] focus-visible:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="event-meeting-platform"
+                      className="block text-[12px] font-semibold text-[#010318]"
+                    >
+                      Platform
+                    </label>
+                    <input
+                      id="event-meeting-platform"
+                      type="text"
+                      value={meetingPlatform}
+                      onChange={(e) => setMeetingPlatform(e.target.value)}
+                      placeholder="Google Meet / Zoom"
+                      className="mt-1 h-[38px] w-full rounded-[8px] border border-[#cbd5e1] bg-white px-3 text-[13px] text-[#010318] placeholder:text-[#94a3b8] focus-visible:border-[#0917a9] focus-visible:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_160px]">
+                  <div>
+                    <label
+                      htmlFor="event-meeting-notes"
+                      className="block text-[12px] font-semibold text-[#010318]"
+                    >
+                      Passcode or join instructions{" "}
+                      <span className="font-normal text-[#595959]">Optional</span>
+                    </label>
+                    <input
+                      id="event-meeting-notes"
+                      type="text"
+                      value={meetingNotes}
+                      onChange={(e) => setMeetingNotes(e.target.value)}
+                      placeholder="e.g. Passcode: IEEE2026 · Join 10 minutes early"
+                      className="mt-1 h-[38px] w-full rounded-[8px] border border-[#cbd5e1] bg-white px-3 text-[13px] text-[#010318] placeholder:text-[#94a3b8] focus-visible:border-[#0917a9] focus-visible:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="event-capacity"
+                      className="block text-[12px] font-semibold text-[#010318]"
+                    >
+                      Seat capacity{" "}
+                      <span className="font-normal text-[#595959]">Optional</span>
+                    </label>
+                    <input
+                      id="event-capacity"
+                      type="number"
+                      min={1}
+                      value={capacity}
+                      onChange={(e) => setCapacity(e.target.value)}
+                      placeholder="Unlimited"
+                      className="mt-1 h-[38px] w-full rounded-[8px] border border-[#cbd5e1] bg-white px-3 text-[13px] text-[#010318] placeholder:text-[#94a3b8] focus-visible:border-[#0917a9] focus-visible:outline-none"
+                    />
+                  </div>
+                </div>
               </div>
-            </div>
+            ) : (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_160px]">
+                <div>
+                  <label
+                    htmlFor="event-map-url"
+                    className="block text-[13px] font-semibold text-[#010318]"
+                  >
+                    Google Maps link{" "}
+                    <span className="font-normal text-[#595959]">Optional</span>
+                  </label>
+                  <input
+                    id="event-map-url"
+                    type="url"
+                    value={locationMapUrl}
+                    onChange={(e) => setLocationMapUrl(e.target.value)}
+                    placeholder="https://maps.google.com/?q=..."
+                    className="mt-1.5 h-[40px] w-full rounded-[8px] border border-[#e2e8f0] bg-white px-3 text-[13px] text-[#010318] placeholder:text-[#94a3b8] focus-visible:border-[#0917a9] focus-visible:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="event-capacity"
+                    className="block text-[13px] font-semibold text-[#010318]"
+                  >
+                    Seat capacity{" "}
+                    <span className="font-normal text-[#595959]">Optional</span>
+                  </label>
+                  <input
+                    id="event-capacity"
+                    type="number"
+                    min={1}
+                    value={capacity}
+                    onChange={(e) => setCapacity(e.target.value)}
+                    placeholder="Unlimited"
+                    className="mt-1.5 h-[40px] w-full rounded-[8px] border border-[#e2e8f0] bg-white px-3 text-[13px] text-[#010318] placeholder:text-[#94a3b8] focus-visible:border-[#0917a9] focus-visible:outline-none"
+                  />
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </AdminCard>

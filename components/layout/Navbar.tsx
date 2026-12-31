@@ -19,6 +19,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import NotificationsBell from "@/components/layout/NotificationsBell";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/useToast";
 import {
@@ -304,7 +305,10 @@ export default function Navbar() {
                 className="h-10 w-10 animate-pulse rounded-full border border-white/15 bg-white/10"
               />
             ) : user ? (
-              renderUserMenu("h-10 w-10 text-xs")
+              <div className="flex items-center gap-2.5">
+                <NotificationsBell userId={user.id} />
+                {renderUserMenu("h-10 w-10 text-xs")}
+              </div>
             ) : (
               <Link
                 href="/create-account"
@@ -342,7 +346,14 @@ export default function Navbar() {
 
             <div className="flex items-center gap-2">
               {!isLoading && user ? (
-                renderUserMenu("h-8 w-8 text-[11px]")
+                <>
+                  <NotificationsBell
+                    userId={user.id}
+                    buttonSizeClass="h-9 w-9"
+                    surfaceClass="border-white/15 bg-white/[0.06] hover:bg-white/12"
+                  />
+                  {renderUserMenu("h-8 w-8 text-[11px]")}
+                </>
               ) : !isLoading ? (
                 <Link
                   href="/create-account"

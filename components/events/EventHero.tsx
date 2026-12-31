@@ -2,22 +2,38 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowLeft, CalendarDays, Clock3, ExternalLink, MapPin, Share2 } from 'lucide-react';
+import {
+  ArrowLeft,
+  CalendarDays,
+  Check,
+  Clock3,
+  Copy,
+  ExternalLink,
+  Lock,
+  MapPin,
+  Share2,
+  Video,
+} from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, useTransition } from 'react';
 import EventRegistrationModal, {
   type EventRegistrationFormValues,
 } from '@/components/events/EventRegistrationModal';
+import NotificationsBell, {
+  notifyBellRefresh,
+} from '@/components/layout/NotificationsBell';
 import MarkdownContent from '@/components/ui/MarkdownContent';
 import { useToast } from '@/hooks/useToast';
 import { getCurrentUser } from '@/services/auth.service';
 import { updateMyProfile } from '@/services/profiles.service';
 import {
   cancelMyEventRegistration,
+  getEventMeetingLink,
   getMyEventRegistrations,
   registerForEvent,
   type EventDetails,
 } from '@/services/events.service';
+import type { EventMeetingLink } from '@/types/database.types';
 
 type EventHeroProps = {
   event: EventDetails;
@@ -25,6 +41,7 @@ type EventHeroProps = {
   userId: string | null;
   userProfile: { fullName: string; phone: string | null } | null;
   registration: { id: string; status: string; attended: boolean | null } | null;
+  initialMeetingLink?: EventMeetingLink | null;
   registrationError: string | null;
   closesAt: number;
   isRegistrationClosed: boolean;
@@ -54,7 +71,15 @@ function getInitials(name: string): string {
 }
 
 const EventHero = ({
-  event, routeId, userId, userProfile, registration, registrationError, closesAt, isRegistrationClosed,
+  event,
+  routeId,
+  userId,
+  userProfile,
+  registration,
+  initialMeetingLink = null,
+  registrationError,
+  closesAt,
+  isRegistrationClosed,
 }: EventHeroProps) => {
   const router = useRouter();
   const { toast } = useToast();
@@ -64,6 +89,14 @@ const EventHero = ({
   const [modalOpen, setModalOpen] = useState(false);
   const [modalError, setModalError] = useState('');
   const [shareMessage, setShareMessage] = useState('');
+  const [fetchedMeetingLink, setFetchedMeetingLink] =
+    useState<EventMeetingLink | null>(null);
+  const [optimisticRegistered, setOptimisticRegistered] = useState(false);
+  const [optimisticCancelledId, setOptimisticCancelledId] = useState<
+    string | null
+  >(null);
+  const [copiedMeeting, setCopiedMeeting] = useState(false);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [failedCover, setFailedCover] = useState<string | null>(null);
   const [failedAvatars, setFailedAvatars] = useState<Record<string, boolean>>({});
   const [expiredAt, setExpiredAt] = useState<number | null>(null);
@@ -71,20 +104,36 @@ const EventHero = ({
   const cover = event.cover_image_url?.trim() || COVER_FALLBACK;
   const isValidCover = isSafeImageSrc(cover);
   const coverSrc = !isValidCover || failedCover === cover ? COVER_FALLBACK : cover;
-  const mapUrl = getSafeHttpUrl(event.location_map_url);
+  // A staff-cancelled row is not an active registration: it must not show a
+  // confirmation or offer cancellation again. Fall through to Register Now;
+  // the database remains the arbiter (any rejection is shown, not hidden).
+  const activeRegistration =
+    registration?.status === 'cancelled' ||
+    (registration && registration.id === optimisticCancelledId)
+      ? null
+      : registration;
+  const isUserRegistered = Boolean(activeRegistration) || optimisticRegistered;
+  const meetingLink = isUserRegistered
+    ? (fetchedMeetingLink ?? initialMeetingLink)
+    : null;
+  const isOnlineEvent =
+    Boolean(event.is_online) ||
+    Boolean(meetingLink) ||
+    /online|zoom|meet\.google|teams\.microsoft|webinar/i.test(
+      event.location ?? ''
+    );
+  const mapUrl = isOnlineEvent ? null : getSafeHttpUrl(event.location_map_url);
+  const safeMeetingUrl = getSafeHttpUrl(meetingLink?.meeting_url);
   const schedules = event.event_schedules ?? [];
   const speakers = event.event_speakers ?? [];
   const start = new Date(event.starts_at);
   const end = event.ends_at ? new Date(event.ends_at) : null;
-  // A staff-cancelled row is not an active registration: it must not show a
-  // confirmation or offer cancellation again. Fall through to Register Now;
-  // the database remains the arbiter (any rejection is shown, not hidden).
-  const activeRegistration = registration?.status === 'cancelled' ? null : registration;
   const isAttended = activeRegistration?.attended === true;
   const canCancel = activeRegistration?.attended === false;
   const buttonLabel = isPending ? 'Please wait…'
     : registrationError ? 'Registration Unavailable'
     : activeRegistration ? (canCancel ? 'Cancel Registration' : 'Registered')
+    : optimisticRegistered ? 'Registered'
     : isClosed ? 'Registration Closed' : 'Register Now';
 
   useEffect(() => {
@@ -104,6 +153,12 @@ const EventHero = ({
     const timer = setTimeout(() => setShareMessage(''), 3000);
     return () => clearTimeout(timer);
   }, [shareMessage]);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
 
   const handleShare = async () => {
     const url = window.location.href;
@@ -156,6 +211,9 @@ const EventHero = ({
             else if (latest.data.some((item) => item.id === activeRegistration.id)) {
               setActionError('Registration could not be cancelled.');
             } else {
+              setOptimisticCancelledId(activeRegistration.id);
+              setOptimisticRegistered(false);
+              setFetchedMeetingLink(null);
               toast({
                 variant: 'info',
                 title: 'Registration cancelled',
@@ -206,11 +264,28 @@ const EventHero = ({
           void updateMyProfile({ phone: values.phone.trim() });
         }
 
+        // Immediately unlock the online meeting link & refresh live notifications bell
+        setOptimisticCancelledId(null);
+        setOptimisticRegistered(true);
+        let unlockedLink: EventMeetingLink | null = null;
+        if (isOnlineEvent) {
+          const linkRes = await getEventMeetingLink(event.id);
+          if (!linkRes.error && linkRes.data) {
+            unlockedLink = linkRes.data;
+            setFetchedMeetingLink(linkRes.data);
+          }
+        }
+        notifyBellRefresh();
+
         setModalOpen(false);
         toast({
           variant: 'success',
           title: "You're registered!",
-          description: `Your spot for ${event.title} is confirmed.`,
+          description: unlockedLink
+            ? 'Your online meeting link is now unlocked and sent to your notifications.'
+            : isOnlineEvent
+              ? `Your spot for ${event.title} is confirmed. The meeting link will appear in your notifications once published.`
+              : `Your spot for ${event.title} is confirmed.`,
         });
         startTransition(() => router.refresh());
       } catch {
@@ -247,23 +322,32 @@ const EventHero = ({
                 Back to Events
               </Link>
 
-              <div className="relative">
-                <button
-                  type="button"
-                  aria-label="Share event"
-                  onClick={handleShare}
-                  className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-[#060f28]/60 text-white/90 backdrop-blur-md transition hover:border-white/40 hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue"
-                >
-                  <Share2 className="h-4 w-4" aria-hidden="true" />
-                </button>
-                {shareMessage && (
-                  <span
-                    role="status"
-                    className="absolute right-0 top-full mt-1.5 whitespace-nowrap rounded-lg border border-white/15 bg-[#060f28]/90 px-2.5 py-1 text-xs text-white shadow-lg backdrop-blur-md"
-                  >
-                    {shareMessage}
-                  </span>
+              <div className="flex items-center gap-2.5">
+                {userId && (
+                  <NotificationsBell
+                    userId={userId}
+                    buttonSizeClass="h-10 w-10"
+                    surfaceClass="border-white/25 bg-[#060f28]/60 hover:border-white/40 hover:bg-white/15"
+                  />
                 )}
+                <div className="relative">
+                  <button
+                    type="button"
+                    aria-label="Share event"
+                    onClick={handleShare}
+                    className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-[#060f28]/60 text-white/90 backdrop-blur-md transition hover:border-white/40 hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue"
+                  >
+                    <Share2 className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                  {shareMessage && (
+                    <span
+                      role="status"
+                      className="absolute right-0 top-full mt-1.5 whitespace-nowrap rounded-lg border border-white/15 bg-[#060f28]/90 px-2.5 py-1 text-xs text-white shadow-lg backdrop-blur-md"
+                    >
+                      {shareMessage}
+                    </span>
+                  )}
+                </div>
               </div>
             </div>
 
@@ -458,16 +542,124 @@ const EventHero = ({
 
               <div className="flex items-center gap-3.5 sm:items-start sm:gap-4">
                 <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.05] sm:h-12 sm:w-12">
-                  <MapPin className="h-5 w-5 text-blue-400" aria-hidden="true" />
+                  {isOnlineEvent ? (
+                    <Video className="h-5 w-5 text-primary-yellow" aria-hidden="true" />
+                  ) : (
+                    <MapPin className="h-5 w-5 text-blue-400" aria-hidden="true" />
+                  )}
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs text-white/55 sm:text-sm">Location</p>
+                  <p className="text-xs text-white/55 sm:text-sm">
+                    {isOnlineEvent ? 'Format' : 'Location'}
+                  </p>
                   <p className="mt-0.5 text-sm font-medium leading-snug text-white sm:text-base">
-                    {event.location || 'To be announced'}
+                    {isOnlineEvent
+                      ? event.location && !/^https?:\/\//i.test(event.location.trim())
+                        ? event.location
+                        : 'Online Event'
+                      : event.location || 'To be announced'}
                   </p>
                 </div>
               </div>
             </div>
+
+            {/* Protected Online Meeting Access (only unlocked after registration) */}
+            {isOnlineEvent && (
+              <div className="mt-5 rounded-xl border border-white/12 bg-white/[0.04] p-4 sm:mt-6">
+                {isUserRegistered ? (
+                  safeMeetingUrl ? (
+                    <div className="space-y-3">
+                      <div className="border-l-2 border-emerald-400 pl-3">
+                        <p className="text-[11px] font-semibold tracking-[0.14em] text-emerald-300 uppercase">
+                          {meetingLink?.meeting_platform?.trim() ||
+                            'Online Meeting Link Unlocked'}
+                        </p>
+                        <p className="mt-0.5 text-xs text-white/70">
+                          Also saved in your Notifications bell for quick access.
+                        </p>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <a
+                          href={safeMeetingUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-blue-cta px-4 py-2 text-xs font-semibold text-white shadow-md shadow-primary-blue/25 transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue sm:text-sm"
+                        >
+                          <Video className="h-4 w-4" aria-hidden="true" />
+                          Join Meeting
+                          <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                        </a>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            try {
+                              await navigator.clipboard.writeText(safeMeetingUrl);
+                              setCopiedMeeting(true);
+                              if (copyTimerRef.current) {
+                                clearTimeout(copyTimerRef.current);
+                              }
+                              copyTimerRef.current = setTimeout(
+                                () => setCopiedMeeting(false),
+                                2000
+                              );
+                            } catch {
+                              toast({
+                                variant: 'error',
+                                title: "Couldn't copy link",
+                              });
+                            }
+                          }}
+                          aria-label="Copy meeting link"
+                          className="inline-flex h-[42px] w-[42px] shrink-0 cursor-pointer items-center justify-center rounded-xl border border-white/15 bg-white/[0.05] text-white/85 transition hover:bg-white/12 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue"
+                        >
+                          {copiedMeeting ? (
+                            <Check className="h-4 w-4 text-emerald-400" aria-hidden="true" />
+                          ) : (
+                            <Copy className="h-4 w-4" aria-hidden="true" />
+                          )}
+                        </button>
+                      </div>
+
+                      {meetingLink?.meeting_notes?.trim() && (
+                        <p className="border-t border-white/10 pt-2.5 text-xs leading-relaxed text-white/75">
+                          {meetingLink.meeting_notes.trim()}
+                        </p>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="border-l-2 border-primary-yellow/80 pl-3">
+                      <p className="text-xs font-semibold text-primary-yellow">
+                        Meeting link coming soon
+                      </p>
+                      <p className="mt-1 text-xs leading-relaxed text-white/65">
+                        You&apos;re registered! The meeting link will unlock here
+                        and arrive in your Notifications as soon as organizers
+                        publish it.
+                      </p>
+                    </div>
+                  )
+                ) : (
+                  <div className="flex items-start gap-3">
+                    <span
+                      aria-hidden="true"
+                      className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-primary-yellow/35 bg-primary-yellow/10 text-primary-yellow"
+                    >
+                      <Lock className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold text-white">
+                        Meeting link locked
+                      </p>
+                      <p className="mt-0.5 text-xs leading-relaxed text-white/60">
+                        Register below to unlock the private online meeting link
+                        and receive it in your notifications.
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
 
             {mapUrl && (
               <div className="mt-5 flex items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] p-4 sm:mt-6 sm:h-28">

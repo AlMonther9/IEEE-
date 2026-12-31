@@ -539,6 +539,38 @@ export type Database = {
           },
         ];
       };
+      event_meeting_links: {
+        Row: {
+          event_id: string;
+          meeting_notes: string | null;
+          meeting_platform: string | null;
+          meeting_url: string;
+          updated_at: string;
+        };
+        Insert: {
+          event_id: string;
+          meeting_notes?: string | null;
+          meeting_platform?: string | null;
+          meeting_url: string;
+          updated_at?: string;
+        };
+        Update: {
+          event_id?: string;
+          meeting_notes?: string | null;
+          meeting_platform?: string | null;
+          meeting_url?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "event_meeting_links_event_id_fkey";
+            columns: ["event_id"];
+            isOneToOne: true;
+            referencedRelation: "events";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       event_registrations: {
         Row: {
           certificate_name: string | null;
@@ -773,6 +805,7 @@ export type Database = {
           description: string | null;
           ends_at: string | null;
           id: string;
+          is_online: boolean;
           location: string | null;
           location_map_url: string | null;
           registration_deadline: string | null;
@@ -792,6 +825,7 @@ export type Database = {
           description?: string | null;
           ends_at?: string | null;
           id?: string;
+          is_online?: boolean;
           location?: string | null;
           location_map_url?: string | null;
           registration_deadline?: string | null;
@@ -811,6 +845,7 @@ export type Database = {
           description?: string | null;
           ends_at?: string | null;
           id?: string;
+          is_online?: boolean;
           location?: string | null;
           location_map_url?: string | null;
           registration_deadline?: string | null;
@@ -1595,6 +1630,7 @@ export type Committee = Tables<"committees">;
 export type Member = Tables<"members">;
 export type MembershipApplication = Tables<"membership_applications">;
 export type EventRow = Tables<"events">;
+export type EventMeetingLink = Tables<"event_meeting_links">;
 export type EventSchedule = Tables<"event_schedules">;
 export type EventSpeaker = Tables<"event_speakers">;
 export type EventRegistration = Tables<"event_registrations">;

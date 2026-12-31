@@ -10,6 +10,7 @@ import type {
   EventAdminStats,
   EventAttendance,
   EventCategory,
+  EventMeetingLink,
   EventRegistration,
   EventRow,
   EventSchedule,
@@ -514,13 +515,29 @@ export async function createEvent(
   client?: TypedSupabaseClient
 ): Promise<ServiceResult<EventRow>> {
   const supabase = resolveClient(client);
-  const { data, error } = await supabase
+  let { data, error } = await supabase
     .from("events")
     .insert(payload)
     .select()
     .single();
 
-  if (error) {
+  if (
+    error &&
+    "is_online" in payload &&
+    /is_online|column .* does not exist|schema cache/i.test(error.message)
+  ) {
+    const rest = { ...payload };
+    delete rest.is_online;
+    const retry = await supabase
+      .from("events")
+      .insert(rest)
+      .select()
+      .single();
+    data = retry.data;
+    error = retry.error;
+  }
+
+  if (error || !data) {
     return fail(error, "Failed to create event.");
   }
 
@@ -542,18 +559,123 @@ export async function updateEvent(
   client?: TypedSupabaseClient
 ): Promise<ServiceResult<EventRow>> {
   const supabase = resolveClient(client);
-  const { data, error } = await supabase
+  let { data, error } = await supabase
     .from("events")
     .update(updates)
     .eq("id", eventId)
     .select()
     .single();
 
-  if (error) {
+  if (
+    error &&
+    "is_online" in updates &&
+    /is_online|column .* does not exist|schema cache/i.test(error.message)
+  ) {
+    const rest = { ...updates };
+    delete rest.is_online;
+    const retry = await supabase
+      .from("events")
+      .update(rest)
+      .eq("id", eventId)
+      .select()
+      .single();
+    data = retry.data;
+    error = retry.error;
+  }
+
+  if (error || !data) {
     return fail(error, "Failed to update event.");
   }
 
   return ok(data);
+}
+
+/**
+ * Fetches the RLS-protected online meeting link for an event.
+ * Returns `null` if the viewer is not registered (and not staff), or if no link exists.
+ *
+ * @access Registered attendees (`status <> 'cancelled'`) | Staff
+ */
+export async function getEventMeetingLink(
+  eventId: string,
+  client?: TypedSupabaseClient
+): Promise<ServiceResult<EventMeetingLink | null>> {
+  const supabase = resolveClient(client);
+  const { data, error } = await supabase
+    .from("event_meeting_links")
+    .select("*")
+    .eq("event_id", eventId)
+    .maybeSingle();
+
+  if (error) {
+    // Gracefully return null if the migration hasn't been applied yet or access is restricted
+    if (/event_meeting_links|does not exist|schema cache/i.test(error.message)) {
+      return ok(null);
+    }
+    return fail(error, "Failed to load online meeting link.");
+  }
+
+  return ok(data ?? null);
+}
+
+/**
+ * Creates or updates the protected online meeting link for an event.
+ * Automatically triggers active in-app notifications for all registered attendees.
+ *
+ * @access Admin (`admin`, `super_admin`)
+ */
+export async function upsertEventMeetingLink(
+  payload: {
+    event_id: string;
+    meeting_url: string;
+    meeting_platform?: string | null;
+    meeting_notes?: string | null;
+  },
+  client?: TypedSupabaseClient
+): Promise<ServiceResult<EventMeetingLink>> {
+  const supabase = resolveClient(client);
+  const { data, error } = await supabase
+    .from("event_meeting_links")
+    .upsert(
+      {
+        event_id: payload.event_id,
+        meeting_url: payload.meeting_url.trim(),
+        meeting_platform: payload.meeting_platform?.trim() || null,
+        meeting_notes: payload.meeting_notes?.trim() || null,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "event_id" }
+    )
+    .select()
+    .single();
+
+  if (error || !data) {
+    return fail(error, "Failed to save online meeting link.");
+  }
+
+  return ok(data);
+}
+
+/**
+ * Removes an event's protected online meeting link (e.g. when switched to offline).
+ *
+ * @access Admin (`admin`, `super_admin`)
+ */
+export async function deleteEventMeetingLink(
+  eventId: string,
+  client?: TypedSupabaseClient
+): Promise<ServiceResult<true>> {
+  const supabase = resolveClient(client);
+  const { error } = await supabase
+    .from("event_meeting_links")
+    .delete()
+    .eq("event_id", eventId);
+
+  if (error && !/event_meeting_links|does not exist|schema cache/i.test(error.message)) {
+    return fail(error, "Failed to remove online meeting link.");
+  }
+
+  return ok(true);
 }
 
 /**

@@ -4,7 +4,10 @@ import { connection } from "next/server";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getMyAccessContext } from "@/services/auth.service";
 import { getCommittees } from "@/services/committees.service";
-import { getEventDetailsById } from "@/services/events.service";
+import {
+  getEventDetailsById,
+  getEventMeetingLink,
+} from "@/services/events.service";
 import { EventComposerClient } from "@/components/admin/events/EventComposerClient";
 
 export const metadata: Metadata = {
@@ -20,11 +23,13 @@ export default async function AdminEditEventPage({
   const { id } = await params;
   const supabase = await createServerSupabaseClient();
 
-  const [accessRes, eventRes, committeesRes] = await Promise.all([
-    getMyAccessContext(supabase),
-    getEventDetailsById(id, supabase),
-    getCommittees(undefined, supabase),
-  ]);
+  const [accessRes, eventRes, committeesRes, meetingLinkRes] =
+    await Promise.all([
+      getMyAccessContext(supabase),
+      getEventDetailsById(id, supabase),
+      getCommittees(undefined, supabase),
+      getEventMeetingLink(id, supabase),
+    ]);
 
   if (accessRes.error || !accessRes.data.isAdmin) {
     redirect("/admin/events");
@@ -41,6 +46,7 @@ export default async function AdminEditEventPage({
       existingEvent={eventRes.data}
       existingSchedules={eventRes.data.event_schedules}
       existingSpeakers={eventRes.data.event_speakers}
+      existingMeetingLink={meetingLinkRes.error ? null : meetingLinkRes.data}
     />
   );
 }

@@ -57,6 +57,7 @@ import {
 } from "@/services/storage.service";
 import { useToast } from "@/hooks/useToast";
 import AvatarCropperModal from "@/components/ui/AvatarCropperModal";
+import { notifyBellRefresh } from "@/components/layout/NotificationsBell";
 import {
   EGYPT_PHONE_ERROR_MESSAGE,
   isValidEgyptPhone,
@@ -465,6 +466,7 @@ export function ProfileClient({
               : n
           )
         );
+        notifyBellRefresh();
       }
     } finally {
       setBusyNotifId(null);
@@ -481,6 +483,7 @@ export function ProfileClient({
         setNotifications((prev) =>
           prev.map((n) => (n.read_at ? n : { ...n, read_at: nowIso }))
         );
+        notifyBellRefresh();
         toast({ variant: "success", title: "All notifications marked as read" });
       }
     } finally {
@@ -497,6 +500,7 @@ export function ProfileClient({
         setNotifications((prev) =>
           prev.filter((n) => n.notification_id !== notificationId)
         );
+        notifyBellRefresh();
       }
     } finally {
       setBusyNotifId(null);
@@ -1358,6 +1362,10 @@ export function ProfileClient({
                     const safeTarget = getSafeUrl(notif.target_url);
                     const isExternal =
                       safeTarget && /^https?:\/\//i.test(safeTarget);
+                    const isMeeting =
+                      /meeting link|meet\.google|zoom\.us|teams\.microsoft|teams\.live|webex/i.test(
+                        `${notif.title} ${notif.target_url ?? ""}`
+                      );
 
                     return (
                       <article
@@ -1371,7 +1379,11 @@ export function ProfileClient({
                         <div className="flex items-start justify-between gap-4">
                           <div className="flex items-start gap-3.5">
                             <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-primary-blue/35 bg-primary-blue/15 text-blue-300">
-                              <Bell className="h-4 w-4" aria-hidden="true" />
+                              {isMeeting ? (
+                                <Video className="h-4 w-4 text-primary-yellow" aria-hidden="true" />
+                              ) : (
+                                <Bell className="h-4 w-4" aria-hidden="true" />
+                              )}
                             </div>
                             <div className="min-w-0">
                               <div className="flex items-center gap-2">
@@ -1389,7 +1401,7 @@ export function ProfileClient({
                                 {formatDateShort(notif.created_at)}
                               </p>
                               {notif.body && (
-                                <p className="mt-2.5 text-sm leading-relaxed text-white/75">
+                                <p className="mt-2.5 whitespace-pre-line break-words text-sm leading-relaxed text-white/75">
                                   {notif.body}
                                 </p>
                               )}
@@ -1410,7 +1422,17 @@ export function ProfileClient({
                                       }}
                                       className="inline-flex items-center gap-1.5 rounded-lg bg-primary-blue px-4 py-2 text-xs font-semibold text-white transition hover:brightness-110"
                                     >
-                                      View Details
+                                      {isMeeting ? (
+                                        <>
+                                          <Video
+                                            className="h-3.5 w-3.5"
+                                            aria-hidden="true"
+                                          />
+                                          Join Online Meeting
+                                        </>
+                                      ) : (
+                                        "View Details"
+                                      )}
                                       <ExternalLink
                                         className="h-3.5 w-3.5"
                                         aria-hidden="true"
