@@ -13,9 +13,12 @@ import {
   AlertCircle,
   ArrowLeft,
   ArrowRight,
+  ArrowUpRight,
   Camera,
   Check,
+  Clock3,
   Code2,
+  Eye,
   Film,
   Layout,
   Link2,
@@ -24,6 +27,7 @@ import {
   Palette,
   PenTool,
   Server,
+  ShieldCheck,
   User,
   type LucideIcon,
 } from "lucide-react";
@@ -36,7 +40,45 @@ import {
   type ProfileWithCommittee,
 } from "@/services/profiles.service";
 import { useToast } from "@/hooks/useToast";
-import type { Committee } from "@/types/database.types";
+import type {
+  ApplicationStatus,
+  AppRole,
+  Committee,
+} from "@/types/database.types";
+
+export interface ActiveApplicationSummary {
+  id: string;
+  committeeName: string;
+  status: ApplicationStatus;
+  createdAt: string;
+  interviewAt: string | null;
+}
+
+function formatRoleDisplay(role: AppRole | null | undefined): string {
+  switch (role) {
+    case "super_admin":
+      return "Super Admin";
+    case "admin":
+      return "Admin";
+    case "hr":
+      return "HR Staff";
+    case "member":
+      return "Branch Member";
+    default:
+      return "Member";
+  }
+}
+
+function formatShortDate(iso: string | null | undefined): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  }).format(d);
+}
 
 type StepId = "details" | "media-track" | "dp-track" | "experience" | "submitted";
 
@@ -420,6 +462,9 @@ export function TeamRegistrationForm({
   initialCommitteeId,
   isAuthenticated,
   isMember,
+  isStaff = false,
+  userRole = null,
+  activeApplication = null,
   userEmail,
   initialProfile,
 }: {
@@ -427,6 +472,9 @@ export function TeamRegistrationForm({
   initialCommitteeId: string;
   isAuthenticated: boolean;
   isMember: boolean;
+  isStaff?: boolean;
+  userRole?: AppRole | null;
+  activeApplication?: ActiveApplicationSummary | null;
   userEmail: string;
   initialProfile: ProfileWithCommittee | null;
 }) {
@@ -434,6 +482,12 @@ export function TeamRegistrationForm({
   const reducedMotion = Boolean(useReducedMotion());
 
   const [step, setStep] = useState<StepId>("details");
+  const [previewingForm, setPreviewingForm] = useState(false);
+
+  const showMemberGate = isMember && !previewingForm;
+  const showOpenApplicationGate =
+    !isMember && Boolean(activeApplication) && step !== "submitted";
+  const showFormWorkspace = !showMemberGate && !showOpenApplicationGate;
 
   // Step 1: Details
   const [fullName, setFullName] = useState(initialProfile?.full_name ?? "");
@@ -691,11 +745,186 @@ export function TeamRegistrationForm({
           </h1>
         </header>
 
-        {/* Live PCB Data Bus */}
-        <PcbDataBus step={step} branch={trackBranch} />
+        {/* Live PCB Data Bus (shown only when viewing the registration form) */}
+        {showFormWorkspace && <PcbDataBus step={step} branch={trackBranch} />}
 
-        {/* Auth / Member status notice */}
-        {!isAuthenticated && step !== "submitted" && (
+        {/* Gated View 1: Already an Active Member or Branch Staff */}
+        {showMemberGate && (
+          <div className="w-full overflow-hidden rounded-2xl border border-white/12 bg-white/[0.04] p-6 shadow-[0_25px_50px_rgba(0,0,0,0.35)] backdrop-blur-xl sm:p-9">
+            <div className="border-l-2 border-emerald-400/85 pl-4">
+              <p className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.18em] text-emerald-300 uppercase">
+                <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                {isStaff
+                  ? `Branch Staff · ${formatRoleDisplay(userRole)}`
+                  : "Active Branch Member"}
+              </p>
+              <h2 className="mt-2 text-2xl font-bold leading-snug text-white sm:text-3xl">
+                You&apos;re already part of IEEE SVU SB
+              </h2>
+            </div>
+
+            <p className="mt-4 max-w-2xl text-sm leading-relaxed text-white/75 sm:text-base">
+              {isStaff
+                ? "Your account already has staff access on the IEEE SVU SB platform, so you don't need to apply again. You can review incoming recruitment applications in the Admin Dashboard or preview the public form below."
+                : "Your membership is already active, so you don't need to submit another team registration. Manage your profile, upcoming events, and certificates anytime."}
+            </p>
+
+            {initialProfile?.committees?.name && (
+              <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 border-y border-white/10 py-3.5 text-xs text-white/70">
+                <div>
+                  <span className="text-white/45 uppercase tracking-wider">
+                    Role
+                  </span>
+                  <p className="mt-0.5 text-sm font-semibold text-white">
+                    {formatRoleDisplay(userRole)}
+                  </p>
+                </div>
+                <span
+                  aria-hidden="true"
+                  className="hidden h-7 w-px bg-white/12 sm:block"
+                />
+                <div>
+                  <span className="text-white/45 uppercase tracking-wider">
+                    Committee
+                  </span>
+                  <p className="mt-0.5 text-sm font-semibold text-white">
+                    {initialProfile.committees.name}
+                  </p>
+                </div>
+              </div>
+            )}
+
+            <div className="mt-7 flex flex-wrap items-center gap-3">
+              {isStaff ? (
+                <>
+                  <Link
+                    href="/admin/recruitment"
+                    className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-gradient-yellow-cta px-5 py-2.5 text-sm font-bold text-[#02040a] shadow-lg shadow-primary-yellow/15 transition hover:brightness-105"
+                  >
+                    Manage Recruitment
+                    <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                  </Link>
+                  <Link
+                    href="/profile?tab=membership"
+                    className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-white/20 bg-white/[0.04] px-5 py-2.5 text-sm font-semibold text-white transition hover:border-white/35 hover:bg-white/10"
+                  >
+                    View My Profile
+                  </Link>
+                </>
+              ) : (
+                <>
+                  <Link
+                    href="/profile?tab=membership"
+                    className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-gradient-yellow-cta px-5 py-2.5 text-sm font-bold text-[#02040a] shadow-lg shadow-primary-yellow/15 transition hover:brightness-105"
+                  >
+                    View My Membership
+                    <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                  </Link>
+                  <Link
+                    href="/events"
+                    className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-white/20 bg-white/[0.04] px-5 py-2.5 text-sm font-semibold text-white transition hover:border-white/35 hover:bg-white/10"
+                  >
+                    Explore Events
+                  </Link>
+                </>
+              )}
+            </div>
+
+            {isStaff && (
+              <div className="mt-6 border-t border-white/10 pt-4">
+                <button
+                  type="button"
+                  onClick={() => setPreviewingForm(true)}
+                  className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-blue-300 underline decoration-blue-400/50 underline-offset-4 transition hover:text-white"
+                >
+                  <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                  Preview registration form (Staff mode)
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Gated View 2: Non-Member Already Has an Open Recruitment Application */}
+        {showOpenApplicationGate && activeApplication && (
+          <div className="w-full overflow-hidden rounded-2xl border border-white/12 bg-white/[0.04] p-6 shadow-[0_25px_50px_rgba(0,0,0,0.35)] backdrop-blur-xl sm:p-9">
+            <div className="border-l-2 border-primary-yellow/85 pl-4">
+              <p className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.18em] text-primary-yellow uppercase">
+                <Clock3 className="h-4 w-4" aria-hidden="true" />
+                Application In Progress
+              </p>
+              <h2 className="mt-2 text-2xl font-bold leading-snug text-white sm:text-3xl">
+                You&apos;ve already applied to join the team
+              </h2>
+            </div>
+
+            <p className="mt-4 max-w-2xl text-sm leading-relaxed text-white/75 sm:text-base">
+              Our HR team already has your open application on file. You can
+              only hold one active recruitment application at a time — track
+              your interview schedule and updates directly from your profile.
+            </p>
+
+            <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3 border-y border-white/10 py-3.5 text-xs text-white/70">
+              <div>
+                <span className="text-white/45 uppercase tracking-wider">
+                  Committee
+                </span>
+                <p className="mt-0.5 text-sm font-semibold text-white">
+                  {activeApplication.committeeName}
+                </p>
+              </div>
+              <span
+                aria-hidden="true"
+                className="hidden h-7 w-px bg-white/12 sm:block"
+              />
+              <div>
+                <span className="text-white/45 uppercase tracking-wider">
+                  Current Status
+                </span>
+                <p className="mt-0.5 text-sm font-semibold text-primary-yellow">
+                  {activeApplication.status === "interviewed"
+                    ? "Interview Completed · Under Review"
+                    : "Pending Interview"}
+                </p>
+              </div>
+              {formatShortDate(activeApplication.createdAt) && (
+                <>
+                  <span
+                    aria-hidden="true"
+                    className="hidden h-7 w-px bg-white/12 sm:block"
+                  />
+                  <div>
+                    <span className="text-white/45 uppercase tracking-wider">
+                      Submitted
+                    </span>
+                    <p className="mt-0.5 text-sm font-semibold text-white">
+                      {formatShortDate(activeApplication.createdAt)}
+                    </p>
+                  </div>
+                </>
+              )}
+            </div>
+
+            <div className="mt-7 flex flex-wrap items-center gap-3">
+              <Link
+                href="/profile?tab=membership"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-gradient-yellow-cta px-5 py-2.5 text-sm font-bold text-[#02040a] shadow-lg shadow-primary-yellow/15 transition hover:brightness-105"
+              >
+                Track Application Status
+                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+              <Link
+                href="/events"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-white/20 bg-white/[0.04] px-5 py-2.5 text-sm font-semibold text-white transition hover:border-white/35 hover:bg-white/10"
+              >
+                Explore Events
+              </Link>
+            </div>
+          </div>
+        )}
+
+        {/* Auth / Staff Preview notices */}
+        {showFormWorkspace && !isAuthenticated && step !== "submitted" && (
           <div className="flex w-full flex-col items-start justify-between gap-3 rounded-2xl border border-primary-yellow/35 bg-primary-yellow/10 px-5 py-4 text-sm sm:flex-row sm:items-center">
             <div className="flex items-start gap-2.5 text-yellow-100">
               <AlertCircle
@@ -724,21 +953,24 @@ export function TeamRegistrationForm({
           </div>
         )}
 
-        {isMember && step !== "submitted" && (
-          <div className="flex w-full flex-col items-start justify-between gap-3 rounded-2xl border border-emerald-400/35 bg-emerald-500/10 px-5 py-4 text-sm sm:flex-row sm:items-center">
-            <span className="text-emerald-100">
-              You are already an active IEEE SVU SB branch member.
+        {showFormWorkspace && isStaff && previewingForm && (
+          <div className="flex w-full flex-col items-start justify-between gap-3 rounded-2xl border border-primary-blue/45 bg-primary-blue/15 px-5 py-3.5 text-xs sm:flex-row sm:items-center sm:text-sm">
+            <span className="text-blue-100">
+              <strong>Staff Preview Mode:</strong> You can inspect all steps and
+              committee tracks; submission is disabled for staff accounts.
             </span>
-            <Link
-              href="/profile?tab=membership"
-              className="rounded-xl bg-emerald-400/20 px-4 py-2 text-xs font-semibold text-emerald-100 transition hover:bg-emerald-400/30"
+            <button
+              type="button"
+              onClick={() => setPreviewingForm(false)}
+              className="shrink-0 cursor-pointer rounded-xl border border-white/25 bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-white/20"
             >
-              View Membership
-            </Link>
+              Exit Preview
+            </button>
           </div>
         )}
 
         {/* Main Step Card */}
+        {showFormWorkspace && (
         <div className="w-full overflow-hidden rounded-[16px] border border-white/10 bg-white/[0.05] shadow-[0_25px_50px_rgba(0,0,0,0.35)] backdrop-blur-xl">
           <AnimatePresence mode="wait">
             {/* ── STEP 1: YOUR DETAILS ── */}
@@ -1529,6 +1761,7 @@ export function TeamRegistrationForm({
             )}
           </AnimatePresence>
         </div>
+        )}
 
         <p className="text-xs text-[#aab9d8]">
           IEEE SVU Student Branch &nbsp;/&nbsp; Team Recruitment

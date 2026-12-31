@@ -34,12 +34,24 @@ export default function AboutUsCtaSection({
   content: AboutPageContent;
 }): JSX.Element {
   const [isHovered, setIsHovered] = useState<boolean>(false);
-  const { user } = useAuth();
+  const { user, access } = useAuth();
 
   const bgUrl =
     content.cta_background_url?.trim() || "/about/about-cta-section.jpg";
   const baseHref = getSafeHref(content.cta_button_href);
-  const ctaHref = resolveJoinAwareHref(baseHref, Boolean(user));
+  const isJoinTarget =
+    baseHref === "/join" ||
+    baseHref.startsWith("/join?") ||
+    baseHref === "/create-account";
+  const isAlreadyMember = Boolean(access?.isMember);
+  const ctaHref =
+    isJoinTarget && isAlreadyMember
+      ? "/events"
+      : resolveJoinAwareHref(baseHref, Boolean(user));
+  const ctaLabel =
+    isJoinTarget && isAlreadyMember
+      ? "Explore Upcoming Events"
+      : content.cta_button_label;
   const isExternal = /^https?:\/\//i.test(ctaHref);
 
   return (
@@ -80,7 +92,7 @@ export default function AboutUsCtaSection({
               onMouseEnter={() => setIsHovered(true)}
               onMouseLeave={() => setIsHovered(false)}
             >
-              {content.cta_button_label}
+              {ctaLabel}
               <Zap size={20} />
             </a>
           ) : (
@@ -90,7 +102,7 @@ export default function AboutUsCtaSection({
               onMouseEnter={() => setIsHovered(true)}
               onMouseLeave={() => setIsHovered(false)}
             >
-              {content.cta_button_label}
+              {ctaLabel}
               <Zap size={20} />
             </Link>
           )}

@@ -1046,6 +1046,10 @@ export default function OrganizationalArchitectureSection({
   };
 
   const openJoinTeam = () => {
+    if (isMember) {
+      router.push("/profile?tab=membership");
+      return;
+    }
     router.push(
       isAuthenticated ? "/join" : "/create-account?next=/join&reason=team"
     );
@@ -1316,7 +1320,11 @@ export default function OrganizationalArchitectureSection({
                       onClick={openJoinTeam}
                       className="flex min-h-[46px] w-full cursor-pointer items-center justify-between rounded-xl border border-white/15 bg-white/[0.04] px-4 text-xs font-semibold text-white transition hover:border-primary-blue/60 hover:bg-primary-blue/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue"
                     >
-                      <span>Apply to Join a Committee</span>
+                      <span>
+                        {isMember
+                          ? "View My Membership"
+                          : "Apply to Join a Committee"}
+                      </span>
                       <ArrowUpRight
                         className="h-4 w-4 text-primary-yellow"
                         aria-hidden="true"

@@ -6,8 +6,21 @@ import HeroBackdrop from "@/components/ui/HeroBackdrop";
 import { useAuth } from "@/hooks/useAuth";
 
 export default function Hero() {
-  const { user } = useAuth();
-  const joinHref = user ? "/join" : "/create-account?next=/join&reason=team";
+  const { user, access } = useAuth();
+  const isStaff = Boolean(access?.isStaff);
+  const isMember = Boolean(access?.isMember);
+  const primaryHref = isStaff
+    ? "/admin"
+    : isMember
+      ? "/profile?tab=membership"
+      : user
+        ? "/join"
+        : "/create-account?next=/join&reason=team";
+  const primaryLabel = isStaff
+    ? "Admin Dashboard"
+    : isMember
+      ? "My Membership"
+      : "Join IEEE";
   return (
     <section
       id="hero"
@@ -34,10 +47,10 @@ export default function Hero() {
 
         <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
           <Link
-            href={joinHref}
+            href={primaryHref}
             className="group inline-flex items-center gap-2 px-8 py-3.5 rounded-full bg-gradient-blue-cta text-white font-semibold text-sm sm:text-base shadow-lg shadow-primary-blue/25 hover:shadow-primary-blue/40 hover:scale-105 transition-all duration-300"
           >
-            Join IEEE
+            {primaryLabel}
             <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
           </Link>
 
